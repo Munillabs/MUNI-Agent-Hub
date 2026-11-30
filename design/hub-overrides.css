@@ -667,3 +667,6 @@ html{background:var(--bg,#fff)}
 /* 목록 칸 제목 옆 최대 개수 표시 (예: 이런 일을 해요 * 최대 4개) */
 .lmax{margin-left:8px;padding:1px 8px;border-radius:999px;background:#eef3f7;color:#5b6b7a;font-size:11.5px;font-weight:600;vertical-align:1px}
 :root[data-theme=dark] .lmax{background:rgba(255,255,255,.08);color:var(--ink2)}
+/* 홈 '최근 고객 사례' 종류 알약: 칸 왼쪽 끝에 붙이고 살짝 왼쪽으로 (제목 '종류'와 시작선 맞춤) */
+#home .c18-cases .cb-row:not(.cb-head)>.cb-c4{justify-self:start!important;width:auto!important;text-align:left!important}
+#home .c18-cases .cb-row:not(.cb-head)>.cb-c4 .cb-hash{margin:0 0 0 -4px!important}
