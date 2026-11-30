@@ -59,9 +59,12 @@ function ImageZoom(props: { src: string; alt: string; onClose: () => void }): JS
   }, []);
   return (
     <div ref={ov} className="izoom" role="dialog" aria-modal="true" aria-label={props.alt + ' 크게 보기'} onMouseDown={e => { if (e.target === e.currentTarget) { props.onClose(); } }}>
-      <button ref={xb} type="button" className="izoom-x" aria-label="닫기" title="닫기 (Esc)" onClick={props.onClose}>
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-      <img src={props.src} alt={props.alt} />
+      {/* 이미지를 적당한 크기의 틀에 담고, 틀 오른쪽 위에 ✕ 닫기 */}
+      <div className="izoom-box">
+        <img src={props.src} alt={props.alt} />
+        <button ref={xb} type="button" className="izoom-x" aria-label="닫기" title="닫기 (Esc)" onClick={props.onClose}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      </div>
     </div>
   );
 }
@@ -220,7 +223,7 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
   return (
     <div className="wrap mh">
       <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Marketplace', view: 'market' }, { label: 'Agent', view: 'agents' }, { label: a.title }]}
-        acts={mine ? <OwnerActs what="Agent" onEdit={() => api.openAgentForm(a.id)} onDelete={() => api.deleteAgent(a.id)} /> : undefined} />
+        acts={mine ? <OwnerActs what="Agent" onEdit={() => api.openAgentForm(a.id)} /> : undefined} />
       <header className="dp-head">
         {/* 썸네일: AgentList 항목 첨부 파일 thumb.png (없으면 이름 첫 글자) */}
         {a.icon ? <span className="ad-icon dthumb hth icn" aria-hidden="true" style={thumbBg(a.icon.url, a.modified)} />
@@ -288,7 +291,7 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
         </div></section>
       ) : null}
       {tab === 'rv' ? <section className="dp-panel" id={`${ib}-p-rv`} role="tabpanel" aria-labelledby={`${ib}-t-rv`}><Reviews api={api} t="Agent" id={a.id} mine={mine} /></section> : null}
-      {tab === 'up' ? <section className="dp-panel" id={`${ib}-p-up`} role="tabpanel" aria-labelledby={`${ib}-t-up`}><Updates api={api} t="Agent" id={a.id} stamp={a.modified} fallback={{ version: a.version, note: a.changeNote, date: a.modified }} /></section> : null}
+      {tab === 'up' ? <section className="dp-panel" id={`${ib}-p-up`} role="tabpanel" aria-labelledby={`${ib}-t-up`}><Updates api={api} t="Agent" id={a.id} stamp={a.stamp || a.modified} fallback={{ version: a.version, note: a.changeNote, date: a.modified }} /></section> : null}
     </div>
   );
 }

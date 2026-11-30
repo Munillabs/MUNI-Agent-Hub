@@ -583,3 +583,87 @@ html{background:var(--bg,#fff)}
 /* 수정 폼: 이미 연결된 아이디어 안내 (아이디어 연결 칸 위) */
 .field .idlk-now{display:block;margin:0 0 6px;color:var(--ink2,#5b5b5b)}
 .field .idlk-now b{color:var(--ink,#2b2b2b);font-weight:700}
+
+/* 결과 이미지 1장(Skill · HTML): 조금 작게 — 최대 480px (3:2) */
+.mnote .mimgs.n1{grid-template-columns:minmax(0,480px)!important}
+/* 크게 보기: 화면을 꽉 채우지 않고 적당한 크기(최대 960px · 화면 높이 80%)의 흰 틀에 담아 부드럽게 나타나요. 틀 오른쪽 위 ✕로 닫기 */
+.izoom{padding:32px;background:rgba(8,16,28,.62);animation:izIn .18s ease-out}
+.izoom-box{position:relative;max-width:min(960px,100%);max-height:100%;padding:10px;border-radius:14px;background:#fff;box-shadow:0 24px 70px rgba(0,0,0,.35);animation:izPop .22s cubic-bezier(.2,.8,.2,1)}
+.izoom-box img{display:block;max-width:100%;max-height:min(80vh,calc(100vh - 100px));width:auto;height:auto;object-fit:contain;border-radius:8px;box-shadow:none;background:#fff}
+.izoom-box .izoom-x{position:absolute;top:-14px;right:-14px;width:36px;height:36px;background:#fff;color:#2b2b2b;box-shadow:0 4px 14px rgba(0,0,0,.25);border:1px solid rgba(0,0,0,.08)}
+.izoom-box .izoom-x:hover{background:#f1f4f7}
+.izoom-box .izoom-x:focus-visible{outline:2px solid #004772;outline-offset:2px}
+@keyframes izIn{from{opacity:0}to{opacity:1}}
+@keyframes izPop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.izoom,.izoom-box{animation:none}}
+:root[data-theme=dark] .izoom-box{background:#1d2d3d}
+:root[data-theme=dark] .izoom-box .izoom-x{background:#2a3d50;color:#fff;border-color:rgba(255,255,255,.12)}
+
+/* 숨은 파일 입력칸을 놓는 칸 안에 두어, 키보드로 초점이 가도 페이지가 멀리 스크롤되지 않게 */
+.drop,.shot1-b{position:relative}
+.drop>.sr,.shot1-b>.sr{top:0;left:0}
+
+/* 원본 파일 내려받기: 밑줄 없이, 키보드(Tab)로 가면 테두리만 */
+#caseOut .cfx-dl{cursor:pointer}
+#caseOut .cfx-dl:focus-visible{outline:2px solid #004772;outline-offset:3px;border-radius:2px}
+
+/* Agent 수정 폼 '정보' 묶음: 상세 화면 정보 박스와 같은 항목. 고칠 수 없는 Owner · Sponsor · 처음 등록은 회색 블록 + 작은 안내 */
+.agbox{margin:0 0 20px;padding:16px 18px 4px;border:1px solid var(--line,#d6e1e9);border-radius:12px}
+.agbox>legend{padding:0 6px;font-size:15px;font-weight:700;color:var(--ink,#2b2b2b)}
+.agbox .agscope{margin-bottom:16px}
+.agbox .agscope .flabel{display:block;margin-bottom:6px}
+.aglock{margin:0 0 16px;padding:12px 14px;border-radius:10px;background:#f1f3f5;color:#8c8c8c}
+.aglock-r{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;padding:5px 0;font-size:14px}
+.aglock-k{color:#8c8c8c}
+.aglock-v{color:#6b7280;cursor:not-allowed;user-select:text}
+.aglock-note{margin:8px 0 0;font-size:12px;color:#8c8c8c}
+:root[data-theme=dark] .agbox{border-color:rgba(255,255,255,.16)}
+:root[data-theme=dark] .aglock{background:rgba(255,255,255,.06);color:var(--ink3,#9aa7b5)}
+:root[data-theme=dark] .aglock-k,:root[data-theme=dark] .aglock-v,:root[data-theme=dark] .aglock-note{color:var(--ink3,#9aa7b5)}
+
+/* 목록형 입력 ('한 줄에 하나씩' 칸): 항목마다 번호 + 입력칸 + ↑ ↓ ✕, 아래에 '＋ 항목 추가' */
+.lines-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lines-r{display:flex;align-items:center;gap:8px}
+.lines-n{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#eef3f7;color:#004772;font-size:11.5px;font-weight:700}
+.lines-r input{flex:1;min-width:0}
+.lines-a{flex:none;display:flex;gap:2px;opacity:.55;transition:opacity .15s}
+.lines-r:hover .lines-a,.lines-r:focus-within .lines-a{opacity:1}
+.lines-b{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:none;color:var(--ink2,#5b5b5b);font:inherit;font-size:14px;cursor:pointer}
+.lines-b:hover:not([disabled]){background:rgba(0,71,114,.08);color:#004772}
+.lines-b.lines-x:hover:not([disabled]){background:rgba(192,57,43,.1);color:#c0392b}
+.lines-b[disabled]{opacity:.3;cursor:default}
+.lines-b:focus-visible{outline:2px solid #004772;outline-offset:1px}
+.lines-add{margin:8px 0 0 30px;padding:4px 8px;border:0;border-radius:6px;background:none;color:#004772;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.lines-add:hover{background:rgba(0,71,114,.07)}
+.lines-add:focus-visible{outline:2px solid #004772;outline-offset:1px}
+.lines.bad .lines-r input{border-color:#b42318}
+@media (hover:none){.lines-a{opacity:1}}
+:root[data-theme=dark] .lines-n{background:rgba(255,255,255,.08);color:#9fd0f0}
+:root[data-theme=dark] .lines-add{color:#9fd0f0}
+/* 목록형 입력: 번호 대신 상세 화면처럼 글머리표(•) */
+.lines-n{width:14px;height:auto;background:none!important;border-radius:0}
+.lines-n::before{content:'';display:block;width:6px;height:6px;margin:0 auto;border-radius:50%;background:var(--ink,#2b2b2b)}
+.lines-add{margin-left:22px}
+:root[data-theme=dark] .lines-n::before{background:var(--ink,#e6edf3)}
+/* 목록형 입력: 항목별 상자를 없애고 전체를 상자 하나로. 줄 사이는 얇은 구분선, 입력칸은 테두리 없이 */
+.lines-l{gap:0;border:1px solid var(--line,#d6e1e9);border-radius:10px;background:var(--bg,#fff);overflow:hidden}
+.lines-r{gap:6px;padding:0 6px 0 12px;border-top:1px solid var(--line,#e3e9ee)}
+.lines-r:first-child{border-top:0}
+.lines-r:focus-within{background:rgba(0,71,114,.03)}
+.lines-r input{height:40px;padding:0 4px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none}
+.lines.bad .lines-l{border-color:#b42318}
+.lines.bad .lines-r input{border:0!important}
+.lines-l:focus-within{border-color:#004772;box-shadow:0 0 0 1px #004772}
+.lines-add{margin:6px 0 0 4px}
+:root[data-theme=dark] .lines-l{background:transparent;border-color:rgba(255,255,255,.16)}
+:root[data-theme=dark] .lines-r{border-top-color:rgba(255,255,255,.08)}
+/* 목록형 입력 아래 줄: '＋ 추가'(왼쪽) · 개수 n / 최대(오른쪽). 최대에 닿으면 추가 대신 안내 */
+.lines-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.lines-ft .lines-add{margin:0 0 0 4px}
+.lines-full{margin-left:8px;font-size:12.5px;color:#8c8c8c}
+.lines-cnt{font-size:12px;color:#8c8c8c;font-variant-numeric:tabular-nums}
+.lines-cnt.on{color:#a3401a;font-weight:700}
+
+/* 목록 칸 제목 옆 최대 개수 표시 (예: 이런 일을 해요 * 최대 4개) */
+.lmax{margin-left:8px;padding:1px 8px;border-radius:999px;background:#eef3f7;color:#5b6b7a;font-size:11.5px;font-weight:600;vertical-align:1px}
+:root[data-theme=dark] .lmax{background:rgba(255,255,255,.08);color:var(--ink2)}

@@ -317,6 +317,8 @@ export interface INewSkill {
   tools: string[];
   kind: string;
   scope: string;
+  /** 사용 범위 여러 개 (있으면 scope 대신 이것을 저장) */
+  scopes?: string[];
   area: string;
   version: string;
   changeNote: string;
@@ -343,6 +345,10 @@ export interface IAgentEdit {
   model: string[];
   /** [실행 방식, 실행 조건] 예: ['대화형', '사용자 요청 시'] */
   run: string[];
+  /** 사용 범위 (AgentList Scope, 여러 개 선택). 없으면 그대로 둡니다 */
+  scopes?: string[];
+  /** 업데이트 기록에 남길 내용 (폼에서 비우면 바뀐 항목으로 자동으로 채웁니다) */
+  changeNote?: string;
   thumb?: INewThumb;
   dropThumb?: boolean;
   /** 새 프로필 (첨부 파일 icon.<ext>) */
@@ -407,7 +413,11 @@ export interface INewHtml {
   does: string[];
   makerNote: string;
   madeWith: string;
+  /** 만든 도구 여러 개 (있으면 madeWith 대신 이것을 저장) */
+  madeWiths?: string[];
   scope: string;
+  /** 사용 범위 여러 개 (있으면 scope 대신 이것을 저장) */
+  scopes?: string[];
   /** 종류 (Category) */
   workType: string;
   /** 업무 분야 (선택) */

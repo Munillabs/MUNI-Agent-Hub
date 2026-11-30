@@ -107,11 +107,12 @@ function Pre(props: { api: IHubApi; label: string; text: string }): JSX.Element 
 const FileIc = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>;
 
 /** Agent 솔루션 = Marketplace Agent '상세 정보'와 같은 구성 */
-function AgentSol(props: { api: IHubApi; s: ISolution }): JSX.Element {
+function AgentSol(props: { api: IHubApi; s: ISolution; c: ICase }): JSX.Element {
   const { api, s } = props;
   const agentLink = (n: string): JSX.Element => { const x = first(api.data.agents, a => a.title === n); return <li key={n}>{x ? <Go go={api.go} view="agent" id={x.id}><b>{n}</b></Go> : <b>{n}</b>}</li>; };
   const skillLink = (n: string): JSX.Element => { const x = first(api.data.skills, a => a.title === n); return <li key={n}>{x ? <Go go={api.go} view="skill" id={x.id}><b>{n}</b></Go> : <b>{n}</b>}</li>; };
-  const ex = s.ex || [];
+  // 예시 프롬프트: 솔루션에 적은 것, 없으면 예전 사례의 프롬프트(CasePrompts 열)
+  const ex = s.ex && s.ex.length ? s.ex : props.c.prompts.map(p => ({ t: p.name, q: p.text }));
   return <>
     <h3 className="mpd-h">Agent 구성 정보</h3>
     <div className="dstack mpd-grid mpd-g3">
@@ -127,10 +128,10 @@ function AgentSol(props: { api: IHubApi; s: ISolution }): JSX.Element {
       <MpdGroup title="연결 에이전트" items={(s.agents || []).map(agentLink)} />
       <MpdGroup title="Skill" items={(s.skills || []).map(skillLink)} />
     </div>
-    {ex.length ? <>
-      <h3 className="mpd-h">예시 프롬프트</h3>
-      <ul className="pex">{ex.map((p, k) => <li key={k}>{p.t ? <span className="ptag">{p.t}</span> : null}<p>{p.q}</p><button className="btn sm" type="button" onClick={() => api.copy(p.q, '복사했어요')}>복사</button></li>)}</ul>
-    </> : null}
+    {/* Marketplace Agent처럼 항상 보여 주고, 없으면 회색 안내 */}
+    <h3 className="mpd-h">예시 프롬프트</h3>
+    {ex.length ? <ul className="pex">{ex.map((p, k) => <li key={k}>{p.t ? <span className="ptag">{p.t}</span> : null}<p>{p.q}</p><button className="btn sm" type="button" onClick={() => api.copy(p.q, '복사했어요')}>복사</button></li>)}</ul>
+      : <p className="mpd-none">아직 예시 프롬프트가 없어요.</p>}
   </>;
 }
 
@@ -140,7 +141,7 @@ function OrigFile(props: { c: ICase; s: ISolution }): JSX.Element {
   return <>
     <h3 className="mpd-h">원본 파일</h3>
     {f ? <div className="cfx-row"><span className="cfx-ic">{FileIc}</span><span className="cfx-nm"><b>{f.name}</b><small>{props.s.kind === 'skill' ? 'Skill 파일' : 'HTML 파일'}</small></span>
-      <a className="cfx-dl" href={f.url + '?download=1'} download={f.name}>내려받기 →</a></div>
+      <a className="cfx-dl" href={f.url + '?download=1'} download={f.name}>내려받기 <span aria-hidden="true">↓</span></a></div>
       : <p className="cfx-none">이 솔루션은 등록된 원본 파일이 없어요. 파일이 필요하면 담당자에게 문의해 주세요.</p>}
   </>;
 }
@@ -188,7 +189,7 @@ export function CasePage(props: { api: IHubApi; item?: ICase; sol?: number }): J
               <div className="ci-oa"><small>이런 결과로</small><p>{after || '—'}</p></div>
             </div>
           </> : null}
-          {s.kind === 'agent' ? <AgentSol api={api} s={s} />
+          {s.kind === 'agent' ? <AgentSol api={api} s={s} c={c} />
             : s.kind === 'skill' ? <>
               {s.body ? <><h3 className="mpd-h">본문</h3><Pre api={api} label={s.file || s.name} text={s.body} /></> : null}
               <OrigFile c={c} s={s} />

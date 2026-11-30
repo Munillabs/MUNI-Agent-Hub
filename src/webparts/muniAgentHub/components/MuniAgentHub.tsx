@@ -200,7 +200,13 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     toastTimer.current = window.setTimeout(() => setToastMsg(''), 2800);
   }, []);
   const fail = (e: unknown): void => {
-    toast(e instanceof HubError || e instanceof Error ? e.message : '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    const msg = e instanceof HubError || e instanceof Error ? e.message : '';
+    // 목록의 첨부 파일 기능이 꺼져 있을 때: 글은 저장됐고 파일만 못 올라갔다고 알기 쉽게 알려 줍니다
+    if (/첨부 파일 기능|attachments? (are|is) not (enabled|supported)|EnableAttachments/i.test(msg)) {
+      toast('내용은 저장했지만 파일은 올리지 못했어요. 이 목록의 첨부 파일 기능이 꺼져 있어요. 사이트 관리자에게 scripts/enable-attachments.js 실행을 요청해 주세요.');
+      return;
+    }
+    toast(msg || '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
   };
 
   /* ---------- 불러오기 ---------- */
@@ -432,8 +438,15 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     return data.ideas.filter(i => { const r = (i.resultRef || '').trim().toLowerCase(); return !!r && (r === key || r === name); });
   };
   /** 올린 Skill·HTML로 아이디어를 완성합니다. 결과물은 번호(skill:12)로 남겨 이름이 바뀌어도 이어집니다. 실패해도 올리기는 성공으로 둡니다 */
-  const finishWith = async (ideaId: number | undefined, ref: string): Promise<string> => {
+  const finishWith = async (ideaId: number | undefined, ref: string, prev: IIdea[] = []): Promise<string> => {
     if (!ideaId) { return ''; }
+    // 연결은 하나만: 이 게시물에 이미 연결된 다른 아이디어는 연결을 풀고 '제작 중'으로 되돌립니다
+    for (const old of prev.filter(x => x.id !== ideaId)) {
+      try {
+        await service.unlinkIdea(old.id);
+        patchIdea(old.id, x => ({ ...x, status: '제작 중', doneAt: '', resultRef: '' }));
+      } catch (e) { /* 예전 연결을 못 풀어도 새 연결은 계속합니다 */ }
+    }
     try {
       const at = await service.setDone(ideaId, ref);
       patchIdea(ideaId, x => ({ ...x, status: '완성', doneAt: at, resultRef: ref }));
@@ -443,7 +456,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
   const submitSkill = async (s: INewSkill, editId?: number, ideaId?: number): Promise<void> => {
     const cur = editId ? first(data.skills, x => x.id === editId) : undefined;
     const id = cur ? (await service.updateSkill(cur, s), cur.id) : await service.createSkill(s);
-    const idea = await finishWith(ideaId, `skill:${id}`);
+    const idea = await finishWith(ideaId, `skill:${id}`, cur ? linkedIdeas('skill', cur.id, cur.title) : []);
     // 저장은 끝났으니, 목록 새로 읽기가 실패해도 성공으로 봅니다
     const skills = await service.getSkills().catch(() => undefined);
     if (skills) { setData(d => ({ ...d, skills, skillsError: undefined })); }
@@ -452,7 +465,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
   };
   const submitAgent = async (a: IAgent, e: IAgentEdit, ideaId?: number): Promise<void> => {
     await service.updateAgent(a, e);
-    const idea = await finishWith(ideaId, `agent:${a.id}`);
+    const idea = await finishWith(ideaId, `agent:${a.id}`, linkedIdeas('agent', a.id, a.title));
     // 저장은 끝났으니, 목록 새로 읽기가 실패해도 성공으로 봅니다
     const agents = await service.getAgents().catch(() => undefined);
     if (agents) { setData(d => ({ ...d, agents, agentsError: undefined })); }
@@ -463,7 +476,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
   const submitHtml = async (h: INewHtml, editId?: number, ideaId?: number): Promise<void> => {
     const cur = editId ? first(data.htmls, x => x.id === editId) : undefined;
     const id = cur ? (await service.updateHtml(cur, h), cur.id) : await service.createHtml(h);
-    const idea = await finishWith(ideaId, `html:${id}`);
+    const idea = await finishWith(ideaId, `html:${id}`, cur ? linkedIdeas('html', cur.id, cur.title) : []);
     const htmls = await service.getHtmls().catch(() => undefined);
     if (htmls) { setData(d => ({ ...d, htmls, htmlsError: undefined })); }
     go('htool', id);

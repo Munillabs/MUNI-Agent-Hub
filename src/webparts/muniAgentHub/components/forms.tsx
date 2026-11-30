@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { IAgent, IAgentEdit, ICase, IHtmlTool, IIdea, IImage, INewCase, INewHtml, INewIdea, INewShot, INewSkill, IReportTarget, ISkill, ISolution, SolutionKind } from '../models/types';
 import {
-  CASE_INDUSTRIES, CASE_USES, HTML_KINDS, HTML_MAX_BYTES, IDEA_CATS, IDEA_CAT_DESC, IDEA_SCRAP, MADE_WITH, REPORT_KINDS, SCOPES, SKILL_AREAS, SKILL_EXTS, SKILL_KINDS, SKILL_MAX_BYTES,
+  CASE_INDUSTRIES, CASE_USES, HTML_KINDS, HTML_MAX_BYTES, HTML_OUTPUTS, IDEA_CATS, IDEA_CAT_DESC, IDEA_SCRAP, MADE_WITH, REPORT_KINDS, SCOPES, SKILL_AREAS, SKILL_EXTS, SKILL_KINDS, SKILL_MAX_BYTES,
   RUN_CHAT_WHEN, RUN_MODES, SKILL_TOOLS, SOLUTION_KINDS,
   compareVersion, extOf, fileSize, first, isEmail, isVersion, looksLikeSecret, nextVersion, periodOptions,
   splitLines
@@ -142,20 +142,112 @@ function addDropZone(z: IDropZone): () => void {
     }
   };
 }
+/** 파일 고르기 창 열기 (라벨 클릭용). 라벨 기본 동작은 숨은 file 입력칸에 초점을 줘서, SharePoint에서는 그 칸을 보이게 하려고
+    페이지 전체가 아래로 스크롤됐어요. 초점 없이 고르기 창만 열어 화면이 그대로 있게 합니다. */
+function openPicker(e: React.MouseEvent, input: HTMLInputElement | null): void {
+  // 입력칸 자체에서 올라온 클릭(아래 input.click())은 그대로 둬야 고르기 창이 열려요
+  if (!input || e.target === input) { return; }
+  e.preventDefault();
+  input.click();
+}
 function Drop(props: { id: string; accept: string; has: boolean; title: React.ReactNode; sub: React.ReactNode; onPick: (f: File) => void; children?: React.ReactNode }): JSX.Element {
   const [over, setOver] = React.useState(false);
   const ref = React.useRef<HTMLLabelElement>(null);
+  const inp = React.useRef<HTMLInputElement>(null);
   const pick = React.useRef(props.onPick);
   pick.current = props.onPick;
   React.useEffect(() => addDropZone({ el: () => ref.current, setOver, pick: f => pick.current(f) }), []);
   return (
-    <label ref={ref} className={'drop' + (props.has ? ' has' : '') + (over ? ' over' : '')} htmlFor={props.id}>
-      <input type="file" id={props.id} accept={props.accept} className="sr" onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) { props.onPick(f); } }} />
+    <label ref={ref} className={'drop' + (props.has ? ' has' : '') + (over ? ' over' : '')} htmlFor={props.id} onClick={e => openPicker(e, inp.current)}>
+      <input ref={inp} type="file" id={props.id} accept={props.accept} className="sr" onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) { props.onPick(f); } }} />
       {props.children}
       <b>{props.title}</b><span>{props.sub}</span>
     </label>
   );
 }
+/** 목록 칸 검사: 최소 · 최대 개수, 항목 길이, 같은 항목. 문제가 없으면 '' */
+function checkLines(lines: string[], o: { what: string; min?: number; max: number; len: number }): string {
+  if (o.min && lines.length < o.min) { return `${josa(o.what, '을를')} ${o.min}개 이상 적어 주세요.`; }
+  if (lines.length > o.max) { return `${josa(o.what, '은는')} 최대 ${o.max}개예요. ${lines.length - o.max}개를 지워 주세요.`; }
+  const long = lines.map(x => x.length > o.len).indexOf(true);
+  if (long >= 0) { return `${long + 1}번째 항목이 너무 길어요. ${o.len}자 이하로 줄여 주세요. (지금 ${lines[long].length}자)`; }
+  const low = lines.map(x => x.replace(/\s+/g, ' ').trim().toLowerCase());
+  const dup = low.map((x, i) => low.indexOf(x) !== i).indexOf(true);
+  if (dup >= 0) { return `${dup + 1}번째 항목이 위 항목과 같아요. 지우거나 다르게 적어 주세요.`; }
+  return '';
+}
+const SECRET_MSG = 'API 키나 비밀번호로 보이는 내용이 있어요. 지우고 저장해 주세요.';
+/** 받침에 맞춰 은/는 · 을/를 */
+function josa(w: string, pair: '은는' | '을를'): string {
+  const c = w.charCodeAt(w.length - 1);
+  const has = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 > 0 : false;
+  return w + (has ? pair.charAt(0) : pair.charAt(1));
+}
+/** 한 줄 소개 입력 칸 최대 글자 수 (저장할 때 글자 수로 막지는 않아요) */
+const SUMMARY_MAX = 60;
+/** 한 줄 글 검사: 필수 · 최대 글자 · 줄바꿈 없음. 문제가 없으면 '' */
+function checkText(v: string, o: { what: string; max: number; req?: boolean }): string {
+  const t = v.trim();
+  if (!t) { return o.req ? `${josa(o.what, '을를')} 적어 주세요.` : ''; }
+  if (t.length > o.max) { return `${josa(o.what, '은는')} ${o.max}자 이하로 적어 주세요. (지금 ${t.length}자)`; }
+  if (looksLikeSecret(t)) { return SECRET_MSG; }
+  return '';
+}
+/** 'Skill · HTML · Agent' 이럴 때 써요 최대 항목 수 */
+const PURPOSE_MAX = 4;
+/** '이런 일을 해요' 최대 항목 수 */
+const DOES_MAX = 4;
+/** '이렇게 말해 보세요' 최대 예시 질문 수 */
+const PROMPTS_MAX = 3;
+/* ---------- 목록형 입력: '한 줄에 하나씩' 칸 ----------
+   항목마다 입력칸 하나. Enter = 아래에 새 항목, 빈 칸에서 Backspace = 그 항목 지우고 위로, ↑ · ↓ 단추로 순서 바꾸기, ✕로 지우기.
+   저장 값은 예전처럼 줄바꿈으로 이은 글 그대로예요 (빈 항목은 저장할 때 빠져요). */
+function LinesInput(props: { id: string; value: string; onChange: (v: string) => void; placeholder?: string; invalid?: boolean; add?: string; max?: number }): JSX.Element {
+  const [items, setItems] = React.useState<string[]>(() => { const a = (props.value || '').split(/\r?\n/).filter((x, i, all) => x.trim() || all.length === 1); return a.length ? a : ['']; });
+  const refs = React.useRef<(HTMLInputElement | null)[]>([]);
+  const [focusAt, setFocusAt] = React.useState(-1);
+  React.useEffect(() => { if (focusAt >= 0 && refs.current[focusAt]) { refs.current[focusAt]!.focus(); setFocusAt(-1); } }, [focusAt]);
+  const put = (next: string[], focus?: number): void => { const v = next.length ? next : ['']; setItems(v); props.onChange(v.join('\n')); if (focus !== undefined) { setFocusAt(focus); } };
+  const edit = (i: number, v: string): void => put(items.map((x, k) => k === i ? v : x));
+  const insert = (i: number): void => { const n = items.slice(); n.splice(i + 1, 0, ''); put(n, i + 1); };
+  const remove = (i: number): void => { const n = items.filter((_, k) => k !== i); put(n, Math.max(0, Math.min(i - 1, n.length - 1))); };
+  const move = (i: number, d: number): void => { const j = i + d; if (j < 0 || j >= items.length) { return; } const n = items.slice(); const t = n[i]; n[i] = n[j]; n[j] = t; put(n, j); };
+  const full = !!props.max && items.length >= props.max;
+  return (
+    <div className={'lines' + (props.invalid ? ' bad' : '')}>
+      <ol className="lines-l">{items.map((x, i) => (
+        <li key={i} className="lines-r">
+          <span className="lines-n" aria-hidden="true" />
+          <input ref={el => { refs.current[i] = el; }} id={i === 0 ? props.id : `${props.id}-${i}`} value={x} placeholder={i === 0 ? props.placeholder : ''} aria-label={`${i + 1}번째 항목`}
+            onChange={e => edit(i, e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); if (!full) { insert(i); } }
+              else if (e.key === 'Backspace' && !x && items.length > 1) { e.preventDefault(); remove(i); }
+            }}
+            onPaste={e => {
+              // 여러 줄을 붙여 넣으면 줄마다 항목으로 나눠요
+              const t = e.clipboardData.getData('text');
+              if (!/\r?\n/.test(t)) { return; }
+              e.preventDefault();
+              const parts = t.split(/\r?\n/).map(y => y.trim()).filter(y => !!y);
+              const n = items.slice(); n.splice(i, 1, ...(x.trim() ? [x].concat(parts) : parts));
+              put(props.max ? n.slice(0, props.max) : n, Math.min(i + parts.length - (x.trim() ? 0 : 1), n.length - 1));
+            }} />
+          <span className="lines-a">
+            <button type="button" className="lines-b" aria-label={`${i + 1}번째 항목 위로`} title="위로" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+            <button type="button" className="lines-b" aria-label={`${i + 1}번째 항목 아래로`} title="아래로" disabled={i === items.length - 1} onClick={() => move(i, 1)}>↓</button>
+            <button type="button" className="lines-b lines-x" aria-label={`${i + 1}번째 항목 지우기`} title="지우기" disabled={items.length === 1 && !x} onClick={() => remove(i)}>✕</button>
+          </span>
+        </li>
+      ))}</ol>
+      <div className="lines-ft">
+        {full ? <span className="lines-full">최대 {props.max}개까지 넣을 수 있어요</span> : <button type="button" className="lines-add" onClick={() => insert(items.length - 1)}>＋ {props.add || '항목 추가'}</button>}
+        {props.max ? <span className={'lines-cnt' + (full ? ' on' : '')} aria-live="polite">{items.filter(x => x.trim()).length} / {props.max}</span> : null}
+      </div>
+    </div>
+  );
+}
+
 /* ---------- 올리기 실패 안내 (Skill · HTML) ---------- */
 interface IUploadFailure { title: string; tips: string[]; detail: string }
 /** SharePoint 오류를 사용자가 읽을 수 있는 안내로 바꿉니다. lib = 목록 이름, cols = 필요한 열 */
@@ -243,7 +335,7 @@ function IdeaLinkField(props: { id: string; kind: 'Skill' | 'HTML' | 'Agent'; id
     );
   }
   return (
-    <Field id={props.id} label="이 아이디어로 만들었어요" hint={`고르면 올릴 때 Idea Board의 아이디어가 '완성'으로 바뀌고, 이 ${props.kind}이 결과물로 연결돼요`}>
+    <Field id={props.id} label="이 아이디어로 만들었어요" hint={now ? `다른 아이디어를 고르면 지금 연결 대신 그 아이디어 하나로 바뀌어요. 예전 아이디어는 '제작 중'으로 돌아가요` : `고르면 올릴 때 Idea Board의 아이디어가 '완성'으로 바뀌고, 이 ${props.kind}이 결과물로 연결돼요`}>
       {now}<select id={props.id} value={props.value} onChange={e => props.onChange(e.target.value)}>
         <option value="">{now ? '그대로 두기' : '연결하지 않음'}</option>
         {list.map(i => <option key={i.id} value={String(i.id)}>[{i.category || '카테고리 없음'}] {i.title}</option>)}
@@ -532,7 +624,7 @@ function ShotsField(props: { id: string; current?: IImage[]; value: IThumbState[
               <img src={shown} alt={`결과 ${what} 미리보기`} />
               <span className="shot1-act">
                 {/* 연필: 파일 고르기 창을 열어 바꿉니다 */}
-                <label className="shot1-b" htmlFor={inputId} title={`${what} 바꾸기`} aria-label={`${what} 바꾸기`}>{SHOT_PEN}
+                <label className="shot1-b" htmlFor={inputId} title={`${what} 바꾸기`} aria-label={`${what} 바꾸기`} onClick={e => openPicker(e, e.currentTarget.querySelector('input'))}>{SHOT_PEN}
                   <input type="file" id={inputId} accept=".png,.jpg,.jpeg,.gif,.webp" className="sr" onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) { take(slot, f); } }} /></label>
                 <button type="button" className="shot1-b" title={`${what} 빼기`} aria-label={`${what} 빼기`} onClick={() => props.onChange(slot, { drop: !!cur })}>{SHOT_TRASH}</button>
               </span>
@@ -564,6 +656,8 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
   });
   const [file, setFile] = React.useState<{ name: string; text?: string; data?: ArrayBuffer; size: number } | undefined>(undefined);
   const [ideaId, setIdeaId] = React.useState('');
+  // 사용 범위는 여러 개 고를 수 있어요 (목록 Scope 열이 '선택 여러 개')
+  const [scopes, setScopes] = React.useState<string[]>(cur ? cur.scopes.slice() : []);
   const [thumb, setThumb] = useThumb();
   const [shots, setShot] = useShots();
   const [busy, setBusy] = React.useState(false);
@@ -589,11 +683,16 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
     const e: Errors = {};
     if (errors.file) { e.file = errors.file; } else if (!editing && !file) { e.file = 'Skill 파일을 올려 주세요.'; }
     const t = f.title.trim();
+    // 값 검사: 필수 · 글자 수 · 개수 · 같은 항목 · 비밀 정보
     if (!t) { e.name = '이름을 적어 주세요.'; } else if (props.existingTitles.indexOf(t) >= 0 && (!cur || cur.title !== t)) { e.name = '같은 이름의 Skill이 이미 있어요.'; }
-    if (!f.summary.trim()) { e.desc = '한 줄 소개를 적어 주세요.'; }
+    else { const m = checkText(t, { what: '이름', max: 24 }); if (m) { e.name = m; } }
+    { const m = checkText(f.summary, { what: '한 줄 소개', max: 9999, req: true }); if (m) { e.desc = m; } }
     if (!f.tools.length) { e.tools = '하나 이상 골라 주세요.'; }
-    if (!f.purpose.trim()) { e.purpose = '어떤 때 쓰는지 적어 주세요.'; }
+    { const l = splitLines(f.purpose); const m = checkLines(l, { what: '쓰는 상황', min: 1, max: PURPOSE_MAX, len: 80 }); if (m) { e.purpose = m; } else if (l.some(looksLikeSecret)) { e.purpose = SECRET_MSG; } }
     if (!f.usage.trim()) { e.usage = '제작자는 이렇게 썼어요를 적어 주세요.'; }
+    else if (f.usage.trim().length > 1000) { e.usage = `1000자 이하로 적어 주세요. (지금 ${f.usage.trim().length}자)`; }
+    else if (looksLikeSecret(f.usage)) { e.usage = SECRET_MSG; }
+    { const m = checkText(f.changeNote, { what: '변경 내용', max: 120 }); if (m) { e.changeNote = m; } }
     const v = f.version.trim();
     if (!isVersion(v)) { e.version = '버전은 1.0처럼 숫자와 점으로 적어 주세요.'; }
     else if (cur && file && compareVersion(v, cur.version) <= 0) { e.version = `파일을 바꾸면 버전을 올려 주세요. 지금 버전은 ${cur.version}이에요.`; }
@@ -607,7 +706,7 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
     setFailure(undefined);
     try {
       await props.onSubmit({
-        title: t, summary: f.summary.trim(), purpose: f.purpose.trim(), usage: f.usage.trim(), tools: f.tools, kind: f.kind, scope: f.scope, area: f.area,
+        title: t, summary: f.summary.trim(), purpose: f.purpose.trim(), usage: f.usage.trim(), tools: f.tools, kind: f.kind, scope: scopes[0] || '', scopes, area: f.area,
         version: v, changeNote: f.changeNote.trim() || (cur ? cur.changeNote : ''), file: file ? { name: file.name, text: file.text, data: file.data } : undefined,
         ...thumbOut(thumb), ...shotsOut(shots)
       }, ideaId ? Number(ideaId) : undefined);
@@ -620,35 +719,46 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
   return (
     <div className="fgrid">
       <form ref={ref} noValidate={true} onSubmit={e => { submit(e).catch(() => undefined); }}>
+        {/* 순서는 상세 화면과 같게: 머리말(이름 · 한 줄 소개 · 카테고리 · 종류) → 개요(이럴 때 써요 → 제작자는 이렇게 썼어요 · 결과 이미지 → 본문 = Skill 파일) → 정보 박스(사용 범위 · 활용 도구 · 연결된 아이디어) → 업데이트 기록(버전 · 변경 내용) */}
+        <Field id="hub-sk-name" k="name" label="이름" req={true} errors={errors}><input id="hub-sk-name" maxLength={24} placeholder="예: 출처 달기" value={f.title} onChange={e => set('title', e.target.value)} {...inv(errors, 'name')} /></Field>
+        <Field id="hub-sk-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-sk-desc" maxLength={SUMMARY_MAX} placeholder="예: 답변 끝에 근거 문서와 위치를 표시" value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
+        <Field id="hub-sk-area" label="카테고리" hint={f.area ? IDEA_CAT_DESC[f.area] : '하는 일에 가장 가까운 카테고리를 골라 주세요'}><select id="hub-sk-area" value={f.area} onChange={e => set('area', e.target.value)}><option value="">선택 (선택 사항)</option>{SKILL_AREAS.map(x => <option key={x}>{x}</option>)}</select></Field>
+        {/* 종류: Skill Store 왼쪽 필터 '종류'(규칙 · 양식 · 참조 자료 · 체크리스트 · 업무 절차)로 거를 때 쓰여요 */}
+        <Field id="hub-sk-kind" label="종류" hint="Skill Store 필터에서 이 종류로 찾을 수 있어요"><select id="hub-sk-kind" value={f.kind} onChange={e => set('kind', e.target.value)}><option value="">선택 (선택 사항)</option>{SKILL_KINDS.concat(f.kind && SKILL_KINDS.indexOf(f.kind) < 0 ? [f.kind] : []).map(x => <option key={x}>{x}</option>)}</select></Field>
+        <Field id="hub-sk-when" k="purpose" label={<>이럴 때 써요<Req /><span className="lmax">최대 {PURPOSE_MAX}개</span></>} hint="항목마다 한 칸씩. Enter를 누르면 다음 항목이 생겨요" errors={errors}><LinesInput max={PURPOSE_MAX} id="hub-sk-when" placeholder="예: 규정 답변에 근거를 꼭 보여줘야 할 때" value={f.purpose} onChange={v => set('purpose', v)} invalid={!!errors.purpose} add="상황 추가" /></Field>
+        <Field id="hub-sk-usage" k="usage" label="제작자는 이렇게 썼어요" req={true} errors={errors}><textarea id="hub-sk-usage" placeholder="예: 지침 맨 아래에 붙여 두면 어떤 Agent든 같은 규칙으로 답해요. 처음에는 Cowork 대화에 파일만 첨부해서 확인해 보세요." value={f.usage} onChange={e => set('usage', e.target.value)} {...inv(errors, 'usage')} /></Field>
+        <ShotsField id="hub-sk-shot" current={cur ? cur.images : undefined} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} />
         <Field k="file" label={editing ? '새 파일로 바꾸기 (선택)' : 'Skill 파일'} req={!editing} errors={errors}>
           <Drop id="hub-sk-file" accept=".md,.txt,.docx" has={!!file} title={file ? file.name : '파일을 끌어다 놓거나 눌러서 고르세요'}
             sub={file ? `${fileSize(file.size)} · 다른 파일을 고르려면 누르세요` : editing ? `지금 파일: ${cur!.fileName}` : '.md · .txt · .docx · 1MB 이하'} onPick={take} />
           {file && file.text ? <pre className="mdview" aria-label="파일 앞부분">{file.text.split(/\r?\n/).slice(0, 10).join('\n')}</pre> : null}
           {secret ? <p className="fwarn">API 키나 비밀번호로 보이는 줄이 있어요. 올리기 전에 지워 주세요.</p> : null}
         </Field>
-        <Field id="hub-sk-name" k="name" label="이름" req={true} errors={errors}><input id="hub-sk-name" maxLength={24} placeholder="예: 출처 달기" value={f.title} onChange={e => set('title', e.target.value)} {...inv(errors, 'name')} /></Field>
-        <Field id="hub-sk-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-sk-desc" maxLength={40} placeholder="예: 답변 끝에 근거 문서와 위치를 표시" value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
-        <fieldset className={'field' + (errors.tools ? ' bad' : '')} data-f="tools" style={{ border: 0, padding: 0, margin: '0 0 20px' }}>
-          <legend>활용 도구<Req /></legend><Checks name="hub-sk-tool" items={SKILL_TOOLS} value={f.tools} onChange={v => set('tools', v)} /><span className="err">{errors.tools}</span>
+        {/* 정보 박스 (상세 화면 오른쪽): 사용 범위 · 활용 도구 · 연결된 아이디어는 고칠 수 있고, 등록자 · 처음 등록은 회색으로 잠가 둡니다 */}
+        <fieldset className="agbox"><legend>정보</legend>
+          <fieldset className="field" style={{ border: 0, padding: 0, margin: '0 0 20px' }}><legend>사용 범위</legend>
+            <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
+              <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x))} /> {x}</label>
+            ))}</div>
+            <span className="hint">여러 개 고를 수 있어요 (선택 사항)</span></fieldset>
+          <fieldset className={'field' + (errors.tools ? ' bad' : '')} data-f="tools" style={{ border: 0, padding: 0, margin: '0 0 20px' }}>
+            <legend>활용 도구<Req /></legend><Checks name="hub-sk-tool" items={SKILL_TOOLS} value={f.tools} onChange={v => set('tools', v)} /><span className="err">{errors.tools}</span>
+          </fieldset>
+          {cur ? <div className="aglock" aria-label="고칠 수 없는 정보">
+            {[['등록자', cur.author ? cur.author.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
+              <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
+            ))}
+            <p className="aglock-note">🔒 등록자 · 처음 등록은 올린 기록이라 수정할 수 없어요.</p>
+          </div> : null}
+          <IdeaLinkField id="hub-sk-idea" kind="Skill" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} />
         </fieldset>
-        <div className="row2">
-          <Field id="hub-sk-kind" label="종류"><select id="hub-sk-kind" value={f.kind} onChange={e => set('kind', e.target.value)}><option value="">선택 (선택 사항)</option>{SKILL_KINDS.map(x => <option key={x}>{x}</option>)}</select></Field>
-          <Field id="hub-sk-scope" label="사용 범위"><select id="hub-sk-scope" value={f.scope} onChange={e => set('scope', e.target.value)}><option value="">선택 (선택 사항)</option>{SCOPES.map(x => <option key={x}>{x}</option>)}</select></Field>
-        </div>
-        <Field id="hub-sk-area" label="카테고리" hint={f.area ? IDEA_CAT_DESC[f.area] : '하는 일에 가장 가까운 카테고리를 골라 주세요'}><select id="hub-sk-area" value={f.area} onChange={e => set('area', e.target.value)}><option value="">선택 (선택 사항)</option>{SKILL_AREAS.map(x => <option key={x}>{x}</option>)}</select></Field>
-        <Field id="hub-sk-when" k="purpose" label="이럴 때 써요" hint="여러 개는 Enter로 줄을 바꿔 한 줄에 하나씩 적어 주세요" req={true} errors={errors}><textarea id="hub-sk-when" rows={4} placeholder={'예: 규정 답변에 근거를 꼭 보여줘야 할 때\n고객사 미팅 자료를 준비할 때'} value={f.purpose} onChange={e => set('purpose', e.target.value)} {...inv(errors, 'purpose')} /></Field>
-        <Field id="hub-sk-usage" k="usage" label="제작자는 이렇게 썼어요" req={true} errors={errors}><textarea id="hub-sk-usage" placeholder="예: 지침 맨 아래에 붙여 두면 어떤 Agent든 같은 규칙으로 답해요. 처음에는 Cowork 대화에 파일만 첨부해서 확인해 보세요." value={f.usage} onChange={e => set('usage', e.target.value)} {...inv(errors, 'usage')} /></Field>
-        <ShotsField id="hub-sk-shot" current={cur ? cur.images : undefined} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} />
         <div className="row2">
           <Field id="hub-sk-ver" k="version" label="버전" hint={editing ? `지금 ${cur!.version}` : undefined} errors={errors}><input id="hub-sk-ver" placeholder="1.0" value={f.version} onChange={e => set('version', e.target.value)} {...inv(errors, 'version')} /></Field>
           <Field id="hub-sk-chg" k="changeNote" label="변경 내용" hint={editing ? '버전을 올리면 꼭 적어 주세요' : undefined} errors={errors}><input id="hub-sk-chg" maxLength={120} placeholder={editing ? '예: 오래된 문서 표시 규칙 추가' : '처음 공유'} value={f.changeNote} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
         </div>
-        <IdeaLinkField id="hub-sk-idea" kind="Skill" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} />
         <UploadError f={failure} />
         <Act busy={busy} label={editing ? '저장' : '올리기'} onCancel={props.onCancel} errors={errors} />
       </form>
-      <aside className="sticky-side"><p className="note" style={{ marginTop: 0 }}>고객사 실명, 개인정보, 비밀번호·키는 파일에 넣지 마세요.</p>
-        {editing ? <p className="note">새 파일을 올리면 이전 파일은 바뀌고, 버전과 변경 내용은 업데이트 기록에 남아요. 수정과 버전 관리는 올린 사람이 해요.</p> : null}</aside>
     </div>
   );
 }
@@ -665,6 +775,10 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
   });
   const [file, setFile] = React.useState<{ name: string; text: string; size: number } | undefined>(undefined);
   const [ideaId, setIdeaId] = React.useState('');
+  // 사용 범위는 여러 개 고를 수 있어요 (목록 Scope 열이 '선택 여러 개'). 처음 올릴 때는 '사내 업무용'이 기본
+  const [scopes, setScopes] = React.useState<string[]>(cur ? cur.scopes.slice() : [SCOPES[0]]);
+  // 만든 도구도 여러 개 고를 수 있어요 (목록 Tools 열이 '선택 여러 개'). 처음 올릴 때는 'Claude'가 기본
+  const [made, setMade] = React.useState<string[]>(cur && cur.tools.length ? cur.tools.slice() : [MADE_WITH[0]]);
   const [thumb, setThumb] = useThumb();
   const [shots, setShot] = useShots();
   const [busy, setBusy] = React.useState(false);
@@ -684,14 +798,20 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
     const e: Errors = {};
     if (errors.file) { e.file = errors.file; } else if (!editing && !file) { e.file = 'HTML 파일을 올려 주세요.'; }
     const t = f.title.trim();
+    // 값 검사: 필수 · 글자 수 · 개수 · 같은 항목 · 비밀 정보
     if (!t) { e.name = '이름을 적어 주세요.'; } else if (props.existingTitles.indexOf(t) >= 0 && (!cur || cur.title !== t)) { e.name = '같은 이름의 HTML이 이미 있어요.'; }
-    if (!f.summary.trim()) { e.desc = '한 줄 소개를 적어 주세요.'; }
-    if (!splitLines(f.does).length) { e.does = '이 도구가 하는 일을 한 줄 이상 적어 주세요.'; }
+    else { const m = checkText(t, { what: '이름', max: 24 }); if (m) { e.name = m; } }
+    { const m = checkText(f.summary, { what: '한 줄 소개', max: 9999, req: true }); if (m) { e.desc = m; } }
+    { const l = splitLines(f.does); const m = checkLines(l, { what: '하는 일', min: 1, max: DOES_MAX, len: 80 }); if (m) { e.does = m; } else if (l.some(looksLikeSecret)) { e.does = SECRET_MSG; } }
+    { const m = checkText(f.changeNote, { what: '변경 내용', max: 120 }); if (m) { e.changeNote = m; } }
     if (!f.workType) { e.workType = '종류를 골라 주세요.'; }
-    if (!f.output.trim()) { e.output = '결과물을 적어 주세요.'; }
+    if (!f.output.trim()) { e.output = '결과물을 골라 주세요.'; }
     if (!f.area) { e.area = '카테고리를 골라 주세요.'; }
-    if (!f.scope) { e.scope = '사용 범위를 골라 주세요.'; }
+    if (!scopes.length) { e.scope = '사용 범위를 하나 이상 골라 주세요.'; }
+    if (!made.length) { e.made = '만든 도구를 하나 이상 골라 주세요.'; }
     if (!f.makerNote.trim()) { e.makerNote = '어떻게 썼는지 적어 주세요.'; }
+    else if (f.makerNote.trim().length > 1000) { e.makerNote = `1000자 이하로 적어 주세요. (지금 ${f.makerNote.trim().length}자)`; }
+    else if (looksLikeSecret(f.makerNote)) { e.makerNote = SECRET_MSG; }
     const v = f.version.trim();
     if (!isVersion(v)) { e.version = '버전은 0.1처럼 숫자와 점으로 적어 주세요.'; }
     else if (cur && file && compareVersion(v, cur.version) <= 0) { e.version = `파일을 바꾸면 버전을 올려 주세요. 지금 버전은 ${cur.version}이에요.`; }
@@ -706,7 +826,7 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
     try {
       await props.onSubmit({
         ...thumbOut(thumb), ...shotsOut(shots),
-        title: t, summary: f.summary.trim(), does: splitLines(f.does), makerNote: f.makerNote.trim(), madeWith: f.madeWith, scope: f.scope,
+        title: t, summary: f.summary.trim(), does: splitLines(f.does), makerNote: f.makerNote.trim(), madeWith: made[0] || '', madeWiths: made, scope: scopes[0] || '', scopes,
         workType: f.workType, area: f.area, output: f.output.trim(), version: v, changeNote: f.changeNote.trim() || (cur ? cur.changeNote : ''),
         file: file ? { name: file.name, text: file.text } : undefined
       }, ideaId ? Number(ideaId) : undefined);
@@ -718,38 +838,53 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
   return (
     <div className="fgrid">
       <form ref={ref} noValidate={true} onSubmit={e => { submit(e).catch(() => undefined); }}>
+        {/* 순서는 상세 화면과 같게: 머리말(썸네일 · 이름 · 한 줄 소개 · 카테고리 · 결과물) → HTML 파일(열어 보는 도구) → 개요(이런 일을 해요 → 제작자는 이렇게 썼어요 · 결과 이미지) → 정보 박스(사용 범위 · 만든 도구 · 연결된 아이디어) → 업데이트 기록(버전 · 변경 내용) */}
+        {/* 아직 썸네일이 없으면, 도구 화면 캡처를 올렸을 때 카드에 어떻게 꽉 차는지 예시 그림을 보여 줍니다 */}
+        <ThumbField id="hub-ht-thumb" current={cur && cur.thumb ? cur.thumb.url : undefined} currentIcon={cur && cur.icon ? cur.icon.url : undefined} value={thumb}
+          fallback={<div className="htex" style={{ backgroundImage: `url("${HTML_THUMB_EXAMPLE}")` }} />} fallbackLabel="예시 · 이렇게 꽉 차요" onChange={setThumb} errors={errors} setErrors={setErrors} ratio="도구 화면 캡처, 가로 2:1 정도" />
+        <Field id="hub-ht-name" k="name" label="이름" req={true} errors={errors}><input id="hub-ht-name" maxLength={24} placeholder="예: 견적 계산기" value={f.title} onChange={e => set('title', e.target.value)} {...inv(errors, 'name')} /></Field>
+        <Field id="hub-ht-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-ht-desc" maxLength={SUMMARY_MAX} placeholder="예: 품목·수량만 넣으면 표준 단가로 견적표 작성" value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
+        <div className="row2">
+          <Field id="hub-ht-area" k="area" label="카테고리" hint={f.area ? IDEA_CAT_DESC[f.area] : '하는 일에 가장 가까운 카테고리를 골라 주세요'} req={true} errors={errors}><select id="hub-ht-area" value={f.area} onChange={e => set('area', e.target.value)} {...inv(errors, 'area')}><option value="">선택해 주세요</option>{SKILL_AREAS.map(x => <option key={x}>{x}</option>)}</select></Field>
+          {/* 결과물: 카테고리처럼 고르는 칸, 하나만 (예전에 직접 적은 값도 선택지에 함께 보여요) */}
+          <Field id="hub-ht-out" k="output" label="결과물" req={true} errors={errors}><select id="hub-ht-out" value={f.output} onChange={e => set('output', e.target.value)} {...inv(errors, 'output')}><option value="">선택해 주세요</option>{HTML_OUTPUTS.concat(f.output && HTML_OUTPUTS.indexOf(f.output) < 0 ? [f.output] : []).map(x => <option key={x}>{x}</option>)}</select></Field>
+        </div>
+        {/* 종류는 상세 화면에 따로 보이지 않고 Marketplace 필터에 쓰여요 */}
+        <Field id="hub-ht-type" k="workType" label="종류" req={true} errors={errors}><select id="hub-ht-type" value={f.workType} onChange={e => set('workType', e.target.value)} {...inv(errors, 'workType')}><option value="">선택해 주세요</option>{HTML_KINDS.map(x => <option key={x}>{x}</option>)}</select></Field>
         <Field k="file" label={editing ? '새 파일로 바꾸기 (선택)' : 'HTML 파일'} req={!editing} errors={errors}>
           <Drop id="hub-ht-file" accept=".html,.htm" has={!!file} title={file ? file.name : '파일을 끌어다 놓거나 눌러서 고르세요'}
             sub={file ? `${fileSize(file.size)} · 다른 파일을 고르려면 누르세요` : editing ? `지금 파일: ${cur!.fileName}` : '.html · 2MB 이하 · 파일 하나로 동작하는 도구'} onPick={take} />
         </Field>
-        {/* 아직 썸네일이 없으면, 도구 화면 캡처를 올렸을 때 카드에 어떻게 꽉 차는지 예시 그림을 보여 줍니다 */}
-        <ThumbField id="hub-ht-thumb" current={cur && cur.thumb ? cur.thumb.url : undefined} currentIcon={cur && cur.icon ? cur.icon.url : undefined} value={thumb}
-          fallback={<div className="htex" style={{ backgroundImage: `url("${HTML_THUMB_EXAMPLE}")` }} />} fallbackLabel="예시 · 이렇게 꽉 차요" onChange={setThumb} errors={errors} setErrors={setErrors} ratio="도구 화면 캡처, 가로 2:1 정도" />
-        <div className="row2">
-          <Field id="hub-ht-name" k="name" label="이름" req={true} errors={errors}><input id="hub-ht-name" maxLength={24} placeholder="예: 견적 계산기" value={f.title} onChange={e => set('title', e.target.value)} {...inv(errors, 'name')} /></Field>
-          <Field id="hub-ht-made" label="만든 도구"><select id="hub-ht-made" value={f.madeWith} onChange={e => set('madeWith', e.target.value)}>{MADE_WITH.map(x => <option key={x}>{x}</option>)}</select></Field>
-        </div>
-        <Field id="hub-ht-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-ht-desc" maxLength={40} placeholder="예: 품목·수량만 넣으면 표준 단가로 견적표 작성" value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
-        <Field id="hub-ht-does" k="does" label="이런 일을 해요" req={true} hint="한 줄에 하나씩" errors={errors}><textarea id="hub-ht-does" rows={3} value={f.does} onChange={e => set('does', e.target.value)} {...inv(errors, 'does')} /></Field>
-        <div className="row2">
-          <Field id="hub-ht-type" k="workType" label="종류" req={true} errors={errors}><select id="hub-ht-type" value={f.workType} onChange={e => set('workType', e.target.value)} {...inv(errors, 'workType')}><option value="">선택해 주세요</option>{HTML_KINDS.map(x => <option key={x}>{x}</option>)}</select></Field>
-          <Field id="hub-ht-out" k="output" label="결과물" req={true} hint="예: 견적표, 추천 결과, 보고서 초안, 일정표, 차트" errors={errors}><input id="hub-ht-out" maxLength={20} placeholder="이 도구를 쓰면 무엇이 나오나요?" value={f.output} onChange={e => set('output', e.target.value)} {...inv(errors, 'output')} /></Field>
-        </div>
-        <div className="row2">
-          <Field id="hub-ht-area" k="area" label="카테고리" hint={f.area ? IDEA_CAT_DESC[f.area] : '하는 일에 가장 가까운 카테고리를 골라 주세요'} req={true} errors={errors}><select id="hub-ht-area" value={f.area} onChange={e => set('area', e.target.value)} {...inv(errors, 'area')}><option value="">선택해 주세요</option>{SKILL_AREAS.map(x => <option key={x}>{x}</option>)}</select></Field>
-          <Field id="hub-ht-scope" k="scope" label="사용 범위" req={true} errors={errors}><select id="hub-ht-scope" value={f.scope} onChange={e => set('scope', e.target.value)} {...inv(errors, 'scope')}>{SCOPES.map(x => <option key={x}>{x}</option>)}</select></Field>
-        </div>
+        <Field id="hub-ht-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} hint="항목마다 한 칸씩. Enter를 누르면 다음 항목이 생겨요" errors={errors}><LinesInput max={DOES_MAX} id="hub-ht-does" placeholder="예: 품목 · 수량만 넣으면 표준 단가로 견적표를 만들어요" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="하는 일 추가" /></Field>
         <Field id="hub-ht-note" k="makerNote" label="제작자는 이렇게 썼어요" req={true} errors={errors}><textarea id="hub-ht-note" rows={4} placeholder="예: 매주 월요일 고객 견적 요청이 오면 품목만 붙여 넣고 바로 견적표를 만들어 보내요." value={f.makerNote} onChange={e => set('makerNote', e.target.value)} {...inv(errors, 'makerNote')} /></Field>
         <ShotsField id="hub-ht-shot" current={cur ? cur.images : undefined} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} />
+        {/* 정보 박스 (상세 화면 오른쪽): 사용 범위 · 만든 도구 · 연결된 아이디어는 고칠 수 있고, 등록자 · 처음 등록은 회색으로 잠가 둡니다 */}
+        <fieldset className="agbox"><legend>정보</legend>
+          <fieldset className={'field' + (errors.scope ? ' bad' : '')} data-f="scope" style={{ border: 0, padding: 0, margin: '0 0 20px' }}><legend>사용 범위<Req /></legend>
+            <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
+              <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => { setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x)); setErrors(er => { const n = { ...er }; delete n.scope; return n; }); }} /> {x}</label>
+            ))}</div>
+            <span className="hint">여러 개 고를 수 있어요</span><span className="err">{errors.scope}</span></fieldset>
+          <fieldset className={'field' + (errors.made ? ' bad' : '')} data-f="made" style={{ border: 0, padding: 0, margin: '0 0 20px' }}><legend>만든 도구<Req /></legend>
+            <div className="seg">{MADE_WITH.concat(made.filter(x => MADE_WITH.indexOf(x) < 0)).map(x => (
+              <label key={x}><input type="checkbox" checked={made.indexOf(x) >= 0} onChange={e => { setMade(e.target.checked ? made.concat([x]) : made.filter(y => y !== x)); setErrors(er => { const n = { ...er }; delete n.made; return n; }); }} /> {x}</label>
+            ))}</div>
+            <span className="hint">여러 개 고를 수 있어요. 상세 화면 정보 박스의 '제작 도구'에 보여요</span><span className="err">{errors.made}</span></fieldset>
+          {cur ? <div className="aglock" aria-label="고칠 수 없는 정보">
+            {[['등록자', cur.author ? cur.author.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
+              <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
+            ))}
+            <p className="aglock-note">🔒 등록자 · 처음 등록은 올린 기록이라 수정할 수 없어요.</p>
+          </div> : null}
+          <IdeaLinkField id="hub-ht-idea" kind="HTML" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} />
+        </fieldset>
         <div className="row2">
           <Field id="hub-ht-ver" k="version" label="버전" hint={editing ? `지금 ${cur!.version}` : undefined} errors={errors}><input id="hub-ht-ver" value={f.version} onChange={e => set('version', e.target.value)} {...inv(errors, 'version')} /></Field>
           <Field id="hub-ht-chg" k="changeNote" label="변경 내용" errors={errors}><input id="hub-ht-chg" maxLength={120} value={f.changeNote} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
         </div>
-        <IdeaLinkField id="hub-ht-idea" kind="HTML" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} />
         <UploadError f={failure} />
         <Act busy={busy} label={editing ? '저장' : '올리기'} onCancel={props.onCancel} errors={errors} />
       </form>
-      <aside className="sticky-side"><p className="note" style={{ marginTop: 0 }}>올린 도구는 격리된 창에서 열려 Hub와 SharePoint 정보에 접근할 수 없어요. 외부 서버로 데이터를 보내는 도구는 올리지 마세요.</p></aside>
     </div>
   );
 }
@@ -768,23 +903,50 @@ export function AgentForm(props: { agent: IAgent; libName: string; ideas: IIdea[
   const [thumb, setThumb] = useThumb();
   const [shots, setShot] = useShots(2);
   const [ideaId, setIdeaId] = React.useState('');
+  const [scopes, setScopes] = React.useState<string[]>(cur.scopes.slice());
+  const [note, setNote] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [failure, setFailure] = React.useState<IUploadFailure | undefined>(undefined);
   const submit = async (ev: React.FormEvent): Promise<void> => {
     ev.preventDefault();
     const e: Errors = {};
-    if (!f.summary.trim()) { e.desc = '한 줄 소개를 적어 주세요.'; }
-    if (!splitLines(f.does).length) { e.does = '이 Agent가 하는 일을 한 줄 이상 적어 주세요.'; }
-    if (!splitLines(f.prompts).length) { e.prompts = '예시 질문을 한 줄 이상 적어 주세요.'; }
+    // 값 검사: 필수 · 개수 · 길이 · 같은 항목 · 비밀 정보
+    const sum = f.summary.trim();
+    if (!sum) { e.desc = '한 줄 소개를 적어 주세요.'; }
+    const doesL = splitLines(f.does), promptL = splitLines(f.prompts), who = commaList(f.audience);
+    const dErr = checkLines(doesL, { what: '하는 일', min: 1, max: DOES_MAX, len: 80 });
+    if (dErr) { e.does = dErr; } else if (doesL.some(looksLikeSecret)) { e.does = SECRET_MSG; }
+    const pErr = checkLines(promptL, { what: '예시 질문', min: 1, max: PROMPTS_MAX, len: 150 });
+    if (pErr) { e.prompts = pErr; } else if (promptL.some(looksLikeSecret)) { e.prompts = SECRET_MSG; }
+    if (f.makerNote.trim().length > 1000) { e.makerNote = `1000자 이하로 적어 주세요. (지금 ${f.makerNote.trim().length}자)`; }
+    else if (looksLikeSecret(f.makerNote)) { e.makerNote = SECRET_MSG; }
+    if (!scopes.length) { e.scope = '사용 범위를 하나 이상 골라 주세요.'; }
+    if (who.length > 6) { e.who = '사용 대상은 6개까지 적을 수 있어요.'; }
+    else if (who.some(x => x.length > 30)) { e.who = '사용 대상은 하나에 30자 이하로 적어 주세요.'; }
     if (errors.thumb) { e.thumb = errors.thumb; }
     if (cropPending(ref.current)) { e.thumb = cropPending(ref.current); }
     if (errors.shots) { e.shots = errors.shots; }
+    // 업데이트 기록은 꼭 남겨요: 무엇을 바꿨는지 직접 적어야 저장돼요
+    if (!note.trim()) { e.chg = '무엇이 바뀌었는지 적어 주세요. 업데이트 기록에 남아요.'; }
     setErrors(e);
     if (Object.keys(e).length) { focusFirstError(ref.current); return; }
     setBusy(true);
     setFailure(undefined);
+    // 업데이트 기록: 적은 내용이 있으면 그대로, 없으면 바뀐 항목 이름으로 ('한 줄 소개 · 결과 이미지 수정')
+    const same = (x: string[], y: string[]): boolean => x.join('|') === y.join('|');
+    const changed: string[] = [];
+    if (f.summary.trim() !== cur.summary) { changed.push('한 줄 소개'); }
+    if (!same(splitLines(f.does), cur.does)) { changed.push('이런 일을 해요'); }
+    if (f.makerNote.trim() !== cur.makerNote) { changed.push('제작자는 이렇게 썼어요'); }
+    if (shots.some(x => !!x.file || x.drop)) { changed.push('결과 이미지'); }
+    if (!same(splitLines(f.prompts), cur.prompts)) { changed.push('이렇게 말해 보세요'); }
+    if (!same(scopes.slice().sort(), cur.scopes.slice().sort())) { changed.push('사용 범위'); }
+    if (ideaId) { changed.push('연결된 아이디어'); }
+    if (!same(commaList(f.audience), cur.audience)) { changed.push('사용 대상'); }
+    if (thumb.file || thumb.drop) { changed.push('썸네일'); }
+    const changeNote = note.trim() || (changed.length ? changed.join(' · ') + ' 수정' : '정보 수정');
     try {
-      await props.onSubmit({ summary: f.summary.trim(), does: splitLines(f.does), prompts: splitLines(f.prompts), makerNote: f.makerNote.trim(),
+      await props.onSubmit({ changeNote, summary: f.summary.trim(), does: splitLines(f.does), prompts: splitLines(f.prompts), makerNote: f.makerNote.trim(), scopes,
         audience: commaList(f.audience), model: commaList(f.model), // 대화형은 늘 '사용자 요청 시', 자동 실행만 일시를 적어요
         run: f.runMode ? (f.runMode === RUN_MODES[0] ? [f.runMode, RUN_CHAT_WHEN] : [f.runMode, f.runWhen.trim()]) : [],
         ...thumbOut(thumb), ...shotsOut(shots) }, ideaId ? Number(ideaId) : undefined);
@@ -798,32 +960,34 @@ export function AgentForm(props: { agent: IAgent; libName: string; ideas: IIdea[
       <form ref={ref} noValidate={true} onSubmit={e => { submit(e).catch(() => undefined); }}>
         {/* 썸네일을 첨부하지 않은 Agent는 카드에 이름으로 그린 기본 그림이 보여서, 그 그림을 같이 보여 줍니다 */}
         <ThumbField id="hub-ag-thumb" current={cur.thumb ? cur.thumb.url : undefined} currentIcon={cur.icon ? cur.icon.url : undefined} fallback={<AgentThumbSvg name={cur.title} seed={cur.id} />} value={thumb} onChange={setThumb} errors={errors} setErrors={setErrors} ratio="2:1 정도" />
-        <Field id="hub-ag-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-ag-desc" maxLength={40} value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
-        <Field id="hub-ag-does" k="does" label="이런 일을 해요" req={true} hint="한 줄에 하나씩" errors={errors}><textarea id="hub-ag-does" rows={4} value={f.does} onChange={e => set('does', e.target.value)} {...inv(errors, 'does')} /></Field>
-        <Field id="hub-ag-pr" k="prompts" label="이렇게 말해 보세요" req={true} hint="예시 질문을 한 줄에 하나씩. 상세 화면에서 복사 버튼과 함께 보여요" errors={errors}><textarea id="hub-ag-pr" rows={4} value={f.prompts} onChange={e => set('prompts', e.target.value)} {...inv(errors, 'prompts')} /></Field>
+        <Field id="hub-ag-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-ag-desc" maxLength={SUMMARY_MAX} value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
+        <Field id="hub-ag-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} hint="항목마다 한 칸씩. Enter를 누르면 다음 항목이 생겨요" errors={errors}><LinesInput max={DOES_MAX} id="hub-ag-does" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="하는 일 추가" /></Field>
+        {/* 순서는 상세 화면과 같게: 개요(이런 일을 해요 → 제작자는 이렇게 썼어요 · 결과 이미지 → 이렇게 말해 보세요) → 정보 박스 → 상세 정보 탭 */}
         <Field id="hub-ag-note" k="makerNote" label="제작자는 이렇게 썼어요" errors={errors}><textarea id="hub-ag-note" rows={4} placeholder="예: 매주 월요일 팀 회의 전에 지난주 메일을 넣고 이슈 목록을 뽑아 봐요." value={f.makerNote} onChange={e => set('makerNote', e.target.value)} /></Field>
         <ShotsField id="hub-ag-shot" current={cur.images} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} />
-        {/* 상세 정보 탭 'Agent 구성 정보' 세 칸 */}
-        <div className="row2">
-          <Field id="hub-ag-who" label="사용 대상" hint="여러 개면 쉼표(,)로 나눠요"><input id="hub-ag-who" maxLength={80} placeholder="예: 프로젝트 팀원, 사내 구성원" value={f.audience} onChange={e => set('audience', e.target.value)} /></Field>
-          <Field id="hub-ag-model" label="사용 모델" hint="여러 개면 쉼표(,)로 나눠요"><input id="hub-ag-model" maxLength={60} placeholder="예: GPT-4.1" value={f.model} onChange={e => set('model', e.target.value)} /></Field>
-        </div>
-        <div className="row2">
-          <Field id="hub-ag-run" label="실행 방식"><select id="hub-ag-run" value={f.runMode} onChange={e => set('runMode', e.target.value)}>
-            <option value="">고르지 않음</option>
-            {RUN_MODES.concat(f.runMode && RUN_MODES.indexOf(f.runMode) < 0 ? [f.runMode] : []).map(m => <option key={m} value={m}>{m}</option>)}
-          </select></Field>
-          {f.runMode && f.runMode !== RUN_MODES[0]
-            ? <Field id="hub-ag-when" label="실행 일시" hint="상세 화면에 '자동 실행 (매일 오전 8시)'처럼 괄호 안에 보여요"><input id="hub-ag-when" maxLength={40} placeholder="예: 매일 오전 8시, 통화 종료 시" value={f.runWhen} onChange={e => set('runWhen', e.target.value)} /></Field>
-            : <Field id="hub-ag-when" label="실행 일시" hint={f.runMode ? `'${RUN_MODES[0]} (${RUN_CHAT_WHEN})'로 보여요` : '자동 실행을 고르면 적을 수 있어요'}><input id="hub-ag-when" disabled={true} value={f.runMode ? RUN_CHAT_WHEN : ''} readOnly={true} /></Field>}
-        </div>
-        <IdeaLinkField id="hub-ag-idea" kind="Agent" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} />
+        <Field id="hub-ag-pr" k="prompts" label={<>이렇게 말해 보세요<Req /><span className="lmax">최대 {PROMPTS_MAX}개</span></>} hint="예시 질문마다 한 칸씩. 상세 화면에서 복사 버튼과 함께 보여요" errors={errors}><LinesInput max={PROMPTS_MAX} id="hub-ag-pr" value={f.prompts} onChange={v => set('prompts', v)} invalid={!!errors.prompts} add="예시 질문 추가" /></Field>
+        {/* 정보 박스 (상세 화면 오른쪽): 사용 범위 · 연결된 아이디어는 고칠 수 있고, Owner · Sponsor · 처음 등록은 AgentList 배포 기록이라 회색으로 잠가 둡니다 */}
+        <fieldset className="agbox"><legend>정보</legend>
+          <div className={'field agscope' + (errors.scope ? ' bad' : '')} data-f="scope"><span className="flabel">사용 범위<Req /></span>
+            <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
+              <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => { setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x)); setErrors(er => { const n = { ...er }; delete n.scope; return n; }); }} /> {x}</label>
+            ))}</div><span className="err">{errors.scope}</span></div>
+          <div className="aglock" aria-label="고칠 수 없는 정보">
+            {[['Owner', cur.owner ? cur.owner.name : '—'], ['Sponsor', cur.sponsor ? cur.sponsor.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
+              <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
+            ))}
+            <p className="aglock-note">🔒 Owner · Sponsor · 처음 등록은 배포 기록이라 여기서 수정할 수 없어요.</p>
+          </div>
+          <IdeaLinkField id="hub-ag-idea" kind="Agent" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} />
+        </fieldset>
+        {/* 상세 정보 탭: 사용 대상 (사용 모델 · 실행 방식 · 실행 일시는 폼에서 뺐고, 저장된 값은 그대로 둡니다) */}
+        <Field id="hub-ag-who" k="who" errors={errors} label="사용 대상" hint="여러 개면 쉼표(,)로 나눠요"><input id="hub-ag-who" maxLength={80} placeholder="예: 프로젝트 팀원, 사내 구성원" value={f.audience} onChange={e => set('audience', e.target.value)} /></Field>
+        {/* 업데이트 기록 탭에 남는 한 줄 */}
+        <Field id="hub-ag-chg" k="chg" label="변경 내용" req={true} hint="상세 화면 '업데이트 기록'에 이 내용이 남아요" errors={errors}>
+          <input id="hub-ag-chg" maxLength={120} placeholder="예: 예시 질문에 경조금 신청 방법 추가" value={note} onChange={e => { setNote(e.target.value); setErrors(er => { const n = { ...er }; delete n.chg; return n; }); }} {...inv(errors, 'chg')} /></Field>
         <UploadError f={failure} />
         <Act busy={busy} label="저장" onCancel={props.onCancel} errors={errors} />
       </form>
-      <aside className="sticky-side"><p className="note" style={{ marginTop: 0 }}>여기서 고친 내용은 Agent 카드와 상세 화면에 바로 보여요.</p>
-        <p className="note">사용 대상 · 사용 모델 · 실행 방식은 상세 정보 탭의 'Agent 구성 정보'에 보여요.</p>
-        <p className="note">이름 · 지침 · 지식 원본 · 연결 도구 · 버전은 배포 흐름(AgentList)에서 관리해요.</p></aside>
     </div>
   );
 }
@@ -831,7 +995,7 @@ export function AgentForm(props: { agent: IAgent; libName: string; ideas: IIdea[
 /* ================= 사례 올리기 · 고치기 (모달 본문): 프로젝트 기본 정보 + 솔루션 (Case Library는 솔루션 한 줄씩 보여요) ================= */
 const CASE_REQ: [string, string, string][] = [
   ['title', 'hub-cf-title', '프로젝트 이름을 적어 주세요.'], ['industry', 'hub-cf-ind', '업종을 골라 주세요.'], ['client', 'hub-cf-cli', '고객사를 적어 주세요.'],
-  ['dept', 'hub-cf-dept', '조직을 적어 주세요.'], ['period', 'hub-cf-when', '시기를 골라 주세요.']];
+  ['dept', 'hub-cf-dept', '부서를 적어 주세요.'], ['period', 'hub-cf-when', '프로젝트 시기를 골라 주세요.']];
 interface ISolRow {
   kind: SolutionKind; name: string; does: string; use: string; desc: string; before: string; after: string;
   ins: string; tools: string; data: string; who: string; model: string; runMode: string; runWhen: string; agents: string; skills: string; ex: string;
@@ -854,7 +1018,19 @@ export function CaseForm(props: { now: Date; item?: ICase; onCancel: () => void;
     title: c ? c.title : '', industry: c ? c.industry : '', client: c ? c.client : '', dept: c ? c.dept : '', period: c ? c.period : '',
     contact: c && c.contactPerson ? c.contactPerson.email : ''
   });
-  const [sols, setSols] = React.useState<ISolRow[]>(c && c.solutions.length ? c.solutions.map(solRow) : [solRow()]);
+  // 상세 화면이 빈 칸을 채워 보여 주는 값을 폼에도 똑같이 미리 채워 둡니다 (고친 뒤 저장하면 솔루션에 함께 저장돼요)
+  //  - 활용 목적: 솔루션에 없으면 사례의 업무 변화(ChangeBefore · ChangeAfter)
+  //  - 개요: 없으면 한 줄 설명
+  //  - 예시 프롬프트: 없으면 사례의 프롬프트(CasePrompts)
+  const [sols, setSols] = React.useState<ISolRow[]>(c && c.solutions.length
+    ? c.solutions.map((s, i) => i > 0 ? solRow(s) : solRow({
+      ...s,
+      before: s.before || c.beforeText || '',
+      after: s.after || c.afterText || '',
+      desc: s.desc || s.does || '',
+      ex: s.ex && s.ex.length ? s.ex : c.prompts.map(p => ({ t: p.name, q: p.text }))
+    }))
+    : [solRow()]);
   /** 솔루션별로 새로 고른 원본 파일 (번호 → 파일) */
   const [files, setFiles] = React.useState<{ [i: number]: { name: string; data: ArrayBuffer; size: number } }>({});
   const [busy, setBusy] = React.useState(false);
@@ -924,7 +1100,7 @@ export function CaseForm(props: { now: Date; item?: ICase; onCancel: () => void;
     if (s.kind === 'agent') {
       list.push({ k: 'who', id: `hub-cf-sw-${i}`, label: '사용 대상' }, { k: 'model', id: `hub-cf-sm-${i}`, label: '사용 모델' }, { k: 'runMode', id: `hub-cf-sr-${i}`, label: '실행 방식' });
       if (s.runMode && s.runMode !== RUN_MODES[0]) { list.push({ k: 'runWhen', id: `hub-cf-srw-${i}`, label: '실행 일시' }); }
-      list.push({ k: 'ins', id: `hub-cf-sa-${i}`, label: '지침' }, { k: 'data', id: `hub-cf-sc-${i}`, label: '지식 원본' }, { k: 'tools', id: `hub-cf-sb-${i}`, label: '연결 도구 및 커넥터' });
+      list.push({ k: 'ins', id: `hub-cf-sa-${i}`, label: '지침' }, { k: 'data', id: `hub-cf-sc-${i}`, label: '지식 원본' }, { k: 'tools', id: `hub-cf-sb-${i}`, label: '연결 도구 및 커넥터' }, { k: 'ex', id: `hub-cf-sx-${i}`, label: '예시 프롬프트' });
     } else if (s.kind === 'skill') { list.push({ k: 'body', id: `hub-cf-se-${i}`, label: '본문' }); }
     else { list.push({ k: 'parts', id: `hub-cf-sf-${i}`, label: '화면 구성' }); }
     return list.filter(g => !String(s[g.k] || '').trim());
@@ -937,6 +1113,10 @@ export function CaseForm(props: { now: Date; item?: ICase; onCancel: () => void;
   const ta = (i: number, k: keyof ISolRow, id: string, label: string, ph: string, rows: number, hint?: string): JSX.Element => (
     <div className={'field' + fe(i, k)}><label htmlFor={id}>{label}</label><textarea id={id} rows={rows} placeholder={ph} value={sols[i][k]} onChange={e => setSol(i, { [k]: e.target.value } as Partial<ISolRow>)} />{hint ? <span className="hint">{hint}</span> : null}</div>
   );
+  /** 목록형 입력 (항목마다 한 칸, 글머리표). ph 는 첫 항목 예시 */
+  const li = (i: number, k: keyof ISolRow, id: string, label: string, ph: string, add: string, hint?: string): JSX.Element => (
+    <div className={'field' + fe(i, k)}><label htmlFor={id}>{label}</label><LinesInput key={id} id={id} placeholder={ph} value={sols[i][k]} onChange={v => setSol(i, { [k]: v } as Partial<ISolRow>)} add={add} />{hint ? <span className="hint">{hint}</span> : null}</div>
+  );
   const one = (i: number, k: keyof ISolRow, id: string, label: string, ph: string, hint?: string): JSX.Element => (
     <div className={'field' + fe(i, k)}><label htmlFor={id}>{label}</label><input id={id} placeholder={ph} value={sols[i][k]} onChange={e => setSol(i, { [k]: e.target.value } as Partial<ISolRow>)} />{hint ? <span className="hint">{hint}</span> : null}</div>
   );
@@ -945,18 +1125,9 @@ export function CaseForm(props: { now: Date; item?: ICase; onCancel: () => void;
       <form ref={ref} noValidate={true} onSubmit={e => { submit(e).catch(() => undefined); }}>
         <div className={'errsum' + (errList.length ? ' on' : '')} role="alert" tabIndex={-1}><h2>입력하지 않은 항목이 있어요</h2>
           <ul>{errList.map(x => <li key={x[0]}><a href={'#' + x[1]} onClick={ev => { ev.preventDefault(); const el = document.getElementById(x[1]); if (el) { el.focus(); } }}>{x[2]}</a></li>)}</ul></div>
-        <fieldset className="afs"><legend>프로젝트 기본 정보</legend>
-          <Field id="hub-cf-title" k="title" label="프로젝트 이름" req={true} hint="목록에는 솔루션 이름이 보이고, 프로젝트 이름은 검색에 쓰여요" errors={errors}>{txt('title', 'hub-cf-title', '예: 콜센터 AI 상담 지원 구축', 40)}</Field>
-          <div className="row2">
-            <Field id="hub-cf-ind" k="industry" label="업종" req={true} errors={errors}><select id="hub-cf-ind" value={f.industry} onChange={e => set('industry', e.target.value)} {...inv(errors, 'industry')}><option value="">선택</option>{CASE_INDUSTRIES.map(x => <option key={x}>{x}</option>)}</select></Field>
-            <Field id="hub-cf-cli" k="client" label="고객사" req={true} errors={errors}>{txt('client', 'hub-cf-cli', '예: B사', 20)}</Field>
-          </div>
-          <div className="row2">
-            <Field id="hub-cf-dept" k="dept" label="조직" req={true} errors={errors}>{txt('dept', 'hub-cf-dept', '예: 고객센터', 30)}</Field>
-            <Field id="hub-cf-when" k="period" label="시기" req={true} errors={errors}><select id="hub-cf-when" value={f.period} onChange={e => set('period', e.target.value)} {...inv(errors, 'period')}><option value="">선택</option>{periodOptions(props.now).concat(f.period && periodOptions(props.now).indexOf(f.period) < 0 ? [f.period] : []).map(x => <option key={x}>{x}</option>)}</select></Field>
-          </div>
-          <Field id="hub-cf-owner" label="담당자" hint="회사 이메일. 비워 두면 올린 사람. 상세 화면의 '담당자에게 Teams로 문의하기'로 연결돼요">{txt('contact', 'hub-cf-owner', '예: name@munilabs.co.kr')}</Field>
-        </fieldset>
+        {/* 프로젝트 이름: 상세 화면에는 안 보이지만 사례를 알아보는 이름이라 맨 위에 (검색에 쓰여요) */}
+        <Field id="hub-cf-title" k="title" label="프로젝트 이름" req={true} hint="목록에는 솔루션 이름이 보이고, 프로젝트 이름은 검색에 쓰여요" errors={errors}>{txt('title', 'hub-cf-title', '예: 콜센터 AI 상담 지원 구축', 40)}</Field>
+        {/* 순서는 상세 화면과 같게: 솔루션(이름 · 한 줄 설명 → 개요 → 활용 목적 → 종류별 내용 · 원본 파일) → 정보 상자 */}
         {nGaps ? <div className="cf-gaps" role="note"><h3>아직 채우지 않은 칸이 {nGaps}개 있어요</h3><p>노랗게 표시한 칸이에요. 누르면 그 칸으로 이동해요. 비워 둔 칸은 상세 화면에 '없음'으로 보이거나 빠져요.</p>
           <ul>{gaps.map(g => <li key={g.i}><b>{g.s.name}</b><span>{g.list.map(x => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.label}</button>)}</span></li>)}</ul></div> : null}
         <fieldset className={'afs' + (errors.sol ? ' bad' : '')} data-f="sol"><legend>솔루션<Req /></legend>
@@ -970,10 +1141,7 @@ export function CaseForm(props: { now: Date; item?: ICase; onCancel: () => void;
                 {/* 예전에 여러 개 넣은 사례만 빼기 단추가 보여요 */}
                 {sols.length > 1 ? <button type="button" className="soldel" aria-label="솔루션 지우기" onClick={() => dropSol(i)}>✕</button> : null}</div>
               <div className="solbd">
-                <div className="row2">
-                  {one(i, 'does', `hub-cf-sdo-${i}`, '한 줄 설명 (필수)', '예: 통화 종료 직후 상담 내용 요약', '목록과 상세 머리에 보여요')}
-                  <div className={'field' + fe(i, 'use')}><label htmlFor={`hub-cf-su-${i}`}>활용 방식</label><select id={`hub-cf-su-${i}`} value={s.use} onChange={e => setSol(i, { use: e.target.value })}><option value="">선택</option>{CASE_USES.concat(s.use && CASE_USES.indexOf(s.use) < 0 ? [s.use] : []).map(x => <option key={x}>{x}</option>)}</select></div>
-                </div>
+                {one(i, 'does', `hub-cf-sdo-${i}`, '한 줄 설명 (필수)', '예: 통화 종료 직후 상담 내용 요약', '목록과 상세 머리에 보여요')}
                 {ta(i, 'desc', `hub-cf-sd-${i}`, '개요', '어떤 솔루션인지 한두 문장으로', 2)}
                 <div className="row2">
                   {ta(i, 'before', `hub-cf-sbf-${i}`, '활용 목적: 이런 상황에서', '예: 통화가 끝난 뒤 메모를 다시 읽으며 상담사가 요약을 직접 작성', 3)}
@@ -993,18 +1161,18 @@ export function CaseForm(props: { now: Date; item?: ICase; onCancel: () => void;
                   {ta(i, 'ins', `hub-cf-sa-${i}`, '지침', 'Agent 지침을 그대로 붙여 넣어 주세요', 4)}
                   <h4 className="afh">연결된 자료와 도구</h4>
                   <div className="row2">
-                    {ta(i, 'data', `hub-cf-sc-${i}`, '지식 원본', '품질 검사 결과 (SharePoint 폴더)\n주간 보고서 양식 (Word)', 3, '한 줄에 하나씩')}
-                    {ta(i, 'tools', `hub-cf-sb-${i}`, '연결 도구 및 커넥터', 'SharePoint 파일 읽기\nWord 문서 만들기', 3, '한 줄에 하나씩')}
+                    {li(i, 'data', `hub-cf-sc-${i}`, '지식 원본', '예: 품질 검사 결과 (SharePoint 폴더)', '지식 원본 추가')}
+                    {li(i, 'tools', `hub-cf-sb-${i}`, '연결 도구 및 커넥터', '예: SharePoint 파일 읽기', '도구 추가')}
                   </div>
                   <div className="row2">
-                    {ta(i, 'agents', `hub-cf-sg-${i}`, '연결 에이전트', '예: 상담 요약', 2, '한 줄에 하나씩. Marketplace에 같은 이름이 있으면 링크돼요')}
-                    {ta(i, 'skills', `hub-cf-sk-${i}`, 'Skill', '예: 처리 코드 분류 기준', 2, '한 줄에 하나씩. Marketplace에 같은 이름이 있으면 링크돼요')}
+                    {li(i, 'agents', `hub-cf-sg-${i}`, '연결 에이전트', '예: 상담 요약', '에이전트 추가', 'Marketplace에 같은 이름이 있으면 링크돼요')}
+                    {li(i, 'skills', `hub-cf-sk-${i}`, 'Skill', '예: 처리 코드 분류 기준', 'Skill 추가', 'Marketplace에 같은 이름이 있으면 링크돼요')}
                   </div>
-                  {ta(i, 'ex', `hub-cf-sx-${i}`, '예시 프롬프트', '통화 요약 | 방금 끝난 상담 내용을 요약해 줘.\n처리 코드 | 이 상담에 맞는 처리 코드를 추천해 줘.', 3, "한 줄에 하나씩 '제목 | 질문'. 제목은 빼도 돼요")}
+                  {li(i, 'ex', `hub-cf-sx-${i}`, '예시 프롬프트', '예: 통화 요약 | 방금 끝난 상담 내용을 요약해 줘.', '예시 프롬프트 추가', "항목마다 '제목 | 질문'. 제목은 빼도 돼요")}
                 </> : <>
                   {s.kind === 'skill'
                     ? ta(i, 'body', `hub-cf-se-${i}`, '본문', 'Skill 파일 내용을 그대로 붙여 넣어 주세요', 5)
-                    : ta(i, 'parts', `hub-cf-sf-${i}`, '화면 구성', '일별 매출 추이 차트\n매장 순위 표', 3, '한 줄에 하나씩')}
+                    : li(i, 'parts', `hub-cf-sf-${i}`, '화면 구성', '예: 일별 매출 추이 차트', '화면 추가')}
                   <div className="field"><span className="flabel">원본 파일 (선택)</span>
                     {s.file ? <div className="cf-file"><b>{s.file}</b>{files[i] && files[i].name === s.file ? <small>{fileSize(files[i].size)} · 저장하면 올라가요</small> : <small>올려 둔 파일</small>}
                       <button type="button" className="btn sm" onClick={() => setSol(i, { file: '' })}>빼기</button></div> : null}
@@ -1014,6 +1182,23 @@ export function CaseForm(props: { now: Date; item?: ICase; onCancel: () => void;
               </div>
             </div>
           ))}</div>
+        </fieldset>
+        {/* 정보 (상세 화면 오른쪽 '정보' 상자와 같은 순서): 활용 방식 → 업종 · 고객사 · 부서 → 프로젝트 시기 → 담당자 */}
+        <fieldset className="afs"><legend>정보</legend>
+          {sols.map((s, i) => <div key={i} className={'field' + fe(i, 'use')}><label htmlFor={`hub-cf-su-${i}`}>{sols.length > 1 ? `활용 방식 (${s.name || '솔루션 ' + (i + 1)})` : '활용 방식'}</label><select id={`hub-cf-su-${i}`} value={s.use} onChange={e => setSol(i, { use: e.target.value })}><option value="">선택</option>{CASE_USES.concat(s.use && CASE_USES.indexOf(s.use) < 0 ? [s.use] : []).map(x => <option key={x}>{x}</option>)}</select></div>)}
+          <div className="row2">
+            <Field id="hub-cf-ind" k="industry" label="업종" req={true} errors={errors}><select id="hub-cf-ind" value={f.industry} onChange={e => set('industry', e.target.value)} {...inv(errors, 'industry')}><option value="">선택</option>{CASE_INDUSTRIES.map(x => <option key={x}>{x}</option>)}</select></Field>
+            <Field id="hub-cf-cli" k="client" label="고객사" req={true} errors={errors}>{txt('client', 'hub-cf-cli', '예: B사', 20)}</Field>
+          </div>
+          <div className="row2">
+            <Field id="hub-cf-dept" k="dept" label="부서" req={true} errors={errors}>{txt('dept', 'hub-cf-dept', '예: 고객센터', 30)}</Field>
+            <Field id="hub-cf-when" k="period" label="프로젝트 시기" req={true} errors={errors}><select id="hub-cf-when" value={f.period} onChange={e => set('period', e.target.value)} {...inv(errors, 'period')}><option value="">선택</option>{periodOptions(props.now).concat(f.period && periodOptions(props.now).indexOf(f.period) < 0 ? [f.period] : []).map(x => <option key={x}>{x}</option>)}</select></Field>
+          </div>
+          {/* 담당자는 고칠 수 없어요: 고칠 때는 지금 담당자, 새로 올릴 때는 올린 사람(나)이 담당자가 돼요 */}
+          <div className="aglock" aria-label="고칠 수 없는 정보">
+            <div className="aglock-r"><span className="aglock-k">담당자</span><span className="aglock-v" aria-disabled="true">{c ? (c.contactPerson ? c.contactPerson.name : c.contact || (c.author ? c.author.name : '—')) : '올린 사람 (나)'}</span></div>
+            <p className="aglock-note">🔒 담당자는 수정할 수 없어요. 상세 화면의 '담당자에게 Teams로 문의하기'로 연결돼요.</p>
+          </div>
         </fieldset>
         <p className="note" style={{ marginTop: 12 }}>고객사 실명, 계약 금액, 개인정보는 적지 마세요.</p>
         <MissingNote errors={errors} />

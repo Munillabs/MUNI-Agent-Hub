@@ -94,10 +94,12 @@ export function Crumb(props: { items: { label: string; view?: HubView; id?: numb
 const PEN_IC = <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>;
 const TRASH_IC = <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>;
 /** 내가 올린 게시물의 수정 · 삭제 단추 (상세 화면 경로 줄 오른쪽). 삭제는 한 번 더 물어봅니다 */
-export function OwnerActs(props: { what: string; onEdit: () => void; onDelete: () => Promise<boolean> }): JSX.Element {
+/** onDelete 가 없으면 수정 단추만 보여 줍니다 (Agent는 Hub에서 삭제하지 않아요) */
+export function OwnerActs(props: { what: string; onEdit: () => void; onDelete?: () => Promise<boolean> }): JSX.Element {
   const [ask, setAsk] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const del = (): void => {
+    if (!props.onDelete) { return; }
     setBusy(true);
     props.onDelete().then(ok => { setBusy(false); if (!ok) { setAsk(false); } }, () => { setBusy(false); setAsk(false); });
   };
@@ -110,7 +112,7 @@ export function OwnerActs(props: { what: string; onEdit: () => void; onDelete: (
   ) : (
     <span className="own-acts">
       <button type="button" className="own-b" onClick={props.onEdit}>{PEN_IC}수정</button>
-      <button type="button" className="own-b" onClick={() => setAsk(true)}>{TRASH_IC}삭제</button>
+      {props.onDelete ? <button type="button" className="own-b" onClick={() => setAsk(true)}>{TRASH_IC}삭제</button> : null}
     </span>
   );
 }

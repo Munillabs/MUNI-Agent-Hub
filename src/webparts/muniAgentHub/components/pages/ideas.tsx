@@ -252,8 +252,8 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
   const by: { [v: string]: IIdea[] } = { live: [], make: [], done: [], arch: [] };
   api.data.ideas.forEach(i => { const st = api.stageOf(i); by[st === 'making' ? 'make' : st === 'archived' ? 'arch' : st].push(i); });
   const match = (i: IIdea): boolean => fcase ? !!i.caseRef && i.caseRef.caseId === fcase.caseId && i.caseRef.sol === fcase.sol : !fcat || i.category === fcat;
-  // 시안 순서: 손 든 사람이 많은 순, 그다음 공감 많은 순
-  const order = (x: IIdea, y: IIdea): number => api.makers(y.id).length - api.makers(x.id).length || api.likeCount('Idea', y.id) - api.likeCount('Idea', x.id);
+  // 순서: 최근에 올린 아이디어가 맨 앞 (올린 때가 같으면 번호가 큰 것 = 나중에 올린 것)
+  const order = (x: IIdea, y: IIdea): number => (y.created || '').localeCompare(x.created || '') || y.id - x.id;
   const rows = (view === 'arch' ? by.arch.slice().sort((x, y) => archivedOn(y).localeCompare(archivedOn(x))) : by[view].slice().sort(order)).filter(match);
   const post = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();

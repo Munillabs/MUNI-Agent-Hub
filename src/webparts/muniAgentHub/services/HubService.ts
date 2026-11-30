@@ -400,7 +400,9 @@ export class HubService {
   public async updateAgent(a: IAgent, e: IAgentEdit): Promise<void> {
     const list = this.lists.agents;
     await this.staged('info', async () => {
-      const base = { Summary: e.summary, Does: e.does.join('\n'), Prompts: e.prompts.join('\n'), MakerNote: e.makerNote };
+      const base: { [k: string]: unknown } = { Summary: e.summary, Does: e.does.join('\n'), Prompts: e.prompts.join('\n'), MakerNote: e.makerNote };
+      // 사용 범위는 Hub 수정 폼에서 고칠 수 있어요 (여러 개 선택 열)
+      if (e.scopes) { base.Scope = HubService.multi(e.scopes); }
       // 구성 정보(Config)는 JSON 하나에 지식 원본 · 도구도 들어 있어서, 지금 값을 읽어 세 항목만 바꿔 씁니다
       const d = await this.getJson(`${this.listUrl(list)}/items(${a.id})?$select=Config`, list);
       const raw = HubService.json(d && d.Config);
@@ -424,6 +426,20 @@ export class HubService {
     await this.applyThumb(list, a.id, a.thumb, e.thumb, e.dropThumb);
     await this.applyThumb(list, a.id, a.icon, e.icon, e.dropIcon, 'icon');
     await this.saveShots('Agent', a.id, a.images, e.shots || [], e.dropShots || []);
+    if (e.changeNote) { await this.addAgentRelease(a.id, e.changeNote); }
+  }
+  /** Hub에서 Agent를 고치면 업데이트 기록(AgentList Releases JSON)에 한 줄을 더합니다. 버전은 마지막 배포 버전을 그대로 쓰고
+      (화면의 1.0.0.n 번호는 기록 순서로 매겨요), 최근 20개만 남깁니다. Releases 열이 없거나 못 쓰면 기록만 건너뜁니다. */
+  private async addAgentRelease(id: number, note: string): Promise<void> {
+    const list = this.lists.agents;
+    try {
+      const d = await this.getJson(`${this.listUrl(list)}/items(${id})?$select=Releases`, list);
+      const old = HubService.json(d && d.Releases);
+      const rows: { v: string; d: string; n: string }[] = Object.prototype.toString.call(old) === '[object Array]' ? (old as any[]).map(x => ({ v: str(x && x.v), d: str(x && x.d), n: str(x && x.n) })) : [];
+      const last = rows[rows.length - 1];
+      rows.push({ v: last ? last.v : '', d: new Date().toISOString().slice(0, 10), n: note });
+      await this.merge(list, id, { Releases: JSON.stringify(rows.slice(-20)) });
+    } catch (err) { /* 기록은 보조 정보라 실패해도 저장은 성공으로 둡니다 */ }
   }
   /** Agent를 Hub에서 내리기. AgentList 항목은 배포 · 승인 기록이라 지우지 않고, 운영 상태(OpsStatus)를 목록에 있는 '중단'(없으면 '폐기') 값으로 바꿉니다.
       Hub는 중단 · 폐기 행을 보여 주지 않으므로 바로 사라지고, 운영 상태를 되돌리면 다시 보입니다. 바꾼 값을 돌려줍니다. */
@@ -577,6 +593,10 @@ export class HubService {
     return at;
   }
   /** 만들기 완료: 상태 '완성' + 완성일 + 결과물(Agent·Skill·HTML 이름 또는 주소, 비워도 됨) */
+  /** 결과물 연결 풀기: 다른 아이디어로 바꿔 연결할 때 예전 아이디어는 '제작 중'으로 되돌리고 완성일 · 결과물을 비웁니다 */
+  public async unlinkIdea(ideaId: number): Promise<void> {
+    await this.merge(this.lists.ideas, ideaId, { Status: IDEA_STATUS.making, DoneAt: null, ResultRef: null });
+  }
   public async setDone(ideaId: number, resultRef: string): Promise<string> {
     const at = new Date().toISOString();
     await this.merge(this.lists.ideas, ideaId, { Status: IDEA_STATUS.done, DoneAt: at, ResultRef: resultRef || null });
@@ -983,7 +1003,7 @@ export class HubService {
   private skillFields(s: INewSkill, releases: string): any {
     return {
       Title: s.title, Kind: 'Skill', Summary: s.summary, Does: s.purpose, Usage: s.usage, Tools: HubService.multi(s.tools),
-      Category: s.kind || null, Scope: HubService.multi(s.scope), WorkArea: HubService.multi(s.area), Releases: releases
+      Category: s.kind || null, Scope: HubService.multi(s.scopes || s.scope), WorkArea: HubService.multi(s.area), Releases: releases
     };
   }
   private fileBody(s: INewSkill): string | ArrayBuffer {
@@ -1038,8 +1058,8 @@ export class HubService {
   }
   private htmlFields(h: INewHtml, releases: string): any {
     return {
-      Title: h.title, Kind: 'HTML', Summary: h.summary, Does: h.does.join('\n'), MakerNote: h.makerNote, Tools: HubService.multi(h.madeWith),
-      Scope: HubService.multi(h.scope), Category: h.workType || null, WorkArea: HubService.multi(h.area), Output: h.output, Releases: releases
+      Title: h.title, Kind: 'HTML', Summary: h.summary, Does: h.does.join('\n'), MakerNote: h.makerNote, Tools: HubService.multi(h.madeWiths || h.madeWith),
+      Scope: HubService.multi(h.scopes || h.scope), Category: h.workType || null, WorkArea: HubService.multi(h.area), Output: h.output, Releases: releases
     };
   }
   /** HTML 올리기. 승인 없이 바로 보입니다. */

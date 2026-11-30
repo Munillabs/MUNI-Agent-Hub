@@ -11,6 +11,8 @@ export const CATEGORIES: string[] = ['제안과 전략 세우기', '데이터로
 export const WORK_TYPES: string[] = CATEGORIES;
 /** AgentList 결과물 형태(Output) 선택 값 */
 export const OUTPUTS: string[] = ['답변', '문서 초안', '메일 초안', '표', '체크리스트'];
+/** HTML 결과물 선택지: 선택지마다 결과물 한 가지만 (수정 · 올리기 폼에서 하나만 고름). 예전에 직접 적은 값은 폼에서 함께 보여 줘요 */
+export const HTML_OUTPUTS: string[] = ['계산 결과', '진단 점수', '추천 결과', '점검 결과', '차트', '표', '요약 보고서', '문서 초안'];
 export const SCOPES: string[] = ['사내 업무용', '고객 프로젝트용'];
 export const SKILL_TOOLS: string[] = ['Cowork', 'Copilot', 'Copilot Studio', 'Agent Builder'];
 /* 아래 선택 값은 HubContents 목록의 선택 열 값과 같아야 합니다 (저장과 필터가 맞도록) */

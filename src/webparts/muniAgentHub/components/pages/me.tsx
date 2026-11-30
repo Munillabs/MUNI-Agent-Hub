@@ -124,7 +124,8 @@ export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
                 <td className="c-d">{mmdd(r.date)}</td>
                 <td className="c-b"><span className="mcb">
                   <button type="button" className="btn sm" onClick={() => edit(r)}>수정</button>
-                  <button type="button" className="btn sm mdel" onClick={() => setDel(key)}>삭제</button>
+                  {/* Agent는 AgentList 배포 기록이라 Hub에서 삭제하지 않아요 */}
+                  {r.k !== 'a' ? <button type="button" className="btn sm mdel" onClick={() => setDel(key)}>삭제</button> : null}
                   <Go go={api.go} view={r.view} id={r.id} className="btn sm">자세히</Go></span></td></tr>
             );
           })}</tbody></table>
