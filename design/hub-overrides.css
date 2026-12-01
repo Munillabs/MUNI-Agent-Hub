@@ -689,3 +689,13 @@ html{background:var(--bg,#fff)}
 .izoom-box .izoom-x{top:16px!important;right:16px!important;width:34px;height:34px;background:rgba(255,255,255,.94);z-index:2}
 .modal .mbox{max-height:calc(var(--pin-h,100vh) - 32px)!important}
 .modal{padding-top:16px!important;padding-bottom:16px!important}
+
+/* 결과 이미지 또렷하게 (SharpImg): 칸에 맞춰 다시 그린 canvas를 보여 주고, 원본 <img>는 낭독기용으로 투명하게 남겨요 */
+.mimgs .shot .shot-zoom{position:relative;overflow:hidden}
+.mimgs .shot .sharp-cv{display:block;width:100%;height:100%}
+.mimgs .shot .sharp-cv[hidden]{display:none}
+.mimgs .shot img.sharp-src.on{position:absolute;inset:0;opacity:0;pointer-events:none}
+
+/* 결과 이미지: 감싸는 회색 테두리 없애기 (둥근 모서리는 그대로) */
+.mimgs .shot,.mimgs .shot img,.mimgs .shot .sharp-cv{border:0!important;box-shadow:none!important}
+:root[data-theme=dark] .mimgs .shot{border:0!important}
