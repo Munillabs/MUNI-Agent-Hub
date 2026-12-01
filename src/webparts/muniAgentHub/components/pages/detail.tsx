@@ -261,10 +261,10 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
           </div>
           <aside className="dp-side"><div className="box"><h3>정보</h3>
             <table className="kv"><tbody>
-              <tr><th>사용 범위</th><td>{a.scopes.length ? a.scopes.map(s => s.replace(/\s*(업무용|용)$/, '')).join(' · ') : '—'}</td></tr>
               <tr><th>Owner</th><td><Person p={a.owner} /></td></tr>
               <tr><th>Sponsor</th><td>{a.sponsor ? <Person p={a.sponsor} /> : '—'}</td></tr>
               <tr><th>처음 등록</th><td>{ymd(a.created)}</td></tr>
+              <tr><th>사용 범위</th><td>{a.scopes.length ? a.scopes.map(s => s.replace(/\s*(업무용|용)$/, '')).join(' · ') : '—'}</td></tr>
               <LinkedIdeaRow api={api} kind="agent" id={a.id} title={a.title} />
             </tbody></table>
             <AskBtn api={api} who={[a.owner, a.sponsor]} label="담당자에게 Teams로 문의하기" tip={a.sponsor ? 'Owner, Sponsor에게 Teams 채팅을 열어요' : 'Owner에게 Teams 채팅을 열어요'} /></div></aside>
@@ -337,17 +337,17 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
       {tab === 'ov' ? (
         <section className="dp-panel" id={`${ib}-p-ov`} role="tabpanel" aria-labelledby={`${ib}-t-ov`}><div className="dgrid"><div>
           <section><h2 className="dph">이럴 때 써요</h2><ul className="does">{whenList(k.purpose).map((w, n) => <li key={n}>{w}</li>)}</ul></section>
-          <MakerNote text={k.usage} images={k.images} stamp={k.modified} />
+          <MakerNote text={k.usage} images={k.images} stamp={k.modified} max={2} />
           <section className="dsec"><h2>본문</h2>
             {!readable ? <p className="note">Word 문서는 '파일 받기'로 내려받아 확인해 주세요.</p> : err ? <p className="note">{err}</p> : text === undefined ? <p className="note">파일을 불러오는 중이에요</p> : <Clamp text={text} more="전체 보기" />}
           </section>
         </div>
         <aside className="dp-side"><div className="box"><h3>정보</h3>
           <table className="kv"><tbody>
-            <tr><th>사용 범위</th><td>{k.scope || '—'}</td></tr>
-            <tr><th>활용 도구</th><td>{k.tools.map((t, i) => <React.Fragment key={t}>{i ? <br /> : null}{t}</React.Fragment>)}</td></tr>
             <tr><th>등록자</th><td><Person p={k.author} /></td></tr>
             <tr><th>처음 등록</th><td>{ymd(k.created)}</td></tr>
+            <tr><th>사용 범위</th><td>{k.scope || '—'}</td></tr>
+            <tr><th>활용 도구</th><td>{k.tools.map((t, i) => <React.Fragment key={t}>{i ? <br /> : null}{t}</React.Fragment>)}</td></tr>
             <LinkedIdeaRow api={api} kind="skill" id={k.id} title={k.title} />
           </tbody></table>
           <AskBtn api={api} who={[k.author]} label="담당자에게 Teams로 문의하기" tip="등록자에게 Teams 채팅을 열어요" /></div></aside>
@@ -392,14 +392,14 @@ export function HtmlPage(props: { api: IHubApi; tool?: IHtmlTool }): JSX.Element
       {tab === 'ov' ? (
         <section className="dp-panel" id={`${ib}-p-ov`} role="tabpanel" aria-labelledby={`${ib}-t-ov`}><div className="dgrid"><div>
           <section><h2 className="dph">이런 일을 해요</h2><ul className="does">{h.does.map((x, i) => <li key={i}>{x}</li>)}</ul></section>
-          <MakerNote text={h.makerNote} images={h.images} stamp={h.modified} />
+          <MakerNote text={h.makerNote} images={h.images} stamp={h.modified} max={2} />
         </div>
         <aside className="dp-side"><div className="box"><h3>정보</h3>
           <table className="kv"><tbody>
-            <tr><th>사용 범위</th><td>{h.scopes.length ? h.scopes.map(s => s.replace(/\s*(업무용|용)$/, '')).join(' · ') : '—'}</td></tr>
-            <tr><th>제작 도구</th><td>{h.madeWith || '—'}</td></tr>
             <tr><th>등록자</th><td><Person p={h.author} /></td></tr>
             <tr><th>처음 등록</th><td>{ymd(h.created)}</td></tr>
+            <tr><th>사용 범위</th><td>{h.scopes.length ? h.scopes.map(s => s.replace(/\s*(업무용|용)$/, '')).join(' · ') : '—'}</td></tr>
+            <tr><th>제작 도구</th><td>{h.madeWith || '—'}</td></tr>
             <LinkedIdeaRow api={api} kind="html" id={h.id} title={h.title} />
           </tbody></table>
           <AskBtn api={api} who={[h.author]} label="담당자에게 Teams로 문의하기" tip="등록자에게 Teams 채팅을 열어요" /></div></aside>

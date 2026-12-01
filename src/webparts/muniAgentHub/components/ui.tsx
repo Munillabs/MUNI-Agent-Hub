@@ -285,21 +285,40 @@ export function CommentRow(props: { r: IReaction; onEdit?: (body: string) => Pro
 export function useViewportPin(ref: React.RefObject<HTMLElement>, on: boolean): void {
   React.useEffect(() => {
     if (!on) { return undefined; }
+    /** 실제로 보이는 영역: SharePoint는 위쪽 막대(검색 · 명령 줄 등)를 페이지 위에 겹쳐 그려서,
+        창 전체가 아니라 Hub를 담은 스크롤 영역(보이는 부분)에 맞춰 놓아야 위가 잘리지 않아요 */
+    const visibleBox = (el: HTMLElement): { top: number; left: number; width: number; height: number } => {
+      let top = 0, left = 0, right = window.innerWidth, bottom = window.innerHeight;
+      for (let p: HTMLElement | null = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const cs = window.getComputedStyle(p);
+        if (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight) {
+          const r = p.getBoundingClientRect();
+          top = Math.max(top, r.top); left = Math.max(left, r.left); right = Math.min(right, r.right); bottom = Math.min(bottom, r.bottom);
+          break;
+        }
+      }
+      // 너무 좁아지면(이상한 레이아웃) 창 전체를 씁니다
+      if (bottom - top < 240 || right - left < 280) { return { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight }; }
+      return { top, left, width: right - left, height: bottom - top };
+    };
     const place = (): void => {
       const el = ref.current;
       if (!el) { return; }
-      // 0,0에 놓아 보고 실제로 화면 어디에 놓이는지 잰 뒤, 그만큼 되돌려 화면 왼쪽 위에 맞춥니다
+      // 0,0에 놓아 보고 실제로 화면 어디에 놓이는지 잰 뒤, 그만큼 되돌려 보이는 영역 왼쪽 위에 맞춥니다
       // (Hub 영역 기준이든 화면 기준이든 같은 계산으로 맞아요)
       el.style.position = 'fixed';
       el.style.top = '0px';
       el.style.left = '0px';
       const r = el.getBoundingClientRect();
-      el.style.top = `${-r.top}px`;
-      el.style.left = `${-r.left}px`;
+      const v = visibleBox(el);
+      el.style.top = `${v.top - r.top}px`;
+      el.style.left = `${v.left - r.left}px`;
       el.style.right = 'auto';
       el.style.bottom = 'auto';
-      el.style.width = `${window.innerWidth}px`;
-      el.style.height = `${window.innerHeight}px`;
+      el.style.width = `${v.width}px`;
+      el.style.height = `${v.height}px`;
+      // 안쪽 요소가 높이를 맞출 수 있게 (크게 보기 이미지 · 모달 최대 높이)
+      el.style.setProperty('--pin-h', `${v.height}px`);
     };
     place();
     window.addEventListener('resize', place);

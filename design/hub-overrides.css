@@ -670,3 +670,22 @@ html{background:var(--bg,#fff)}
 /* 홈 '최근 고객 사례' 종류 알약: 칸 왼쪽 끝에 붙이고 살짝 왼쪽으로 (제목 '종류'와 시작선 맞춤) */
 #home .c18-cases .cb-row:not(.cb-head)>.cb-c4{justify-self:start!important;width:auto!important;text-align:left!important}
 #home .c18-cases .cb-row:not(.cb-head)>.cb-c4 .cb-hash{margin:0 0 0 -4px!important}
+
+/* 수정 폼 정보 묶음의 보기 전용 줄(Owner · Sponsor · 처음 등록 / 등록자 · 처음 등록 / 담당자): 회색 상자 없이 글자로만 */
+.aglock{margin:0 0 16px;padding:0;border-radius:0;background:none!important;color:inherit}
+.aglock-r{grid-template-columns:96px minmax(0,1fr);padding:4px 0;font-size:14px}
+.aglock-k{color:var(--ink2,#5b5b5b);font-weight:600}
+.aglock-v{color:var(--ink,#2b2b2b);cursor:default}
+.aglock-note{margin:4px 0 0;font-size:12px;color:#8c8c8c}
+:root[data-theme=dark] .aglock{background:none!important}
+:root[data-theme=dark] .aglock-k{color:var(--ink2)}
+:root[data-theme=dark] .aglock-v{color:var(--ink)}
+
+/* 크게 보기 · 모달: 보이는 영역 높이(--pin-h, useViewportPin이 넣어 줌)에 맞춰 잘리지 않게 */
+.izoom{padding:20px}
+.izoom-box{max-height:100%;box-sizing:border-box}
+.izoom-box img{max-height:calc(var(--pin-h,100vh) - 60px)!important;max-width:100%}
+/* ✕는 틀 바깥이 아니라 틀 안쪽 오른쪽 위에: 틀이 화면 끝에 닿아도 잘리지 않아요 */
+.izoom-box .izoom-x{top:16px!important;right:16px!important;width:34px;height:34px;background:rgba(255,255,255,.94);z-index:2}
+.modal .mbox{max-height:calc(var(--pin-h,100vh) - 32px)!important}
+.modal{padding-top:16px!important;padding-bottom:16px!important}

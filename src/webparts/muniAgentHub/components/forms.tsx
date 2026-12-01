@@ -196,9 +196,9 @@ function checkText(v: string, o: { what: string; max: number; req?: boolean }): 
 /** 'Skill · HTML · Agent' 이럴 때 써요 최대 항목 수 */
 const PURPOSE_MAX = 4;
 /** '이런 일을 해요' 최대 항목 수 */
-const DOES_MAX = 4;
+const DOES_MAX = 5;
 /** '이렇게 말해 보세요' 최대 예시 질문 수 */
-const PROMPTS_MAX = 3;
+const PROMPTS_MAX = 5;
 /* ---------- 목록형 입력: '한 줄에 하나씩' 칸 ----------
    항목마다 입력칸 하나. Enter = 아래에 새 항목, 빈 칸에서 Backspace = 그 항목 지우고 위로, ↑ · ↓ 단추로 순서 바꾸기, ✕로 지우기.
    저장 값은 예전처럼 줄바꿈으로 이은 글 그대로예요 (빈 항목은 저장할 때 빠져요). */
@@ -584,7 +584,7 @@ function thumbOut(t: IThumbState): { thumb?: { ext: string; data: ArrayBuffer };
   return t.drop ? { dropThumb: true, dropIcon: true } : {};
 }
 
-/* ---------- '제작자는 이렇게 썼어요' 이미지 (선택, Agent 2장 · Skill · HTML 1장): 첨부 파일 result1.<ext> · result2.<ext> ----------
+/* ---------- '제작자는 이렇게 썼어요' 이미지 (선택, Agent · Skill · HTML 모두 2장): 첨부 파일 result1.<ext> · result2.<ext> ----------
    올린 이미지가 있으면 그 이미지를 보여 주고, 오른쪽 위 연필(바꾸기) · 휴지통(빼기) 아이콘으로 고칩니다. 없으면 놓는 칸만 보여요. */
 const SHOT_MAX_BYTES = 3 * 1024 * 1024;
 const SHOT_PEN = <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>;
@@ -659,7 +659,7 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
   // 사용 범위는 여러 개 고를 수 있어요 (목록 Scope 열이 '선택 여러 개')
   const [scopes, setScopes] = React.useState<string[]>(cur ? cur.scopes.slice() : []);
   const [thumb, setThumb] = useThumb();
-  const [shots, setShot] = useShots();
+  const [shots, setShot] = useShots(2);
   const [busy, setBusy] = React.useState(false);
   const [failure, setFailure] = React.useState<IUploadFailure | undefined>(undefined);
   const fileErr = (m: string): void => { setFile(undefined); setErrors(e => ({ ...e, file: m })); };
@@ -736,6 +736,11 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
         </Field>
         {/* 정보 박스 (상세 화면 오른쪽): 사용 범위 · 활용 도구 · 연결된 아이디어는 고칠 수 있고, 등록자 · 처음 등록은 회색으로 잠가 둡니다 */}
         <fieldset className="agbox"><legend>정보</legend>
+          {cur ? <div className="aglock" aria-label="고칠 수 없는 정보">
+            {[['등록자', cur.author ? cur.author.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
+              <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
+            ))}
+          </div> : null}
           <fieldset className="field" style={{ border: 0, padding: 0, margin: '0 0 20px' }}><legend>사용 범위</legend>
             <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
               <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x))} /> {x}</label>
@@ -744,12 +749,6 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
           <fieldset className={'field' + (errors.tools ? ' bad' : '')} data-f="tools" style={{ border: 0, padding: 0, margin: '0 0 20px' }}>
             <legend>활용 도구<Req /></legend><Checks name="hub-sk-tool" items={SKILL_TOOLS} value={f.tools} onChange={v => set('tools', v)} /><span className="err">{errors.tools}</span>
           </fieldset>
-          {cur ? <div className="aglock" aria-label="고칠 수 없는 정보">
-            {[['등록자', cur.author ? cur.author.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
-              <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
-            ))}
-            <p className="aglock-note">🔒 등록자 · 처음 등록은 올린 기록이라 수정할 수 없어요.</p>
-          </div> : null}
           <IdeaLinkField id="hub-sk-idea" kind="Skill" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} />
         </fieldset>
         <div className="row2">
@@ -780,7 +779,7 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
   // 만든 도구도 여러 개 고를 수 있어요 (목록 Tools 열이 '선택 여러 개'). 처음 올릴 때는 'Claude'가 기본
   const [made, setMade] = React.useState<string[]>(cur && cur.tools.length ? cur.tools.slice() : [MADE_WITH[0]]);
   const [thumb, setThumb] = useThumb();
-  const [shots, setShot] = useShots();
+  const [shots, setShot] = useShots(2);
   const [busy, setBusy] = React.useState(false);
   const [failure, setFailure] = React.useState<IUploadFailure | undefined>(undefined);
   const take = (fl: File): void => {
@@ -860,6 +859,11 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
         <ShotsField id="hub-ht-shot" current={cur ? cur.images : undefined} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} />
         {/* 정보 박스 (상세 화면 오른쪽): 사용 범위 · 만든 도구 · 연결된 아이디어는 고칠 수 있고, 등록자 · 처음 등록은 회색으로 잠가 둡니다 */}
         <fieldset className="agbox"><legend>정보</legend>
+          {cur ? <div className="aglock" aria-label="고칠 수 없는 정보">
+            {[['등록자', cur.author ? cur.author.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
+              <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
+            ))}
+          </div> : null}
           <fieldset className={'field' + (errors.scope ? ' bad' : '')} data-f="scope" style={{ border: 0, padding: 0, margin: '0 0 20px' }}><legend>사용 범위<Req /></legend>
             <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
               <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => { setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x)); setErrors(er => { const n = { ...er }; delete n.scope; return n; }); }} /> {x}</label>
@@ -870,12 +874,6 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
               <label key={x}><input type="checkbox" checked={made.indexOf(x) >= 0} onChange={e => { setMade(e.target.checked ? made.concat([x]) : made.filter(y => y !== x)); setErrors(er => { const n = { ...er }; delete n.made; return n; }); }} /> {x}</label>
             ))}</div>
             <span className="hint">여러 개 고를 수 있어요. 상세 화면 정보 박스의 '제작 도구'에 보여요</span><span className="err">{errors.made}</span></fieldset>
-          {cur ? <div className="aglock" aria-label="고칠 수 없는 정보">
-            {[['등록자', cur.author ? cur.author.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
-              <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
-            ))}
-            <p className="aglock-note">🔒 등록자 · 처음 등록은 올린 기록이라 수정할 수 없어요.</p>
-          </div> : null}
           <IdeaLinkField id="hub-ht-idea" kind="HTML" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} />
         </fieldset>
         <div className="row2">
@@ -966,18 +964,17 @@ export function AgentForm(props: { agent: IAgent; libName: string; ideas: IIdea[
         <Field id="hub-ag-note" k="makerNote" label="제작자는 이렇게 썼어요" errors={errors}><textarea id="hub-ag-note" rows={4} placeholder="예: 매주 월요일 팀 회의 전에 지난주 메일을 넣고 이슈 목록을 뽑아 봐요." value={f.makerNote} onChange={e => set('makerNote', e.target.value)} /></Field>
         <ShotsField id="hub-ag-shot" current={cur.images} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} />
         <Field id="hub-ag-pr" k="prompts" label={<>이렇게 말해 보세요<Req /><span className="lmax">최대 {PROMPTS_MAX}개</span></>} hint="예시 질문마다 한 칸씩. 상세 화면에서 복사 버튼과 함께 보여요" errors={errors}><LinesInput max={PROMPTS_MAX} id="hub-ag-pr" value={f.prompts} onChange={v => set('prompts', v)} invalid={!!errors.prompts} add="예시 질문 추가" /></Field>
-        {/* 정보 박스 (상세 화면 오른쪽): 사용 범위 · 연결된 아이디어는 고칠 수 있고, Owner · Sponsor · 처음 등록은 AgentList 배포 기록이라 회색으로 잠가 둡니다 */}
+        {/* 정보 박스 (상세 화면 오른쪽): Owner · Sponsor · 처음 등록(보기만) → 사용 범위 → 연결된 아이디어. 앞의 셋은 AgentList 배포 기록이라 회색으로 잠가 둡니다 */}
         <fieldset className="agbox"><legend>정보</legend>
-          <div className={'field agscope' + (errors.scope ? ' bad' : '')} data-f="scope"><span className="flabel">사용 범위<Req /></span>
-            <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
-              <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => { setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x)); setErrors(er => { const n = { ...er }; delete n.scope; return n; }); }} /> {x}</label>
-            ))}</div><span className="err">{errors.scope}</span></div>
           <div className="aglock" aria-label="고칠 수 없는 정보">
             {[['Owner', cur.owner ? cur.owner.name : '—'], ['Sponsor', cur.sponsor ? cur.sponsor.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
               <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
             ))}
-            <p className="aglock-note">🔒 Owner · Sponsor · 처음 등록은 배포 기록이라 여기서 수정할 수 없어요.</p>
           </div>
+          <div className={'field agscope' + (errors.scope ? ' bad' : '')} data-f="scope"><span className="flabel">사용 범위<Req /></span>
+            <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
+              <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => { setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x)); setErrors(er => { const n = { ...er }; delete n.scope; return n; }); }} /> {x}</label>
+            ))}</div><span className="err">{errors.scope}</span></div>
           <IdeaLinkField id="hub-ag-idea" kind="Agent" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} />
         </fieldset>
         {/* 상세 정보 탭: 사용 대상 (사용 모델 · 실행 방식 · 실행 일시는 폼에서 뺐고, 저장된 값은 그대로 둡니다) */}
@@ -1197,7 +1194,6 @@ export function CaseForm(props: { now: Date; item?: ICase; onCancel: () => void;
           {/* 담당자는 고칠 수 없어요: 고칠 때는 지금 담당자, 새로 올릴 때는 올린 사람(나)이 담당자가 돼요 */}
           <div className="aglock" aria-label="고칠 수 없는 정보">
             <div className="aglock-r"><span className="aglock-k">담당자</span><span className="aglock-v" aria-disabled="true">{c ? (c.contactPerson ? c.contactPerson.name : c.contact || (c.author ? c.author.name : '—')) : '올린 사람 (나)'}</span></div>
-            <p className="aglock-note">🔒 담당자는 수정할 수 없어요. 상세 화면의 '담당자에게 Teams로 문의하기'로 연결돼요.</p>
           </div>
         </fieldset>
         <p className="note" style={{ marginTop: 12 }}>고객사 실명, 계약 금액, 개인정보는 적지 마세요.</p>
