@@ -7,6 +7,7 @@ import { Clamp, Crumb, DetailTabs, Empty, Go, OwnerActs, RatingSummary, useViewp
 import { Person } from '../persona';
 import { BadgeMedal } from '../badge';
 import { thumbBg } from './market';
+import { SharpImg, SharpLayer } from '../sharp';
 
 /** '이럴 때 써요': 한 줄에 하나씩. 줄 앞에 붙인 -, •, ·, 1. 같은 표시는 뗍니다 */
 function whenList(v: string): string[] {
@@ -45,63 +46,6 @@ export function MpdGroup(props: { title: string; items: JSX.Element[] }): JSX.El
 }
 /** '제작자는 이렇게 썼어요': 글 + 이미지 최대 2장 (첨부 파일 result1.* · result2.*).
     올린 이미지만 칸 크기에 맞춰 보여 줍니다(넣지 않았으면 이미지 칸 없음). 이미지 넣기 · 바꾸기 · 빼기는 '나의 작업공간'의 수정 창에서 합니다. */
-/** 결과 이미지를 칸 크기에 맞춰 또렷하게 그립니다.
-    큰 화면 캡처를 브라우저가 한 번에 1/5~1/7로 줄이면 글자가 자글자글해서, 절반씩 여러 번 줄인 뒤
-    칸을 위쪽 기준으로 꽉 채워 canvas에 그려요 (화면 배율 · 칸 크기가 바뀌면 다시 그림).
-    실패하거나 지원하지 않는 브라우저에서는 그냥 <img>가 보여요. <img>는 화면 낭독기용으로 남겨 둡니다. */
-function SharpImg(props: { src: string; alt: string }): JSX.Element {
-  const img = React.useRef<HTMLImageElement>(null);
-  const cv = React.useRef<HTMLCanvasElement>(null);
-  const [ok, setOk] = React.useState(false);
-  React.useEffect(() => {
-    const el = img.current, c = cv.current;
-    const box = el && el.parentElement;
-    if (!el || !c || !box) { return undefined; }
-    let live = true;
-    const draw = (): void => {
-      if (!live || !el.complete || !el.naturalWidth) { return; }
-      try {
-        const r = box.getBoundingClientRect();
-        if (!r.width || !r.height) { return; }
-        const dpr = window.devicePixelRatio || 1;
-        const tw = Math.round(r.width * dpr), th = Math.round(r.height * dpr);
-        // 칸을 꽉 채우는 데 필요한 크기 (cover)
-        const need = Math.max(tw / el.naturalWidth, th / el.naturalHeight);
-        let src: HTMLImageElement | HTMLCanvasElement = el, w = el.naturalWidth, h = el.naturalHeight;
-        // 필요한 크기의 2배보다 크면 절반씩 줄여요
-        while (w / 2 >= el.naturalWidth * need) {
-          w = Math.round(w / 2); h = Math.round(h / 2);
-          const step = document.createElement('canvas');
-          step.width = w; step.height = h;
-          const sctx = step.getContext('2d');
-          if (!sctx) { break; }
-          sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
-          sctx.drawImage(src, 0, 0, w, h);
-          src = step;
-        }
-        c.width = tw; c.height = th;
-        const ctx = c.getContext('2d');
-        if (!ctx) { return; }
-        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-        ctx.clearRect(0, 0, tw, th);
-        const sc = Math.max(tw / w, th / h);
-        // 가로는 가운데, 세로는 위쪽 기준 (제목이 보이게)
-        ctx.drawImage(src, (tw - w * sc) / 2, 0, w * sc, h * sc);
-        setOk(true);
-      } catch (e) { setOk(false); }
-    };
-    el.addEventListener('load', draw);
-    draw();
-    const RO = (window as unknown as { ResizeObserver?: new (cb: () => void) => { observe: (t: Element) => void; disconnect: () => void } }).ResizeObserver;
-    const ro = RO ? new RO(() => draw()) : undefined;
-    if (ro) { ro.observe(box); } else { window.addEventListener('resize', draw); }
-    return () => { live = false; el.removeEventListener('load', draw); if (ro) { ro.disconnect(); } else { window.removeEventListener('resize', draw); } };
-  }, [props.src]);
-  return <>
-    <img ref={img} src={props.src} alt={props.alt} className={'sharp-src' + (ok ? ' on' : '')} />
-    <canvas ref={cv} className="sharp-cv" aria-hidden="true" hidden={!ok} />
-  </>;
-}
 /** 결과 이미지 크게 보기: 어두운 배경 위에 이미지, 오른쪽 위 ✕ · Esc · 바깥 누르기로 닫아요 */
 function ImageZoom(props: { src: string; alt: string; onClose: () => void }): JSX.Element {
   const ov = React.useRef<HTMLDivElement>(null);
@@ -283,8 +227,8 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
         acts={mine ? <OwnerActs what="Agent" onEdit={() => api.openAgentForm(a.id)} /> : undefined} />
       <header className="dp-head">
         {/* 썸네일: AgentList 항목 첨부 파일 thumb.png (없으면 이름 첫 글자) */}
-        {a.icon ? <span className="ad-icon dthumb hth icn" aria-hidden="true" style={thumbBg(a.icon.url, a.modified)} />
-          : a.thumb ? <span className="ad-icon dthumb hth acap" aria-hidden="true" style={thumbBg(a.thumb.url, a.modified)} />
+        {a.icon ? <span className="ad-icon dthumb hth icn sharp-host" aria-hidden="true" style={thumbBg(a.icon.url, a.modified)}><SharpLayer src={`${a.icon.url}?v=${encodeURIComponent(a.modified)}`} fit="cover" /></span>
+          : a.thumb ? <span className="ad-icon dthumb hth acap sharp-host" aria-hidden="true" style={thumbBg(a.thumb.url, a.modified)}><SharpLayer src={`${a.thumb.url}?v=${encodeURIComponent(a.modified)}`} fit="cover" /></span>
           : <span className="ad-icon" aria-hidden="true">{a.title.trim().charAt(0)}</span>}
         <div className="dp-title">
           <h1>{a.title}</h1>
@@ -430,8 +374,8 @@ export function HtmlPage(props: { api: IHubApi; tool?: IHtmlTool }): JSX.Element
       <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Marketplace', view: 'market' }, { label: 'HTML', view: 'htools' }, { label: h.title }]}
         acts={mine ? <OwnerActs what="HTML" onEdit={() => api.openHtmlForm(h.id)} onDelete={() => api.deleteHtml(h.id)} /> : undefined} />
       <header className="dp-head">
-        {h.icon ? <span className="ad-icon dthumb hth icn" aria-hidden="true" style={thumbBg(h.icon.url, h.modified)} />
-          : h.thumb ? <span className="ad-icon dthumb hth hcap" aria-hidden="true" style={thumbBg(h.thumb.url, h.modified)} />
+        {h.icon ? <span className="ad-icon dthumb hth icn sharp-host" aria-hidden="true" style={thumbBg(h.icon.url, h.modified)}><SharpLayer src={`${h.icon.url}?v=${encodeURIComponent(h.modified)}`} fit="cover" /></span>
+          : h.thumb ? <span className="ad-icon dthumb hth hcap sharp-host" aria-hidden="true" style={thumbBg(h.thumb.url, h.modified)}><SharpLayer src={`${h.thumb.url}?v=${encodeURIComponent(h.modified)}`} fit="cover-lt" /></span>
           : <span className="ad-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 13l-2 2 2 2M15 13l2 2-2 2" /></svg></span>}
         <div className="dp-title"><h1>{h.title}</h1><p className="sub">{h.summary}</p></div>
         <div className="dp-cta">

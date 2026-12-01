@@ -7,6 +7,7 @@ import { IHubApi } from '../api';
 import { Empty, Go, Highlight, IconAgent, IconHtml, IconSkill, KindTag, ListError, Pill } from '../ui';
 import { AgentThumbSvg } from '../mv';
 import { InlineSearch } from '../searchov';
+import { SharpLayer } from '../sharp';
 
 /** 카드 알약 = 해시태그 (시안 c66: #띄어쓰기없이) */
 const hash = (t: string): string => '#' + t.replace(/^#/, '').replace(/\s+/g, '');
@@ -106,7 +107,7 @@ export function AgentCard(props: { api: IHubApi; agent: IAgent; q?: string }): J
     <article className="card bc bc-a cl">
       <div className="bcov"><KindTag className="btag" k="Agent"><IconAgent size={14} />Agent</KindTag>
         {/* 썸네일을 바꾸면 이름이 같아 예전 그림이 남지 않게 수정 시각을 주소 끝에 붙입니다 */}
-        {thumb ? <div className="bthumb" aria-hidden="true" style={{ ...thumbBg(thumb.url, a.modified), backgroundSize: 'cover', backgroundPosition: 'center' }} />
+        {thumb ? <div className="bthumb sharp-host" aria-hidden="true" style={{ ...thumbBg(thumb.url, a.modified), backgroundSize: 'cover', backgroundPosition: 'center' }}><SharpLayer src={`${thumb.url}?v=${encodeURIComponent(a.modified)}`} fit="cover" /></div>
           : <div className="bthumb c14-th" aria-hidden="true"><AgentThumbSvg name={a.title} seed={a.id} /></div>}</div>
       <div className="bbd">
         <h3><Go go={api.go} view="agent" id={a.id} className="stretch" style={{ textDecoration: 'none' }}><Highlight text={a.title} q={props.q || ''} /></Go></h3>
@@ -247,7 +248,7 @@ export function HtmlCard(props: { api: IHubApi; tool: IHtmlTool; q?: string }): 
     <article className={'card bc bc-h cl' + (h.thumb ? ' hfull' : '')}>
       <div className="bcov"><KindTag className="btag" k="HTML"><IconHtml size={14} />HTML</KindTag><span className="bdate">{mmdd(h.modified)} 업데이트</span>
         {/* 썸네일이 있으면 Agent 카드처럼 그림이 위쪽을 꽉 채우고, 없으면 브라우저 창 모양 */}
-        {h.thumb ? <div className="bthumb hthumb" aria-hidden="true" style={thumbBg(h.thumb.url, h.modified)} />
+        {h.thumb ? <div className="bthumb hthumb sharp-host" aria-hidden="true" style={thumbBg(h.thumb.url, h.modified)}><SharpLayer src={`${h.thumb.url}?v=${encodeURIComponent(h.modified)}`} fit="contain" bg="#fff" /></div>
           : <div className="bshot" aria-hidden="true"><div className="bsbar"><i /><i /><i /><span>{h.title}</span></div><div className="aprev"><i /><i /><i /></div></div>}</div>
       <div className="bbd">
         <h3><Go go={api.go} view="htool" id={h.id} className="stretch" style={{ textDecoration: 'none' }}><Highlight text={h.title} q={props.q || ''} /></Go></h3>
