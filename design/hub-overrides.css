@@ -294,7 +294,9 @@ html{background:var(--bg,#fff)}
 #caseGrid .sc-when{font-size:14px;color:#5b5b5b;padding-top:1px}
 #caseGrid .sc-area{font-size:14px;font-weight:700;padding-top:1px}
 @media(min-width:701px){#cases .cb-head.sc-h>span:nth-child(3),#caseGrid .sc-row .sc-ty{text-align:center;justify-self:center}}
-.cb-hash.h-html{background:var(--c-html,#e1edf5);color:#1f5f8b}
+.cb-hash.h-html{background:#cfe3f5;color:#1f5f8b}
+/* 다크: Agent · Skill 태그처럼 어두운 바탕 + 밝은 글자 */
+:root[data-theme=dark] .cb-hash.h-html{background:#25384b!important;color:#8cc8f2!important}
 :root[data-theme=dark] #caseGrid .sc-row:hover{background:rgba(255,255,255,.06)}
 :root[data-theme=dark] #caseGrid .sc-row small,:root[data-theme=dark] #caseGrid .sc-when{color:var(--ink2)}
 @media(max-width:700px){#cases .cb-tb.ca-tb{min-width:0}#cases .cb-head.sc-h{display:none}#caseGrid .sc-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:16px 0}#caseGrid .sc-ind{order:1}#caseGrid .sc-cli{order:2;display:flex;align-items:baseline;gap:6px;padding:0}#caseGrid .sc-cli small{margin:0}#caseGrid .sc-ty{order:3;flex:1 0 100%;margin-top:6px;padding:0}#caseGrid .sc-nm{order:4;flex:1 0 100%;margin-bottom:2px}#caseGrid .sc-area,#caseGrid .sc-when{font-size:13px;font-weight:400;color:#5b5b5b;padding:0}#caseGrid .sc-area{order:5}#caseGrid .sc-when{order:6}#caseGrid .sc-when::before{content:'· ';color:#8c8c8c}}
