@@ -963,7 +963,7 @@ export function AgentForm(props: { agent: IAgent; libName: string; ideas: IIdea[
         {/* 순서는 상세 화면과 같게: 개요(이런 일을 해요 → 제작자는 이렇게 썼어요 · 결과 이미지 → 이렇게 말해 보세요) → 정보 박스 → 상세 정보 탭 */}
         <Field id="hub-ag-note" k="makerNote" label="제작자는 이렇게 썼어요" errors={errors}><textarea id="hub-ag-note" rows={4} placeholder="예: 매주 월요일 팀 회의 전에 지난주 메일을 넣고 이슈 목록을 뽑아 봐요." value={f.makerNote} onChange={e => set('makerNote', e.target.value)} /></Field>
         <ShotsField id="hub-ag-shot" current={cur.images} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} />
-        <Field id="hub-ag-pr" k="prompts" label={<>이렇게 말해 보세요<Req /><span className="lmax">최대 {PROMPTS_MAX}개</span></>} hint="예시 질문마다 한 칸씩. 상세 화면에서 복사 버튼과 함께 보여요" errors={errors}><LinesInput max={PROMPTS_MAX} id="hub-ag-pr" value={f.prompts} onChange={v => set('prompts', v)} invalid={!!errors.prompts} add="예시 질문 추가" /></Field>
+        <Field id="hub-ag-pr" k="prompts" label={<>이렇게 말해 보세요<Req /><span className="lmax">최대 {PROMPTS_MAX}개</span></>} hint="한 칸에 '제목|프롬프트' 형식으로 써 주세요. 상세 화면에서 위에 제목, 아래에 프롬프트로 보여요" errors={errors}><LinesInput max={PROMPTS_MAX} id="hub-ag-pr" value={f.prompts} onChange={v => set('prompts', v)} invalid={!!errors.prompts} add="예시 질문 추가" /></Field>
         {/* 정보 박스 (상세 화면 오른쪽): Owner · Sponsor · 처음 등록(보기만) → 사용 범위 → 연결된 아이디어. 앞의 셋은 AgentList 배포 기록이라 회색으로 잠가 둡니다 */}
         <fieldset className="agbox"><legend>정보</legend>
           <div className="aglock" aria-label="고칠 수 없는 정보">

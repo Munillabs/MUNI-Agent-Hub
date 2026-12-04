@@ -257,7 +257,13 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
             <MakerNote text={a.makerNote} images={a.images} stamp={a.stamp || a.modified} max={2} />
             {a.prompts.length ? (
               <section className="dsec"><h2>이렇게 말해 보세요</h2>
-                <ul className="pex">{a.prompts.map((p, k) => <li key={k}>{a.workTypes[0] ? <span className="ptag">{a.workTypes[0]}</span> : null}<p>{p}</p><button className="btn sm" type="button" onClick={() => api.copy(p, '복사했어요')}>복사</button></li>)}</ul></section>
+                <ul className="pex">{a.prompts.map((p, k) => {
+                  // 리스트에는 '제목|프롬프트'로 저장돼요. 위에 제목, 아래에 프롬프트 (| 가 없으면 전체가 프롬프트, 제목은 카테고리)
+                  const bar = p.indexOf('|');
+                  const title = bar >= 0 ? p.slice(0, bar).trim() : (a.workTypes[0] || '');
+                  const text = bar >= 0 ? p.slice(bar + 1).trim() : p;
+                  return <li key={k}>{title ? <span className="ptag">{title}</span> : null}<p>{text}</p><button className="btn sm" type="button" onClick={() => api.copy(text, '복사했어요')}>복사</button></li>;
+                })}</ul></section>
             ) : null}
           </div>
           <aside className="dp-side"><div className="box"><h3>정보</h3>

@@ -292,7 +292,7 @@ export class HubService {
   /* ---------- Agent (AgentList) ----------
      AgentList 는 배포·심사 흐름이 함께 쓰는 목록입니다. Hub는 읽기만 합니다 (조회수 열 ViewCount 만 고칩니다).
      (Hub 소개 열은 배포 Agent가 Profile Card로 받아 채우고, Owner가 Hub에서 직접 고치지 않습니다)
-     Hub에는 대표 행 중 운영 중인 것만 보입니다: OpsStatus 가 비어 있지 않고 '중단'·'폐기'가 아닌 행.
+     Hub에는 운영 상태(OpsStatus) '정식 운영' + 신청 상태(RequestStatus) '배포 완료'인 행만 보입니다.
      신청 슬롯(_PENDING) 행은 빠집니다. */
   public async getAgents(): Promise<IAgent[]> {
     const rows = await this.itemsOpt(this.lists.agents,
@@ -306,7 +306,9 @@ export class HubService {
       // 조회수 열(ViewCount)도 아직 없을 수 있어 따로 읽어 봅니다 (묶음마다 따로 빠짐)
       [{ select: ['LinkedAgents/AgentName', 'Skills/Title'], expand: ['LinkedAgents', 'Skills'] }, { select: HubService.VIEW_COLS },
         // 상세 정보 'Agent 구성 정보' 열 4개 (scripts/add-agent-config-columns.js). 없으면 Config JSON 값을 씁니다
-        { select: HubService.CONF_COLS }]);
+        { select: HubService.CONF_COLS },
+        // 신청 상태(RequestStatus): '배포 완료'인 행만 보여요. 열이 없으면 이 조건은 건너뜁니다
+        { select: ['RequestStatus'] }]);
     return rows.filter(HubService.onHub).map((r: any): IAgent => {
       const cfg = HubService.json(r.Config);
       const releases = HubService.releases(r.Releases);
@@ -331,9 +333,12 @@ export class HubService {
       };
     });
   }
+  /** Hub에 보이는 Agent: 운영 상태 '정식 운영' + 신청 상태 '배포 완료' (띄어쓰기는 무시). 신청 슬롯(_PENDING) 행은 빼요.
+      Agent Builder · Copilot Studio 모두 같은 기준이에요. RequestStatus 열을 못 읽으면(열 없음) 신청 상태는 보지 않아요 */
   private static onHub(r: any): boolean {
-    const ops = str(r.OpsStatus).trim();
-    if (!ops || /중단|폐기/.test(ops)) { return false; }
+    const norm = (v: any): string => str(v).replace(/\s+/g, '');
+    if (norm(r.OpsStatus) !== '정식운영') { return false; }
+    if (r.RequestStatus !== undefined && norm(r.RequestStatus) !== '배포완료') { return false; }
     return !/_PENDING$/i.test(str(r.Title));
   }
   private static json(v: any): any {

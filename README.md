@@ -144,7 +144,7 @@ src/webparts/muniAgentHub/
 
 배포·심사 흐름이 함께 쓰는 목록입니다. Hub 소개 열은 배포 Agent가 **Profile Card**로 받아 채우고, Hub에서는 Agent를 등록하거나 고치지 않습니다. 목록을 새로 만들 때는 `scripts/create-agent-list.js`, 이미 쓰고 있는 목록에 열만 더할 때는 `scripts/add-agent-list-columns.js`를 씁니다.
 
-**Hub에 보이는 행:** `OpsStatus`가 비어 있지 않고 **중단·폐기가 아닌** 행. 신청 슬롯(`Title`이 `_PENDING`으로 끝나는 행)은 빠집니다.
+**Hub에 보이는 행:** 운영 상태(`OpsStatus`)가 **정식 운영**이고 신청 상태(`RequestStatus`)가 **배포 완료**인 행 (띄어쓰기는 무시, Agent Builder · Copilot Studio 같은 기준). 신청 슬롯(`Title`이 `_PENDING`으로 끝나는 행)은 빠집니다. `RequestStatus` 열이 없으면 운영 상태만 봅니다.
 
 Hub가 읽는 열 (배포·심사용 나머지 열은 읽지 않습니다):
 
