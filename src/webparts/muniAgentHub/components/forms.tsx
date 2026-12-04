@@ -3,7 +3,7 @@ import * as React from 'react';
 import { IAgent, IAgentEdit, ICase, IHtmlTool, IIdea, IImage, INewCase, INewHtml, INewIdea, INewShot, INewSkill, IReportTarget, ISkill, ISolution, SolutionKind } from '../models/types';
 import {
   CASE_INDUSTRIES, CASE_USES, HTML_KINDS, HTML_MAX_BYTES, HTML_OUTPUTS, IDEA_CATS, IDEA_CAT_DESC, IDEA_SCRAP, MADE_WITH, REPORT_KINDS, SCOPES, SKILL_AREAS, SKILL_EXTS, SKILL_KINDS, SKILL_MAX_BYTES,
-  RUN_CHAT_WHEN, RUN_MODES, SKILL_TOOLS, SOLUTION_KINDS,
+  RUN_CHAT_WHEN, RUN_MODES, SOLUTION_KINDS,
   compareVersion, extOf, fileSize, first, isEmail, isVersion, looksLikeSecret, nextVersion, periodOptions,
   splitLines
 } from '../models/rules';
@@ -38,16 +38,6 @@ function Field(props: { id?: string; k?: string; label?: React.ReactNode; req?: 
 function inv(errors: Errors, k: string): { 'aria-invalid': boolean; 'aria-describedby'?: string } {
   return errors[k] ? { 'aria-invalid': true, 'aria-describedby': `hub-e-${k}` } : { 'aria-invalid': false };
 }
-function Checks(props: { name: string; items: string[]; value: string[]; onChange: (v: string[]) => void }): JSX.Element {
-  return (
-    <div className="chkrow">
-      {props.items.map((t, k) => (
-        <label key={t}><input type="checkbox" id={`${props.name}-${k}`} value={t} checked={props.value.indexOf(t) >= 0}
-          onChange={() => props.onChange(props.value.indexOf(t) >= 0 ? props.value.filter(y => y !== t) : props.value.concat([t]))} /> {t}</label>
-      ))}
-    </div>
-  );
-}
 /** 썸네일 맞추기가 끝나지 않았으면 오류 문구 (올리기를 눌러도 그냥 올라가지 않게) */
 function cropPending(root: HTMLElement | null): string {
   return root && root.querySelector('.tcrop') ? '썸네일 맞추기를 먼저 끝내 주세요. 아래 \'다음: 프로필 맞추기\' → \'적용\'을 누르거나, 취소해 주세요.' : '';
@@ -56,6 +46,8 @@ function cropPending(root: HTMLElement | null): string {
 function focusFirstError(root: HTMLElement | null): void {
   if (!root) { return; }
   window.setTimeout(() => {
+    // 접어 둔 선택 입력(아코디언) 안에 오류가 있으면 펼쳐서 보이게 합니다
+    Array.prototype.forEach.call(root.querySelectorAll('details.ffold'), (d: HTMLDetailsElement) => { if (d.querySelector('.field.bad, .bad')) { d.open = true; } });
     const bad = root.querySelector('.field.bad, .errsum.on') as HTMLElement | null;
     if (!bad) { return; }
     const ctl = bad.classList.contains('errsum') ? bad : bad.querySelector('input:not([type=file]),select,textarea') as HTMLElement | null;
@@ -79,7 +71,7 @@ function readAs(fl: Blob, how: 'text' | 'buffer'): Promise<string | ArrayBuffer>
 /* ---------- 파일 끌어다 놓기 ----------
    한 폼에 놓는 칸이 여러 개(HTML 파일 · 썸네일 · 결과 이미지)라도 창 전체 리스너는 하나만 둡니다.
    예전에는 칸마다 리스너를 달아, 마지막 칸이 '여기 아님(dropEffect none)'으로 덮어써서 다른 칸에 놓아도 브라우저가 거절했어요. */
-interface IDropZone { el: () => HTMLElement | null; setOver: (b: boolean) => void; pick: (f: File) => void }
+interface IDropZone { el: () => HTMLElement | null; setOver: (b: boolean) => void; pick: (f: File[]) => void }
 const dropZones: IDropZone[] = [];
 let dropOn: IDropZone | undefined;
 const isFileDrag = (e: DragEvent): boolean => !!e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0;
@@ -119,8 +111,8 @@ function onDropDrop(e: DragEvent): void {
   e.preventDefault();
   const z = zoneAt(e);
   markOver(undefined);
-  const f = z && e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : undefined;
-  if (z && f) { e.stopPropagation(); z.pick(f); }
+  const fs: File[] = z && e.dataTransfer && e.dataTransfer.files ? Array.prototype.slice.call(e.dataTransfer.files) : [];
+  if (z && fs.length) { e.stopPropagation(); z.pick(fs); }
 }
 function addDropZone(z: IDropZone): () => void {
   if (!dropZones.length) {
@@ -150,16 +142,18 @@ function openPicker(e: React.MouseEvent, input: HTMLInputElement | null): void {
   e.preventDefault();
   input.click();
 }
-function Drop(props: { id: string; accept: string; has: boolean; title: React.ReactNode; sub: React.ReactNode; onPick: (f: File) => void; children?: React.ReactNode }): JSX.Element {
+/** onPickMany 가 있으면 여러 파일을 한 번에 받아요 (고르기 창 · 끌어다 놓기 모두). 없으면 첫 파일만 onPick 으로 */
+function Drop(props: { id: string; accept: string; has: boolean; title: React.ReactNode; sub: React.ReactNode; onPick?: (f: File) => void; onPickMany?: (fs: File[]) => void; children?: React.ReactNode }): JSX.Element {
   const [over, setOver] = React.useState(false);
   const ref = React.useRef<HTMLLabelElement>(null);
   const inp = React.useRef<HTMLInputElement>(null);
-  const pick = React.useRef(props.onPick);
-  pick.current = props.onPick;
-  React.useEffect(() => addDropZone({ el: () => ref.current, setOver, pick: f => pick.current(f) }), []);
+  const take = (fs: File[]): void => { if (!fs.length) { return; } if (props.onPickMany) { props.onPickMany(fs); } else if (props.onPick) { props.onPick(fs[0]); } };
+  const pick = React.useRef(take);
+  pick.current = take;
+  React.useEffect(() => addDropZone({ el: () => ref.current, setOver, pick: fs => pick.current(fs) }), []);
   return (
     <label ref={ref} className={'drop' + (props.has ? ' has' : '') + (over ? ' over' : '')} htmlFor={props.id} onClick={e => openPicker(e, inp.current)}>
-      <input ref={inp} type="file" id={props.id} accept={props.accept} className="sr" onChange={e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) { props.onPick(f); } }} />
+      <input ref={inp} type="file" id={props.id} accept={props.accept} multiple={!!props.onPickMany} className="sr" onChange={e => { const fs: File[] = e.target.files ? Array.prototype.slice.call(e.target.files) : []; e.target.value = ''; take(fs); }} />
       {props.children}
       <b>{props.title}</b><span>{props.sub}</span>
     </label>
@@ -300,15 +294,22 @@ function UploadError(props: { f?: IUploadFailure }): JSX.Element {
 }
 
 /** 올리기 버튼 바로 위 빨간 안내: 비어 있는 필수 항목 수 (긴 폼에서 맨 위 요약이 안 보여도 알 수 있게) */
-function MissingNote(props: { errors: Errors }): JSX.Element {
+function MissingNote(props: { errors: Errors; draft?: boolean }): JSX.Element {
   const n = Object.keys(props.errors).filter(k => !!props.errors[k]).length;
   if (!n) { return <></>; }
-  return <p className="mact-err" role="alert">작성하지 않은 필수 항목이 {n}개 있어요. 빨간색으로 표시한 칸을 채워 주세요.</p>;
+  // 임시저장을 눌렀을 때는 '필수 항목을 먼저 입력해야 임시저장할 수 있다'고 알려요
+  // 임시저장에서 생긴 오류는 확인 창으로 알려서, 아래 문구는 띄우지 않아요
+  if (props.draft) { return <></>; }
+  return <p className="mact-err" role="alert">{props.draft
+    ? <>임시저장하려면 필수 항목을 먼저 입력해 주세요. 빨간색으로 표시한 칸 {n}개를 채워 주세요.</>
+    : <>작성하지 않은 필수 항목이 {n}개 있어요. 빨간색으로 표시한 칸을 채워 주세요.</>}</p>;
 }
-function Act(props:{ busy: boolean; label: string; onCancel: () => void; cancelFirst?: boolean; errors?: Errors }): JSX.Element {
+/** onDraft 가 있으면 왼쪽에 '임시저장' 버튼이 생겨요. draftNote: 마지막으로 누른 게 임시저장이었는지 (안내 문구용) */
+function Act(props:{ busy: boolean; label: string; onCancel: () => void; cancelFirst?: boolean; errors?: Errors; onDraft?: () => void; draftNote?: boolean }): JSX.Element {
   return (
-    <>{props.errors ? <MissingNote errors={props.errors} /> : null}
+    <>{props.errors ? <MissingNote errors={props.errors} draft={props.draftNote} /> : null}
     <div className="mact">
+      {props.onDraft ? <button type="button" className="btn mdraft" disabled={props.busy} onClick={props.onDraft}>임시저장</button> : null}
       <button type="submit" className="btn pri" disabled={props.busy}>{props.busy ? '저장하는 중…' : props.label}</button>
       <button type="button" className="btn" onClick={props.onCancel}>취소</button>
     </div></>
@@ -644,133 +645,290 @@ function shotsOut(s: IThumbState[]): { shots?: INewShot[]; dropShots?: number[] 
   return { shots, dropShots };
 }
 
-/** onSubmit 은 실패하면 오류를 던집니다. 폼이 받아 버튼 위에 안내를 띄웁니다. ideaId: 함께 완성할 제작 중 아이디어 */
-export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; libName: string; ideas: IIdea[]; linked?: IIdea[]; onCancel: () => void; onSubmit: (s: INewSkill, ideaId?: number) => Promise<void> }): JSX.Element {
+/** 선택 입력 묶음 (아코디언). 처음에는 접혀 있고 제목을 누르면 펼쳐져요. 안에 오류가 있으면 focusFirstError 가 펼칩니다 */
+function Fold(props: { title: string; sub?: string; children: React.ReactNode }): JSX.Element {
+  return (
+    <details className="ffold">
+      <summary><span className="ffold-t">{props.title}<em>선택</em></span>{props.sub ? <span className="ffold-s">{props.sub}</span> : null}<span className="ffold-i" aria-hidden="true" /></summary>
+      <div className="ffold-b">{props.children}</div>
+    </details>
+  );
+}
+
+/** 사용 대상: 저장 값(Scope 열 선택지)은 그대로 두고 폼에서만 이렇게 보여요 */
+const SCOPE_LABEL: { [v: string]: string } = { '사내 업무용': '사내 구성원', '고객 프로젝트용': '고객사·외부 사용자' };
+const scopeLabel = (v: string): string => SCOPE_LABEL[v] || v;
+/** HTML 폼의 '종류' 칸 보이기 (지금은 숨김. 다시 쓰려면 true, 그때는 필수) */
+const SHOW_HTML_KIND = false;
+/** Skill 폼의 '종류' 칸 보이기 (지금은 숨김. 다시 쓰려면 true) */
+const SHOW_SKILL_KIND = false;
+/** 한 Skill 에 올릴 수 있는 파일 수 */
+const SKILL_FILES_MAX = 10;
+const FILE_IC = <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>;
+/** 폼에서 다루는 Skill 파일 하나: 새로 고른 파일(text · data) 또는 지금 올라가 있는 파일(stored · url) */
+interface ISkFile { key: string; name: string; ext: string; size?: number; text?: string; data?: ArrayBuffer; stored?: string; url?: string }
+
+/** Skill 파일 목록 + 전체 내용 미리보기 */
+function SkillFiles(props: { list: ISkFile[]; onRemove: (key: string) => void }): JSX.Element | null {
+  const [sel, setSel] = React.useState('');
+  const [loaded, setLoaded] = React.useState<{ [key: string]: string }>({});
+  const readable = (x: ISkFile): boolean => x.ext === 'md' || x.ext === 'txt';
+  // 고른 파일이 없거나 빠졌으면 첫 번째 읽을 수 있는 파일을 보여 줘요
+  const on = props.list.filter(x => x.key === sel && readable(x))[0] || props.list.filter(readable)[0];
+  // 지금 올라가 있는 파일은 누를 때 주소에서 읽어 와요
+  React.useEffect(() => {
+    if (!on || on.text !== undefined || !on.url || loaded[on.key] !== undefined) { return undefined; }
+    let live = true;
+    fetch(on.url, { credentials: 'same-origin' }).then(r => r.ok ? r.text() : Promise.reject(new Error(String(r.status))))
+      .then(t => { if (live) { setLoaded(m => ({ ...m, [on.key]: t })); } }, () => { if (live) { setLoaded(m => ({ ...m, [on.key]: '\u0000' })); } });
+    return () => { live = false; };
+  }, [on ? on.key : '']);
+  if (!props.list.length) { return null; }
+  const body = on ? (on.text !== undefined ? on.text : loaded[on.key]) : undefined;
+  return (
+    <>
+      <ul className="skfiles" aria-label={`올린 파일 ${props.list.length}개`}>
+        {props.list.map(x => (
+          <li key={x.key} className={on && on.key === x.key ? 'on' : undefined}>
+            <span className="skf-ic">{FILE_IC}</span>
+            <span className="skf-nm"><b title={x.name}>{x.name}</b><small>{x.ext.toUpperCase()}{x.size !== undefined ? ` · ${fileSize(x.size)}` : ''} · {x.stored ? '지금 파일' : '새 파일'}</small></span>
+            {readable(x) ? <button type="button" className="skf-btn" aria-pressed={!!on && on.key === x.key} onClick={() => setSel(x.key)}>미리보기</button> : <span className="skf-na">미리보기 없음</span>}
+            <button type="button" className="skf-del" aria-label={`${x.name} 삭제`} onClick={() => props.onRemove(x.key)}>{SHOT_TRASH}<span>삭제</span></button>
+          </li>
+        ))}
+      </ul>
+      {on ? (
+        <div className="mdpv">
+          <div className="mdpv-h"><b>{on.name}</b><span>전체 내용</span></div>
+          <pre className="mdview full" tabIndex={0} aria-label={`${on.name} 전체 내용`}>{body === undefined ? '불러오는 중이에요…' : body === '\u0000' ? '파일을 읽지 못했어요.' : body}</pre>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** 확인 창 띄우기 (Hub 가 모달 위에 한 겹 더 띄워요) */
+type AskFn = (a: { title: string; body?: React.ReactNode; ok: string; cancel?: string; onOk: () => void }) => void;
+/** 바뀐 항목 이름만 골라요: [['이름', 바뀌었나], ...] */
+function changedOf(pairs: [string, boolean][]): string[] { return pairs.filter(x => x[1]).map(x => x[0]); }
+const sameSet = (a: string[], b: string[]): boolean => a.slice().sort().join('\n') === b.slice().sort().join('\n');
+const sameLines = (a: string, b: string): boolean => splitLines(a).join('\n') === splitLines(b).join('\n');
+/** 올라가 있는 Skill · HTML 을 고칠 때 업데이트 기록을 알아서 남겨요.
+    - 무엇이든 바뀌었는데 버전을 그대로 두었으면 한 단계 올려요 (1.0 → 1.1)
+    - 변경 내용을 비워 두면: 파일만 → '파일 변경', 내용만 → '내용 수정 (바뀐 항목)', 둘 다 → '파일 변경 · 내용 수정 (…)'
+    - 아무것도 안 바뀌었으면 버전 · 기록은 그대로 (적은 변경 내용이 있으면 그것은 남겨요)
+    cur 가 없으면(새로 올리기 · 임시저장본) 적은 버전 · 변경 내용 그대로 */
+function autoRelease(cur: { version: string; changeNote: string } | undefined, v: string, typed: string, fileChanged: boolean, changed: string[]): { v: string; note: string } {
+  if (!cur) { return { v, note: typed }; }
+  const auto = [fileChanged ? '파일 변경' : '', changed.length ? `내용 수정 (${changed.join(', ')})` : ''].filter(x => !!x).join(' · ');
+  if ((auto || typed) && compareVersion(v, cur.version) === 0) { v = nextVersion(cur.version); }
+  const note = typed || (compareVersion(v, cur.version) !== 0 ? (auto || '정보 수정') : cur.changeNote);
+  return { v, note };
+}
+/** 임시저장할 때 필수 항목이 비어 있으면 띄우는 창 (버튼 하나) */
+const draftMissAsk = (n: number): { title: string; body: React.ReactNode; ok: string } => ({ title: '필수 항목을 먼저 입력해 주세요', body: <>임시저장하려면 필수 항목을 모두 입력해야 해요.<br />빨간색으로 표시한 칸 {n}개를 채워 주세요.</>, ok: '확인' });
+/** 임시저장 확인 창 */
+const DRAFT_ASK = { title: '정말로 임시저장할까요?', body: '임시저장한 내용은 나의 작업공간에서 확인하고 이어서 작성할 수 있어요.', ok: '예', cancel: '아니요' };
+
+/** onSubmit 은 실패하면 오류를 던집니다. 폼이 받아 버튼 위에 안내를 띄웁니다. ideaId: 함께 완성할 제작 중 아이디어
+    onDirty: 무엇이든 입력하면 불러요 (닫을 때 '이대로 닫을까요?'를 물을지 정하는 데 써요). ask: 확인 창 띄우기
+    임시저장: 새로 올릴 때와 임시저장본을 이어서 쓸 때만 버튼이 있어요. s.draft = true 로 onSubmit 을 불러요 */
+export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; libName: string; ideas: IIdea[]; linked?: IIdea[]; onCancel: () => void; onSubmit: (s: INewSkill, ideaId?: number) => Promise<void>; onDirty?: () => void; ask?: AskFn }): JSX.Element {
   const cur = props.skill;
-  const editing = !!cur;
+  // 이미 올라가 있는 Skill 고치기 (임시저장본은 '새로 올리기'처럼 다뤄요)
+  const pub = !!cur && !cur.draft;
+  const dirty = (): void => { if (props.onDirty) { props.onDirty(); } };
+  const [draftNote, setDraftNote] = React.useState(false);
   const ref = React.useRef<HTMLFormElement>(null);
   const [f, set, errors, setErrors] = useForm({
     title: cur ? cur.title : '', summary: cur ? cur.summary : '', purpose: cur ? cur.purpose : '', usage: cur ? cur.usage : '',
-    tools: cur ? cur.tools : [] as string[], kind: cur ? cur.kind : '', scope: cur ? (cur.scopes[0] || '') : '', area: cur ? (cur.areas[0] || '') : '',
-    version: cur ? nextVersion(cur.version) : '1.0', changeNote: cur ? '' : '처음 공유'
+    kind: cur ? cur.kind : '', area: cur ? (cur.areas[0] || '') : '',
+    // 고칠 때 버전은 그대로 두고 시작해요. 파일을 바꾸면 저장할 때 자동으로 올려요
+    version: cur ? cur.version : '1.0', changeNote: pub ? '' : (cur && cur.changeNote) || '처음 공유'
   });
-  const [file, setFile] = React.useState<{ name: string; text?: string; data?: ArrayBuffer; size: number } | undefined>(undefined);
+  // 지금 올라가 있는 파일(고칠 때) + 새로 고른 파일
+  const [files, setFiles] = React.useState<ISkFile[]>(cur ? cur.files.map(x => ({ key: 'o:' + x.stored, name: x.name, ext: x.ext, stored: x.stored, url: x.url })) : []);
   const [ideaId, setIdeaId] = React.useState('');
-  // 사용 범위는 여러 개 고를 수 있어요 (목록 Scope 열이 '선택 여러 개')
-  const [scopes, setScopes] = React.useState<string[]>(cur ? cur.scopes.slice() : []);
-  const [thumb, setThumb] = useThumb();
-  const [shots, setShot] = useShots(2);
+  // 사용 대상(Scope 열, 선택 여러 개). 처음 올릴 때는 '사내 구성원'(저장 값 '사내 업무용')이 기본
+  const [scopes, setScopes] = React.useState<string[]>(cur ? cur.scopes.slice() : [SCOPES[0]]);
+  const [thumb] = useThumb();
+  const [shots, setShot0] = useShots(2);
+  const setShot = (slot: number, v: IThumbState): void => { setShot0(slot, v); dirty(); };
   const [busy, setBusy] = React.useState(false);
   const [failure, setFailure] = React.useState<IUploadFailure | undefined>(undefined);
-  const fileErr = (m: string): void => { setFile(undefined); setErrors(e => ({ ...e, file: m })); };
-  const take = (fl: File): void => {
-    const ext = extOf(fl.name);
-    if (SKILL_EXTS.indexOf(ext) < 0) { fileErr('.md · .txt · .docx 파일만 올릴 수 있어요.'); return; }
-    if (fl.size > SKILL_MAX_BYTES) { fileErr('1MB 이하 파일만 올릴 수 있어요.'); return; }
-    if (!fl.size) { fileErr('내용이 비어 있는 파일이에요.'); return; }
-    readAs(fl, ext === 'docx' ? 'buffer' : 'text').then(r => {
-      setErrors(e => { const n = { ...e }; delete n.file; return n; });
-      if (ext === 'docx') { setFile({ name: fl.name, data: r as ArrayBuffer, size: fl.size }); return; }
-      const text = String(r);
-      // 이름 · 한 줄 소개는 파일에서 자동으로 채우지 않고 사용자가 직접 적습니다
-      setFile({ name: fl.name, text, size: fl.size });
-    },() => fileErr('파일을 읽지 못했어요. 다시 골라 주세요.'));
-  };
-  const secret = !!file && !!file.text && looksLikeSecret(file.text);
+  const seq = React.useRef(0);
 
-  const submit = async (ev: React.FormEvent): Promise<void> => {
-    ev.preventDefault();
+  /** 여러 파일을 한 번에 받아요. 맞지 않는 파일은 빼고 이유를 알려 줘요. 같은 이름이면 새 파일로 바꿔요 */
+  const takeMany = (list: File[]): void => {
+    const bad: string[] = [];
+    const ok = list.filter(fl => {
+      const ext = extOf(fl.name);
+      if (SKILL_EXTS.indexOf(ext) < 0) { bad.push(`${fl.name}: .md · .txt · .docx 파일만 올릴 수 있어요.`); return false; }
+      if (fl.size > SKILL_MAX_BYTES) { bad.push(`${fl.name}: 1MB 이하 파일만 올릴 수 있어요.`); return false; }
+      if (!fl.size) { bad.push(`${fl.name}: 내용이 비어 있는 파일이에요.`); return false; }
+      return true;
+    });
+    Promise.all(ok.map(fl => {
+      const ext = extOf(fl.name);
+      return readAs(fl, ext === 'docx' ? 'buffer' : 'text').then((r): ISkFile => ({ key: 'n:' + (seq.current++), name: fl.name, ext, size: fl.size, ...(ext === 'docx' ? { data: r as ArrayBuffer } : { text: String(r) }) }),
+        () => { bad.push(`${fl.name}: 파일을 읽지 못했어요.`); return undefined; });
+    })).then(read => {
+      const add = read.filter((x): x is ISkFile => !!x);
+      if (add.length) { dirty(); }
+      setFiles(prev => {
+        const names = add.map(x => x.name.toLowerCase());
+        let next = prev.filter(x => names.indexOf(x.name.toLowerCase()) < 0).concat(add);
+        if (next.length > SKILL_FILES_MAX) { bad.push(`파일은 ${SKILL_FILES_MAX}개까지 올릴 수 있어요.`); next = next.slice(0, SKILL_FILES_MAX); }
+        return next;
+      });
+      setErrors(e => { const n = { ...e }; if (bad.length) { n.file = bad.join(' '); } else { delete n.file; } return n; });
+    }, () => undefined);
+  };
+  const removeFile = (key: string): void => {
+    dirty();
+    setFiles(prev => prev.filter(x => x.key !== key));
+    setErrors(e => { const n = { ...e }; delete n.file; return n; });
+  };
+  const added = files.filter(x => !x.stored);
+  const kept = files.filter(x => !!x.stored);
+  const filesChanged = !!cur && (added.length > 0 || kept.length !== cur.files.length);
+  const secretIn = added.filter(x => !!x.text && looksLikeSecret(x.text)).map(x => x.name);
+
+  /** 값 검사: 올리기 · 임시저장 모두 같은 검사 (필수: 파일 · 이름 · 한 줄 소개 · 카테고리 · 이럴 때 써요) */
+  const check = (): Errors => {
     const e: Errors = {};
-    if (errors.file) { e.file = errors.file; } else if (!editing && !file) { e.file = 'Skill 파일을 올려 주세요.'; }
+    if (!files.length) { e.file = 'Skill 파일을 하나 이상 올려 주세요.'; }
     const t = f.title.trim();
-    // 값 검사: 필수 · 글자 수 · 개수 · 같은 항목 · 비밀 정보
+    // 값 검사: 필수(파일 · 이름 · 한 줄 소개)만 막고, 나머지는 적었을 때만 글자 수 · 개수 · 비밀 정보를 봐요
     if (!t) { e.name = '이름을 적어 주세요.'; } else if (props.existingTitles.indexOf(t) >= 0 && (!cur || cur.title !== t)) { e.name = '같은 이름의 Skill이 이미 있어요.'; }
     else { const m = checkText(t, { what: '이름', max: 24 }); if (m) { e.name = m; } }
     { const m = checkText(f.summary, { what: '한 줄 소개', max: 9999, req: true }); if (m) { e.desc = m; } }
-    if (!f.tools.length) { e.tools = '하나 이상 골라 주세요.'; }
+    if (!f.area) { e.area = '카테고리를 골라 주세요.'; }
     { const l = splitLines(f.purpose); const m = checkLines(l, { what: '쓰는 상황', min: 1, max: PURPOSE_MAX, len: 80 }); if (m) { e.purpose = m; } else if (l.some(looksLikeSecret)) { e.purpose = SECRET_MSG; } }
-    if (!f.usage.trim()) { e.usage = '제작자는 이렇게 썼어요를 적어 주세요.'; }
-    else if (f.usage.trim().length > 1000) { e.usage = `1000자 이하로 적어 주세요. (지금 ${f.usage.trim().length}자)`; }
+    if (f.usage.trim().length > 1000) { e.usage = `1000자 이하로 적어 주세요. (지금 ${f.usage.trim().length}자)`; }
     else if (looksLikeSecret(f.usage)) { e.usage = SECRET_MSG; }
     { const m = checkText(f.changeNote, { what: '변경 내용', max: 120 }); if (m) { e.changeNote = m; } }
     const v = f.version.trim();
     if (!isVersion(v)) { e.version = '버전은 1.0처럼 숫자와 점으로 적어 주세요.'; }
-    else if (cur && file && compareVersion(v, cur.version) <= 0) { e.version = `파일을 바꾸면 버전을 올려 주세요. 지금 버전은 ${cur.version}이에요.`; }
-    else if (cur && compareVersion(v, cur.version) < 0) { e.version = `지금 버전(${cur.version})보다 낮게 적을 수 없어요.`; }
-    if (cur && compareVersion(v, cur.version) !== 0 && !f.changeNote.trim()) { e.changeNote = '무엇이 바뀌었는지 적어 주세요.'; }
-    if (errors.thumb) { e.thumb = errors.thumb; }
+    else if (pub && cur && compareVersion(v, cur.version) < 0) { e.version = `지금 버전(${cur.version})보다 낮게 적을 수 없어요.`; }
     if (errors.shots) { e.shots = errors.shots; }
+    return e;
+  };
+  /** 검사해서 문제가 있으면 첫 오류 칸으로 옮기고 false */
+  const valid = (asDraft: boolean): boolean => {
+    setDraftNote(asDraft);
+    const e = check();
     setErrors(e);
-    if (Object.keys(e).length) { focusFirstError(ref.current); return; }
+    if (Object.keys(e).length) {
+      // 임시저장인데 필수 항목이 비었으면 확인 창으로 알리고, '확인'을 누르면 첫 빈 칸으로 옮겨요
+      if (asDraft && props.ask) { props.ask({ ...draftMissAsk(Object.keys(e).length), onOk: () => focusFirstError(ref.current) }); } else { focusFirstError(ref.current); }
+      return false;
+    }
+    return true;
+  };
+  const save = async (asDraft: boolean): Promise<void> => {
+    const t = f.title.trim();
+    // 업데이트 기록: 파일 · 내용 중 무엇이 바뀌었는지 보고 버전과 변경 내용을 알아서 채워요
+    const changed = pub && cur ? changedOf([
+      ['이름', t !== cur.title], ['한 줄 소개', f.summary.trim() !== cur.summary], ['카테고리', f.area !== (cur.areas[0] || '')], ['종류', f.kind !== cur.kind],
+      ['이럴 때 써요', !sameLines(f.purpose, cur.purpose)], ['제작자는 이렇게 썼어요', f.usage.trim() !== cur.usage.trim()],
+      ['결과 이미지', shots.some(x => !!x.file || x.drop)], ['사용 대상', !sameSet(scopes, cur.scopes)]]) : [];
+    const { v, note } = autoRelease(pub ? cur : undefined, f.version.trim(), f.changeNote.trim(), filesChanged, changed);
     setBusy(true);
     setFailure(undefined);
     try {
       await props.onSubmit({
-        title: t, summary: f.summary.trim(), purpose: f.purpose.trim(), usage: f.usage.trim(), tools: f.tools, kind: f.kind, scope: scopes[0] || '', scopes, area: f.area,
-        version: v, changeNote: f.changeNote.trim() || (cur ? cur.changeNote : ''), file: file ? { name: file.name, text: file.text, data: file.data } : undefined,
+        // 활용 도구는 폼에서 뺐어요. 고칠 때는 예전에 고른 값을 그대로 둬요
+        title: t, summary: f.summary.trim(), purpose: f.purpose.trim(), usage: f.usage.trim(), tools: cur ? cur.tools : [], kind: f.kind, scope: scopes[0] || '', scopes, area: f.area,
+        version: v, changeNote: note,
+        files: added.map(x => ({ name: x.name, text: x.text, data: x.data })), keepFiles: cur ? kept.map(x => x.stored as string) : undefined,
+        // 임시저장이면 true, 임시저장본을 올리면 false (공개), 올라가 있는 Skill 고치기는 그대로
+        draft: asDraft ? true : cur && cur.draft ? false : undefined,
         ...thumbOut(thumb), ...shotsOut(shots)
-      }, ideaId ? Number(ideaId) : undefined);
+      }, ideaId && !asDraft ? Number(ideaId) : undefined);
     } catch (err) {
-      setFailure(uploadFailure(err, props.libName, SKILL_COLS));
+      setFailure(uploadFailure(err, props.libName, asDraft ? SKILL_COLS.concat(['Draft (scripts/add-draft-column.js)']) : SKILL_COLS));
     }
     setBusy(false);
+  };
+  const submit = async (ev: React.FormEvent): Promise<void> => {
+    ev.preventDefault();
+    if (valid(false)) { await save(false); }
+  };
+  /** 임시저장: 필수 항목을 다 채웠으면 한 번 더 묻고 저장해요 */
+  const onDraft = (): void => {
+    if (!valid(true)) { return; }
+    const go = (): void => { save(true).catch(() => undefined); };
+    if (props.ask) { props.ask({ ...DRAFT_ASK, onOk: go }); } else { go(); }
   };
 
   return (
     <div className="fgrid">
-      <form ref={ref} noValidate={true} onSubmit={e => { submit(e).catch(() => undefined); }}>
-        {/* 순서는 상세 화면과 같게: 머리말(이름 · 한 줄 소개 · 카테고리 · 종류) → 개요(이럴 때 써요 → 제작자는 이렇게 썼어요 · 결과 이미지 → 본문 = Skill 파일) → 정보 박스(사용 범위 · 활용 도구 · 연결된 아이디어) → 업데이트 기록(버전 · 변경 내용) */}
+      <form ref={ref} noValidate={true} onSubmit={e => { submit(e).catch(() => undefined); }} onInput={dirty} onChange={dirty}>
+        {/* 위: 꼭 적을 것 (Skill 파일 · 이름 · 한 줄 소개 · 카테고리 · 이럴 때 써요). 아래: 선택 입력은 접어 둔 묶음 (소개 더하기 · 정보 · 버전) */}
+        <Field k="file" label={<>Skill 파일<Req /><span className="lmax">최대 {SKILL_FILES_MAX}개</span></>} errors={errors}>
+          <Drop id="hub-sk-file" accept=".md,.txt,.docx" has={false} title="파일을 끌어다 놓거나 눌러서 고르세요 (여러 개 가능)"
+            sub=".md · .txt · .docx · 파일마다 1MB 이하" onPickMany={takeMany} />
+          <SkillFiles list={files} onRemove={removeFile} />
+          {secretIn.length ? <p className="fwarn">API 키나 비밀번호로 보이는 줄이 있어요 ({secretIn.join(', ')}). 올리기 전에 지워 주세요.</p> : null}
+        </Field>
         <Field id="hub-sk-name" k="name" label="이름" req={true} errors={errors}><input id="hub-sk-name" maxLength={24} placeholder="예: 출처 달기" value={f.title} onChange={e => set('title', e.target.value)} {...inv(errors, 'name')} /></Field>
         <Field id="hub-sk-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-sk-desc" maxLength={SUMMARY_MAX} placeholder="예: 답변 끝에 근거 문서와 위치를 표시" value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
-        <Field id="hub-sk-area" label="카테고리" hint={f.area ? IDEA_CAT_DESC[f.area] : '하는 일에 가장 가까운 카테고리를 골라 주세요'}><select id="hub-sk-area" value={f.area} onChange={e => set('area', e.target.value)}><option value="">선택 (선택 사항)</option>{SKILL_AREAS.map(x => <option key={x}>{x}</option>)}</select></Field>
-        {/* 종류: Skill Store 왼쪽 필터 '종류'(규칙 · 양식 · 참조 자료 · 체크리스트 · 업무 절차)로 거를 때 쓰여요 */}
-        <Field id="hub-sk-kind" label="종류" hint="Skill Store 필터에서 이 종류로 찾을 수 있어요"><select id="hub-sk-kind" value={f.kind} onChange={e => set('kind', e.target.value)}><option value="">선택 (선택 사항)</option>{SKILL_KINDS.concat(f.kind && SKILL_KINDS.indexOf(f.kind) < 0 ? [f.kind] : []).map(x => <option key={x}>{x}</option>)}</select></Field>
+
+        <Field id="hub-sk-area" k="area" label="카테고리" req={true} hint={f.area ? IDEA_CAT_DESC[f.area] : '하는 일에 가장 가까운 카테고리를 골라 주세요'} errors={errors}><select id="hub-sk-area" value={f.area} onChange={e => set('area', e.target.value)} {...inv(errors, 'area')}><option value="">선택해 주세요</option>{SKILL_AREAS.map(x => <option key={x}>{x}</option>)}</select></Field>
         <Field id="hub-sk-when" k="purpose" label={<>이럴 때 써요<Req /><span className="lmax">최대 {PURPOSE_MAX}개</span></>} hint="항목마다 한 칸씩. Enter를 누르면 다음 항목이 생겨요" errors={errors}><LinesInput max={PURPOSE_MAX} id="hub-sk-when" placeholder="예: 규정 답변에 근거를 꼭 보여줘야 할 때" value={f.purpose} onChange={v => set('purpose', v)} invalid={!!errors.purpose} add="상황 추가" /></Field>
-        <Field id="hub-sk-usage" k="usage" label="제작자는 이렇게 썼어요" req={true} errors={errors}><textarea id="hub-sk-usage" placeholder="예: 지침 맨 아래에 붙여 두면 어떤 Agent든 같은 규칙으로 답해요. 처음에는 Cowork 대화에 파일만 첨부해서 확인해 보세요." value={f.usage} onChange={e => set('usage', e.target.value)} {...inv(errors, 'usage')} /></Field>
-        <ShotsField id="hub-sk-shot" current={cur ? cur.images : undefined} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} />
-        <Field k="file" label={editing ? '새 파일로 바꾸기 (선택)' : 'Skill 파일'} req={!editing} errors={errors}>
-          <Drop id="hub-sk-file" accept=".md,.txt,.docx" has={!!file} title={file ? file.name : '파일을 끌어다 놓거나 눌러서 고르세요'}
-            sub={file ? `${fileSize(file.size)} · 다른 파일을 고르려면 누르세요` : editing ? `지금 파일: ${cur!.fileName}` : '.md · .txt · .docx · 1MB 이하'} onPick={take} />
-          {file && file.text ? <pre className="mdview" aria-label="파일 앞부분">{file.text.split(/\r?\n/).slice(0, 10).join('\n')}</pre> : null}
-          {secret ? <p className="fwarn">API 키나 비밀번호로 보이는 줄이 있어요. 올리기 전에 지워 주세요.</p> : null}
-        </Field>
-        {/* 정보 박스 (상세 화면 오른쪽): 사용 범위 · 활용 도구 · 연결된 아이디어는 고칠 수 있고, 등록자 · 처음 등록은 회색으로 잠가 둡니다 */}
-        <fieldset className="agbox"><legend>정보</legend>
-          {cur ? <div className="aglock" aria-label="고칠 수 없는 정보">
+
+        <Fold title="소개 더하기" sub="제작자는 이렇게 썼어요 · 결과 이미지">
+          <div>
+            {/* 종류: Skill Store 왼쪽 필터 '종류'로 거를 때 쓰여요. 지금은 숨겨 두고, 고칠 때는 예전 값을 그대로 저장해요 */}
+            {SHOW_SKILL_KIND ? <Field id="hub-sk-kind" label="종류" hint="Skill Store 필터에서 이 종류로 찾을 수 있어요"><select id="hub-sk-kind" value={f.kind} onChange={e => set('kind', e.target.value)}><option value="">선택 안 함</option>{SKILL_KINDS.concat(f.kind && SKILL_KINDS.indexOf(f.kind) < 0 ? [f.kind] : []).map(x => <option key={x}>{x}</option>)}</select></Field> : null}
+          </div>
+          <Field id="hub-sk-usage" k="usage" label="제작자는 이렇게 썼어요" errors={errors}><textarea id="hub-sk-usage" placeholder="예: 지침 맨 아래에 붙여 두면 어떤 Agent든 같은 규칙으로 답해요. 처음에는 Cowork 대화에 파일만 첨부해서 확인해 보세요." value={f.usage} onChange={e => set('usage', e.target.value)} {...inv(errors, 'usage')} /></Field>
+          <ShotsField id="hub-sk-shot" current={cur ? cur.images : undefined} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} />
+        </Fold>
+
+        <Fold title="정보" sub={pub ? '사용 대상 · 연결된 아이디어' : '사용 대상'}>
+          {pub && cur ? <div className="aglock" aria-label="고칠 수 없는 정보">
             {[['등록자', cur.author ? cur.author.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
               <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
             ))}
           </div> : null}
-          <fieldset className="field" style={{ border: 0, padding: 0, margin: '0 0 20px' }}><legend>사용 범위</legend>
+          <fieldset className="field" style={{ border: 0, padding: 0, margin: '0 0 20px' }} aria-describedby="hub-sk-scope-h"><legend>사용 대상</legend>
+            <span className="scope-hint" id="hub-sk-scope-h">해당하는 대상을 모두 선택해 주세요.</span>
             <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
-              <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x))} /> {x}</label>
-            ))}</div>
-            <span className="hint">여러 개 고를 수 있어요 (선택 사항)</span></fieldset>
-          <fieldset className={'field' + (errors.tools ? ' bad' : '')} data-f="tools" style={{ border: 0, padding: 0, margin: '0 0 20px' }}>
-            <legend>활용 도구<Req /></legend><Checks name="hub-sk-tool" items={SKILL_TOOLS} value={f.tools} onChange={v => set('tools', v)} /><span className="err">{errors.tools}</span>
-          </fieldset>
-          <IdeaLinkField id="hub-sk-idea" kind="Skill" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} />
-        </fieldset>
-        <div className="row2">
-          <Field id="hub-sk-ver" k="version" label="버전" hint={editing ? `지금 ${cur!.version}` : undefined} errors={errors}><input id="hub-sk-ver" placeholder="1.0" value={f.version} onChange={e => set('version', e.target.value)} {...inv(errors, 'version')} /></Field>
-          <Field id="hub-sk-chg" k="changeNote" label="변경 내용" hint={editing ? '버전을 올리면 꼭 적어 주세요' : undefined} errors={errors}><input id="hub-sk-chg" maxLength={120} placeholder={editing ? '예: 오래된 문서 표시 규칙 추가' : '처음 공유'} value={f.changeNote} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
-        </div>
+              <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x))} /> {scopeLabel(x)}</label>
+            ))}</div></fieldset>
+          {/* 아이디어 연결은 등록한 뒤 고치기 화면에서만 해요 */}
+          {pub ? <IdeaLinkField id="hub-sk-idea" kind="Skill" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} /> : null}
+        </Fold>
+
+        <Fold title="버전" sub={pub ? `지금 ${cur!.version} · 고치면 버전과 기록이 자동으로 남아요` : '처음에는 1.0'}>
+          <div className="row2">
+            <Field id="hub-sk-ver" k="version" label="버전" hint={pub ? `지금 ${cur!.version}` : undefined} errors={errors}><input id="hub-sk-ver" placeholder="1.0" value={f.version} onChange={e => set('version', e.target.value)} {...inv(errors, 'version')} /></Field>
+            <Field id="hub-sk-chg" k="changeNote" label="변경 내용" hint={pub ? '비워 두면 ‘파일 변경’ · ‘내용 수정’으로 알아서 남겨요' : undefined} errors={errors}><input id="hub-sk-chg" maxLength={120} placeholder={pub ? '예: 오래된 문서 표시 규칙 추가' : '처음 공유'} value={f.changeNote} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
+          </div>
+        </Fold>
         <UploadError f={failure} />
-        <Act busy={busy} label={editing ? '저장' : '올리기'} onCancel={props.onCancel} errors={errors} />
+        <Act busy={busy} label={pub ? '저장' : '올리기'} onCancel={props.onCancel} errors={errors} onDraft={pub ? undefined : onDraft} draftNote={draftNote} />
       </form>
     </div>
   );
 }
 
 /* ================= HTML 올리기 · 새 버전 (모달 본문) ================= */
-export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; libName: string; ideas: IIdea[]; linked?: IIdea[]; onCancel: () => void; onSubmit: (h: INewHtml, ideaId?: number) => Promise<void> }): JSX.Element {
+/** onDirty · ask · 임시저장은 SkillForm 과 같아요 */
+export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; libName: string; ideas: IIdea[]; linked?: IIdea[]; onCancel: () => void; onSubmit: (h: INewHtml, ideaId?: number) => Promise<void>; onDirty?: () => void; ask?: AskFn }): JSX.Element {
   const cur = props.tool;
   const editing = !!cur;
+  // 이미 올라가 있는 HTML 고치기 (임시저장본은 '새로 올리기'처럼 다뤄요. 파일은 이미 있어서 바꾸기만 선택)
+  const pub = !!cur && !cur.draft;
+  const dirty = (): void => { if (props.onDirty) { props.onDirty(); } };
+  const [draftNote, setDraftNote] = React.useState(false);
   const ref = React.useRef<HTMLFormElement>(null);
   const [f, set, errors, setErrors] = useForm({
     title: cur ? cur.title : '', summary: cur ? cur.summary : '', does: cur ? cur.does.join('\n') : '', makerNote: cur ? cur.makerNote : '',
     madeWith: cur ? (cur.tools[0] || 'Claude') : 'Claude', scope: cur ? (cur.scopes[0] || '사내 업무용') : '사내 업무용', workType: cur ? cur.workType : '', area: cur ? (cur.areas[0] || '') : '', output: cur ? cur.output : '',
-    version: cur ? nextVersion(cur.version) : '0.1', changeNote: cur ? '' : '처음 공유'
+    version: cur ? cur.version : '0.1', changeNote: pub ? '' : (cur && cur.changeNote) || '처음 공유'
   });
   const [file, setFile] = React.useState<{ name: string; text: string; size: number } | undefined>(undefined);
   const [ideaId, setIdeaId] = React.useState('');
@@ -778,22 +936,24 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
   const [scopes, setScopes] = React.useState<string[]>(cur ? cur.scopes.slice() : [SCOPES[0]]);
   // 만든 도구도 여러 개 고를 수 있어요 (목록 Tools 열이 '선택 여러 개'). 처음 올릴 때는 'Claude'가 기본
   const [made, setMade] = React.useState<string[]>(cur && cur.tools.length ? cur.tools.slice() : [MADE_WITH[0]]);
-  const [thumb, setThumb] = useThumb();
-  const [shots, setShot] = useShots(2);
+  const [thumb, setThumb0] = useThumb();
+  const setThumb: React.Dispatch<React.SetStateAction<IThumbState>> = v => { setThumb0(v); dirty(); };
+  const [shots, setShot0] = useShots(2);
+  const setShot = (slot: number, v: IThumbState): void => { setShot0(slot, v); dirty(); };
   const [busy, setBusy] = React.useState(false);
   const [failure, setFailure] = React.useState<IUploadFailure | undefined>(undefined);
   const take = (fl: File): void => {
+    dirty();
     if (!/\.html?$/i.test(fl.name)) { setFile(undefined); setErrors(e => ({ ...e, file: '.html 파일만 올릴 수 있어요.' })); return; }
     if (fl.size > HTML_MAX_BYTES) { setFile(undefined); setErrors(e => ({ ...e, file: '2MB 이하 파일만 올릴 수 있어요.' })); return; }
     readAs(fl, 'text').then(r => {
-      const m = /<title>([^<]{1,40})<\/title>/i.exec(String(r));
+      // 이름은 파일(<title>)에서 자동으로 채우지 않고 사용자가 직접 적어요
       setFile({ name: fl.name, text: String(r), size: fl.size });
       setErrors(e => { const n = { ...e }; delete n.file; return n; });
-      if (!f.title && m) { set('title', m[1].trim().slice(0, 24)); }
     }, () => setErrors(e => ({ ...e, file: '파일을 읽지 못했어요.' })));
   };
-  const submit = async (ev: React.FormEvent): Promise<void> => {
-    ev.preventDefault();
+  /** 값 검사: 올리기 · 임시저장 모두 같은 검사 */
+  const check = (): Errors => {
     const e: Errors = {};
     if (errors.file) { e.file = errors.file; } else if (!editing && !file) { e.file = 'HTML 파일을 올려 주세요.'; }
     const t = f.title.trim();
@@ -803,44 +963,85 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
     { const m = checkText(f.summary, { what: '한 줄 소개', max: 9999, req: true }); if (m) { e.desc = m; } }
     { const l = splitLines(f.does); const m = checkLines(l, { what: '하는 일', min: 1, max: DOES_MAX, len: 80 }); if (m) { e.does = m; } else if (l.some(looksLikeSecret)) { e.does = SECRET_MSG; } }
     { const m = checkText(f.changeNote, { what: '변경 내용', max: 120 }); if (m) { e.changeNote = m; } }
-    if (!f.workType) { e.workType = '종류를 골라 주세요.'; }
+    if (SHOW_HTML_KIND && !f.workType) { e.workType = '종류를 골라 주세요.'; }
     if (!f.output.trim()) { e.output = '결과물을 골라 주세요.'; }
     if (!f.area) { e.area = '카테고리를 골라 주세요.'; }
-    if (!scopes.length) { e.scope = '사용 범위를 하나 이상 골라 주세요.'; }
     if (!made.length) { e.made = '만든 도구를 하나 이상 골라 주세요.'; }
-    if (!f.makerNote.trim()) { e.makerNote = '어떻게 썼는지 적어 주세요.'; }
-    else if (f.makerNote.trim().length > 1000) { e.makerNote = `1000자 이하로 적어 주세요. (지금 ${f.makerNote.trim().length}자)`; }
+    if (f.makerNote.trim().length > 1000) { e.makerNote = `1000자 이하로 적어 주세요. (지금 ${f.makerNote.trim().length}자)`; }
     else if (looksLikeSecret(f.makerNote)) { e.makerNote = SECRET_MSG; }
     const v = f.version.trim();
     if (!isVersion(v)) { e.version = '버전은 0.1처럼 숫자와 점으로 적어 주세요.'; }
-    else if (cur && file && compareVersion(v, cur.version) <= 0) { e.version = `파일을 바꾸면 버전을 올려 주세요. 지금 버전은 ${cur.version}이에요.`; }
-    if (cur && compareVersion(v, cur.version) !== 0 && !f.changeNote.trim()) { e.changeNote = '무엇이 바뀌었는지 적어 주세요.'; }
+    else if (pub && cur && compareVersion(v, cur.version) < 0) { e.version = `지금 버전(${cur.version})보다 낮게 적을 수 없어요.`; }
     if (errors.thumb) { e.thumb = errors.thumb; }
     if (cropPending(ref.current)) { e.thumb = cropPending(ref.current); }
     if (errors.shots) { e.shots = errors.shots; }
+    return e;
+  };
+  const valid = (asDraft: boolean): boolean => {
+    setDraftNote(asDraft);
+    const e = check();
     setErrors(e);
-    if (Object.keys(e).length) { focusFirstError(ref.current); return; }
+    if (Object.keys(e).length) {
+      // 임시저장인데 필수 항목이 비었으면 확인 창으로 알리고, '확인'을 누르면 첫 빈 칸으로 옮겨요
+      if (asDraft && props.ask) { props.ask({ ...draftMissAsk(Object.keys(e).length), onOk: () => focusFirstError(ref.current) }); } else { focusFirstError(ref.current); }
+      return false;
+    }
+    return true;
+  };
+  const save = async (asDraft: boolean): Promise<void> => {
+    const t = f.title.trim();
+    // 업데이트 기록: 파일 · 내용 중 무엇이 바뀌었는지 보고 버전과 변경 내용을 알아서 채워요
+    const changed = pub && cur ? changedOf([
+      ['이름', t !== cur.title], ['한 줄 소개', f.summary.trim() !== cur.summary], ['카테고리', f.area !== (cur.areas[0] || '')], ['결과물', f.output.trim() !== cur.output],
+      ['종류', f.workType !== cur.workType], ['이런 일을 해요', !sameLines(f.does, cur.does.join('\n'))], ['만든 도구', !sameSet(made, cur.tools)],
+      ['제작자는 이렇게 썼어요', f.makerNote.trim() !== cur.makerNote.trim()], ['썸네일', !!thumb.file || thumb.drop],
+      ['결과 이미지', shots.some(x => !!x.file || x.drop)], ['사용 대상', !sameSet(scopes, cur.scopes)]]) : [];
+    const { v, note } = autoRelease(pub ? cur : undefined, f.version.trim(), f.changeNote.trim(), !!file, changed);
     setBusy(true);
     setFailure(undefined);
     try {
       await props.onSubmit({
         ...thumbOut(thumb), ...shotsOut(shots),
         title: t, summary: f.summary.trim(), does: splitLines(f.does), makerNote: f.makerNote.trim(), madeWith: made[0] || '', madeWiths: made, scope: scopes[0] || '', scopes,
-        workType: f.workType, area: f.area, output: f.output.trim(), version: v, changeNote: f.changeNote.trim() || (cur ? cur.changeNote : ''),
-        file: file ? { name: file.name, text: file.text } : undefined
-      }, ideaId ? Number(ideaId) : undefined);
+        workType: f.workType, area: f.area, output: f.output.trim(), version: v, changeNote: note,
+        file: file ? { name: file.name, text: file.text } : undefined,
+        draft: asDraft ? true : cur && cur.draft ? false : undefined
+      }, ideaId && !asDraft ? Number(ideaId) : undefined);
     } catch (err) {
-      setFailure(uploadFailure(err, props.libName, HTML_COLS));
+      setFailure(uploadFailure(err, props.libName, asDraft ? HTML_COLS.concat(['Draft (scripts/add-draft-column.js)']) : HTML_COLS));
     }
     setBusy(false);
   };
+  const submit = async (ev: React.FormEvent): Promise<void> => {
+    ev.preventDefault();
+    if (valid(false)) { await save(false); }
+  };
+  const onDraft = (): void => {
+    if (!valid(true)) { return; }
+    const go = (): void => { save(true).catch(() => undefined); };
+    if (props.ask) { props.ask({ ...DRAFT_ASK, onOk: go }); } else { go(); }
+  };
   return (
     <div className="fgrid">
-      <form ref={ref} noValidate={true} onSubmit={e => { submit(e).catch(() => undefined); }}>
-        {/* 순서는 상세 화면과 같게: 머리말(썸네일 · 이름 · 한 줄 소개 · 카테고리 · 결과물) → HTML 파일(열어 보는 도구) → 개요(이런 일을 해요 → 제작자는 이렇게 썼어요 · 결과 이미지) → 정보 박스(사용 범위 · 만든 도구 · 연결된 아이디어) → 업데이트 기록(버전 · 변경 내용) */}
-        {/* 아직 썸네일이 없으면, 도구 화면 캡처를 올렸을 때 카드에 어떻게 꽉 차는지 예시 그림을 보여 줍니다 */}
-        <ThumbField id="hub-ht-thumb" current={cur && cur.thumb ? cur.thumb.url : undefined} currentIcon={cur && cur.icon ? cur.icon.url : undefined} value={thumb}
-          fallback={<div className="htex" style={{ backgroundImage: `url("${HTML_THUMB_EXAMPLE}")` }} />} fallbackLabel="예시 · 이렇게 꽉 차요" onChange={setThumb} errors={errors} setErrors={setErrors} ratio="도구 화면 캡처, 가로 2:1 정도" />
+      <form ref={ref} noValidate={true} onSubmit={e => { submit(e).catch(() => undefined); }} onInput={dirty} onChange={dirty}>
+        {/* 위: 꼭 적을 것 (HTML 파일 · 이름 · 한 줄 소개 · 카테고리 · 결과물 · 이런 일을 해요 · 만든 도구). 아래: 선택 입력은 접어 둔 묶음 (소개 더하기 · 정보 · 버전) */}
+        <Field k="file" label={editing ? '새 파일로 바꾸기 (선택)' : 'HTML 파일'} req={!editing} errors={errors}>
+          <Drop id="hub-ht-file" accept=".html,.htm" has={false} title={file || editing ? '다른 파일로 바꾸려면 끌어다 놓거나 눌러서 고르세요' : '파일을 끌어다 놓거나 눌러서 고르세요'}
+            sub=".html · 2MB 이하 · 파일 하나로 동작하는 도구" onPick={take} />
+          {/* 고른 파일은 Skill 폼처럼 한 줄로: 파일 이름 · 크기 · 삭제. 고칠 때 새 파일을 지우면 지금 파일이 그대로 남아요 */}
+          {file ? (
+            <ul className="skfiles" aria-label="올린 파일">
+              <li><span className="skf-ic">{FILE_IC}</span>
+                <span className="skf-nm"><b title={file.name}>{file.name}</b><small>HTML · {fileSize(file.size)} · 새 파일{editing ? ' (저장하면 지금 파일을 바꿔요)' : ''}</small></span>
+                <button type="button" className="skf-del" aria-label={`${file.name} 삭제`} onClick={() => { setFile(undefined); dirty(); setErrors(er => { const n = { ...er }; delete n.file; return n; }); }}>{SHOT_TRASH}<span>삭제</span></button></li>
+            </ul>
+          ) : editing && cur!.fileName ? (
+            <ul className="skfiles" aria-label="지금 파일">
+              <li><span className="skf-ic">{FILE_IC}</span>
+                <span className="skf-nm"><b title={cur!.fileName}>{cur!.fileName}</b><small>HTML · 지금 파일</small></span></li>
+            </ul>
+          ) : null}
+        </Field>
         <Field id="hub-ht-name" k="name" label="이름" req={true} errors={errors}><input id="hub-ht-name" maxLength={24} placeholder="예: 견적 계산기" value={f.title} onChange={e => set('title', e.target.value)} {...inv(errors, 'name')} /></Field>
         <Field id="hub-ht-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-ht-desc" maxLength={SUMMARY_MAX} placeholder="예: 품목·수량만 넣으면 표준 단가로 견적표 작성" value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
         <div className="row2">
@@ -848,40 +1049,47 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
           {/* 결과물: 카테고리처럼 고르는 칸, 하나만 (예전에 직접 적은 값도 선택지에 함께 보여요) */}
           <Field id="hub-ht-out" k="output" label="결과물" req={true} errors={errors}><select id="hub-ht-out" value={f.output} onChange={e => set('output', e.target.value)} {...inv(errors, 'output')}><option value="">선택해 주세요</option>{HTML_OUTPUTS.concat(f.output && HTML_OUTPUTS.indexOf(f.output) < 0 ? [f.output] : []).map(x => <option key={x}>{x}</option>)}</select></Field>
         </div>
-        {/* 종류는 상세 화면에 따로 보이지 않고 Marketplace 필터에 쓰여요 */}
-        <Field id="hub-ht-type" k="workType" label="종류" req={true} errors={errors}><select id="hub-ht-type" value={f.workType} onChange={e => set('workType', e.target.value)} {...inv(errors, 'workType')}><option value="">선택해 주세요</option>{HTML_KINDS.map(x => <option key={x}>{x}</option>)}</select></Field>
-        <Field k="file" label={editing ? '새 파일로 바꾸기 (선택)' : 'HTML 파일'} req={!editing} errors={errors}>
-          <Drop id="hub-ht-file" accept=".html,.htm" has={!!file} title={file ? file.name : '파일을 끌어다 놓거나 눌러서 고르세요'}
-            sub={file ? `${fileSize(file.size)} · 다른 파일을 고르려면 누르세요` : editing ? `지금 파일: ${cur!.fileName}` : '.html · 2MB 이하 · 파일 하나로 동작하는 도구'} onPick={take} />
-        </Field>
+        {/* 종류: Marketplace 필터에 쓰여요. 지금은 숨겨 두고, 고칠 때는 예전 값을 그대로 저장해요 */}
+        {SHOW_HTML_KIND ? <Field id="hub-ht-type" k="workType" label="종류" req={true} errors={errors}><select id="hub-ht-type" value={f.workType} onChange={e => set('workType', e.target.value)} {...inv(errors, 'workType')}><option value="">선택해 주세요</option>{HTML_KINDS.map(x => <option key={x}>{x}</option>)}</select></Field> : null}
         <Field id="hub-ht-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} hint="항목마다 한 칸씩. Enter를 누르면 다음 항목이 생겨요" errors={errors}><LinesInput max={DOES_MAX} id="hub-ht-does" placeholder="예: 품목 · 수량만 넣으면 표준 단가로 견적표를 만들어요" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="하는 일 추가" /></Field>
-        <Field id="hub-ht-note" k="makerNote" label="제작자는 이렇게 썼어요" req={true} errors={errors}><textarea id="hub-ht-note" rows={4} placeholder="예: 매주 월요일 고객 견적 요청이 오면 품목만 붙여 넣고 바로 견적표를 만들어 보내요." value={f.makerNote} onChange={e => set('makerNote', e.target.value)} {...inv(errors, 'makerNote')} /></Field>
-        <ShotsField id="hub-ht-shot" current={cur ? cur.images : undefined} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} />
-        {/* 정보 박스 (상세 화면 오른쪽): 사용 범위 · 만든 도구 · 연결된 아이디어는 고칠 수 있고, 등록자 · 처음 등록은 회색으로 잠가 둡니다 */}
-        <fieldset className="agbox"><legend>정보</legend>
-          {cur ? <div className="aglock" aria-label="고칠 수 없는 정보">
+        <fieldset className={'field' + (errors.made ? ' bad' : '')} data-f="made" style={{ border: 0, padding: 0, margin: '0 0 20px' }}><legend>만든 도구<Req /></legend>
+          <div className="seg">{MADE_WITH.concat(made.filter(x => MADE_WITH.indexOf(x) < 0)).map(x => (
+            <label key={x}><input type="checkbox" checked={made.indexOf(x) >= 0} onChange={e => { setMade(e.target.checked ? made.concat([x]) : made.filter(y => y !== x)); setErrors(er => { const n = { ...er }; delete n.made; return n; }); }} /> {x}</label>
+          ))}</div>
+          <span className="hint">여러 개 고를 수 있어요. 상세 화면 정보 박스의 '제작 도구'에 보여요</span><span className="err">{errors.made}</span></fieldset>
+
+        <Fold title="소개 더하기" sub="썸네일 · 제작자는 이렇게 썼어요 · 결과 이미지">
+          {/* 아직 썸네일이 없으면, 도구 화면 캡처를 올렸을 때 카드에 어떻게 꽉 차는지 예시 그림을 보여 줍니다 */}
+          <ThumbField id="hub-ht-thumb" current={cur && cur.thumb ? cur.thumb.url : undefined} currentIcon={cur && cur.icon ? cur.icon.url : undefined} value={thumb}
+            fallback={<div className="htex" style={{ backgroundImage: `url("${HTML_THUMB_EXAMPLE}")` }} />} fallbackLabel="예시 · 이렇게 꽉 차요" onChange={setThumb} errors={errors} setErrors={setErrors} ratio="도구 화면 캡처, 가로 2:1 정도" />
+          <Field id="hub-ht-note" k="makerNote" label="제작자는 이렇게 썼어요" errors={errors}><textarea id="hub-ht-note" rows={4} placeholder="예: 매주 월요일 고객 견적 요청이 오면 품목만 붙여 넣고 바로 견적표를 만들어 보내요." value={f.makerNote} onChange={e => set('makerNote', e.target.value)} {...inv(errors, 'makerNote')} /></Field>
+          <ShotsField id="hub-ht-shot" current={cur ? cur.images : undefined} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} />
+        </Fold>
+
+        <Fold title="정보" sub={pub ? '사용 대상 · 연결된 아이디어' : '사용 대상'}>
+          {pub && cur ? <div className="aglock" aria-label="고칠 수 없는 정보">
             {[['등록자', cur.author ? cur.author.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
               <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
             ))}
           </div> : null}
-          <fieldset className={'field' + (errors.scope ? ' bad' : '')} data-f="scope" style={{ border: 0, padding: 0, margin: '0 0 20px' }}><legend>사용 범위<Req /></legend>
+          {/* 사용 대상: Skill 폼과 같아요 (저장 값은 Scope 열 선택지 그대로) */}
+          <fieldset className="field" style={{ border: 0, padding: 0, margin: '0 0 20px' }} aria-describedby="hub-ht-scope-h"><legend>사용 대상</legend>
+            <span className="scope-hint" id="hub-ht-scope-h">해당하는 대상을 모두 선택해 주세요.</span>
             <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
-              <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => { setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x)); setErrors(er => { const n = { ...er }; delete n.scope; return n; }); }} /> {x}</label>
-            ))}</div>
-            <span className="hint">여러 개 고를 수 있어요</span><span className="err">{errors.scope}</span></fieldset>
-          <fieldset className={'field' + (errors.made ? ' bad' : '')} data-f="made" style={{ border: 0, padding: 0, margin: '0 0 20px' }}><legend>만든 도구<Req /></legend>
-            <div className="seg">{MADE_WITH.concat(made.filter(x => MADE_WITH.indexOf(x) < 0)).map(x => (
-              <label key={x}><input type="checkbox" checked={made.indexOf(x) >= 0} onChange={e => { setMade(e.target.checked ? made.concat([x]) : made.filter(y => y !== x)); setErrors(er => { const n = { ...er }; delete n.made; return n; }); }} /> {x}</label>
-            ))}</div>
-            <span className="hint">여러 개 고를 수 있어요. 상세 화면 정보 박스의 '제작 도구'에 보여요</span><span className="err">{errors.made}</span></fieldset>
-          <IdeaLinkField id="hub-ht-idea" kind="HTML" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} />
-        </fieldset>
-        <div className="row2">
-          <Field id="hub-ht-ver" k="version" label="버전" hint={editing ? `지금 ${cur!.version}` : undefined} errors={errors}><input id="hub-ht-ver" value={f.version} onChange={e => set('version', e.target.value)} {...inv(errors, 'version')} /></Field>
-          <Field id="hub-ht-chg" k="changeNote" label="변경 내용" errors={errors}><input id="hub-ht-chg" maxLength={120} value={f.changeNote} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
-        </div>
+              <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x))} /> {scopeLabel(x)}</label>
+            ))}</div></fieldset>
+          {/* 아이디어 연결은 등록한 뒤 고치기 화면에서만 해요 */}
+          {pub ? <IdeaLinkField id="hub-ht-idea" kind="HTML" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} /> : null}
+        </Fold>
+
+        <Fold title="버전" sub={pub ? `지금 ${cur!.version} · 고치면 버전과 기록이 자동으로 남아요` : '처음에는 0.1'}>
+          <div className="row2">
+            <Field id="hub-ht-ver" k="version" label="버전" hint={pub ? `지금 ${cur!.version}` : undefined} errors={errors}><input id="hub-ht-ver" value={f.version} onChange={e => set('version', e.target.value)} {...inv(errors, 'version')} /></Field>
+            <Field id="hub-ht-chg" k="changeNote" label="변경 내용" hint={pub ? '비워 두면 ‘파일 변경’ · ‘내용 수정’으로 알아서 남겨요' : undefined} errors={errors}><input id="hub-ht-chg" maxLength={120} value={f.changeNote} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
+          </div>
+        </Fold>
         <UploadError f={failure} />
-        <Act busy={busy} label={editing ? '저장' : '올리기'} onCancel={props.onCancel} errors={errors} />
+        <Act busy={busy} label={pub ? '저장' : '올리기'} onCancel={props.onCancel} errors={errors} onDraft={pub ? undefined : onDraft} draftNote={draftNote} />
       </form>
     </div>
   );

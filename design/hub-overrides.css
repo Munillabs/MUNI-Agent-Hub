@@ -711,3 +711,117 @@ html{background:var(--bg,#fff)}
 /* 결과 이미지: 연한 회색 테두리 (이미지 배경이 밝아도 경계가 보이게) */
 .mimgs .shot{border:1px solid #eef2f5!important;box-sizing:border-box}
 :root[data-theme=dark] .mimgs .shot{border:1px solid rgba(255,255,255,.09)!important}
+
+/* ---------- Skill 올리기: 여러 파일 목록 · 전체 미리보기 · 선택 입력 아코디언 ---------- */
+.skfiles{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.skfiles li{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 10px 8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.skfiles li.on{border-color:var(--brand,#003F6D);box-shadow:inset 3px 0 0 var(--brand,#003F6D)}
+.skf-ic{flex:none;display:inline-flex;color:var(--ink2)}
+.skf-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.skf-nm b{font-size:14px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skf-nm small{font-size:12px;color:var(--ink2)}
+.skf-btn{flex:none;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.skf-btn[aria-pressed=true]{border-color:var(--brand,#003F6D);color:var(--brand,#003F6D);font-weight:700}
+.skf-na{flex:none;font-size:12px;color:var(--ink3)}
+.skf-del{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border:1px solid #f1c7c3;border-radius:8px;background:#fff5f4;color:#b42318;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.skf-del:hover{background:#fde8e6;border-color:#e4a29b}
+.skf-del:focus-visible,.skf-btn:focus-visible{outline:2px solid var(--brand,#003F6D);outline-offset:2px}
+.mdpv{margin-top:10px;min-width:0}
+.mdpv-h{display:flex;align-items:baseline;gap:8px;margin-bottom:4px;font-size:13px;min-width:0}
+.mdpv-h b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mdpv-h span{flex:none;color:var(--ink2);font-size:12px}
+/* 전체 내용: 박스 너비는 그대로, 긴 줄은 줄바꿈하고 세로로만 스크롤 */
+.mdview.full{margin:0;max-height:200px;overflow:auto;overflow-x:hidden;max-width:100%;box-sizing:border-box;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+.ffold{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.ffold>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 16px;cursor:pointer;border-radius:12px}
+.ffold>summary::-webkit-details-marker{display:none}
+.ffold>summary:focus-visible{outline:2px solid var(--brand,#003F6D);outline-offset:2px}
+.ffold-t{flex:none;font-size:15px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.ffold-t em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--ink2);background:var(--fill);border-radius:999px;padding:2px 8px}
+.ffold-s{flex:1;min-width:0;font-size:12.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ffold-i{flex:none;width:9px;height:9px;margin-left:auto;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg) translateY(-3px);transition:transform .15s}
+.ffold[open]>summary .ffold-i{transform:rotate(-135deg) translateY(-1px)}
+.ffold[open]>summary{border-bottom:1px solid var(--line2);border-radius:12px 12px 0 0}
+.ffold-b{padding:16px 16px 4px}
+.ffold-b .aglock{margin-bottom:14px}
+@media(max-width:560px){.ffold-s{display:none}.skf-na{display:none}}
+:root[data-theme=dark] .skf-del{background:rgba(180,35,24,.16);border-color:rgba(240,120,110,.4);color:#ff9c92}
+/* Skill 상세 본문: 파일 여러 개면 고르기 · 받기 */
+.skdl{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.skdl li{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden;max-width:100%}
+.skdl li.on{border-color:var(--brand,#003F6D)}
+.skdl-nm{border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;padding:6px 12px;cursor:pointer;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skdl li.on .skdl-nm{font-weight:700;color:var(--brand,#003F6D)}
+.skdl-dl{border-left:1px solid var(--line);padding:6px 12px;font-size:13px;color:var(--ink2);text-decoration:none}
+.skdl-dl:hover{color:var(--ink);background:var(--fill)}
+/* 사용 대상: 제목 아래 작은 회색 안내 */
+.scope-hint{display:block;margin:-2px 0 8px;font-size:12.5px;color:var(--ink3,#777)}
+
+/* ---------- 작성 중 이탈 막기 · 임시저장 ---------- */
+/* 모달 위에 한 겹 더 뜨는 확인 창 (모달 안쪽을 덮어요) */
+.cfm-ov{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.38)}
+.cfm-box{width:min(400px,100%);box-sizing:border-box;background:var(--bg,#fff);color:var(--ink);border-radius:16px;padding:24px 24px 18px;box-shadow:0 18px 48px rgba(0,0,0,.28)}
+.cfm-box h3{margin:0 0 8px;font-size:18px;font-weight:800;line-height:1.4}
+.cfm-box p{margin:0;font-size:14px;line-height:1.6;color:var(--ink2)}
+.cfm-act{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+.cfm-act .btn{min-width:88px;min-height:40px}
+:root[data-theme=dark] .cfm-box{background:#1b2333;color:#e8edf5;box-shadow:0 18px 48px rgba(0,0,0,.6)}
+:root[data-theme=dark] .cfm-box p{color:#b7c2d3}
+/* 폼 아래 버튼 줄: 임시저장은 왼쪽 끝 */
+.mact .mdraft{margin-right:auto;order:-1!important}
+/* 나의 작업공간: 임시저장본 표시 */
+.dtag{display:inline-flex;align-items:center;height:20px;padding:0 8px;margin-right:8px;border-radius:999px;background:#fff4d6;color:#7a5300;font-size:11.5px;font-weight:800;vertical-align:1px;white-space:nowrap}
+:root[data-theme=dark] .dtag{background:#3f3924;color:#e1c07f}
+/* 확인 창: 글은 가운데, 버튼 둘 다 같은 크기의 버튼 (아니요 = 테두리, 예 = 채움) */
+.cfm-box{text-align:center}
+.cfm-act{justify-content:center!important;gap:10px!important}
+.cfm-btn{flex:1 1 0;max-width:150px;min-height:44px;padding:0 16px;border-radius:999px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none!important;box-sizing:border-box}
+.cfm-no{background:var(--bg,#fff)!important;color:var(--ink,#1c1c1c)!important;border:1.5px solid var(--line,#d1d1d1)!important}
+.cfm-no:hover{background:var(--fill,#f1f1ef)!important}
+.cfm-ok{background:var(--brand,#003F6D)!important;color:#fff!important;border:1.5px solid var(--brand,#003F6D)!important}
+.cfm-ok:hover{filter:brightness(1.12)}
+.cfm-btn:focus-visible{outline:2px solid var(--brand,#003F6D);outline-offset:2px}
+:root[data-theme=dark] .cfm-no{background:transparent!important;color:#e8edf5!important;border-color:rgba(255,255,255,.28)!important}
+:root[data-theme=dark] .cfm-no:hover{background:rgba(255,255,255,.08)!important}
+/* Agent 목록의 'Agent 올리기' (Maker Lab 으로 가는 링크) = Skill · HTML 올리기와 같은 알약 버튼 */
+.ptop .btn.c11-pill.ag-up,.ptop a.btn.c11-pill.ag-up{display:inline-flex!important;align-items:center;gap:6px;height:40px!important;min-height:40px!important;line-height:1!important;padding:0 20px!important;border-radius:999px!important;background:#004772!important;color:#fff!important;border:0!important;font-size:14px!important;font-weight:700!important;text-decoration:none!important;box-shadow:none!important;transition:background .2s;cursor:pointer}
+.ptop .btn.c11-pill.ag-up:hover{background:#003f6d!important}
+.ptop .btn.c11-pill.ag-up .b6-ar{display:none}
+
+/* ---------- 푸터: 사이트맵 (왼쪽 큰 문구 · 오른쪽 가로 4묶음 · 아래 안내 링크 한 줄) ---------- */
+.sfoot.smap{padding:44px 0 30px}
+.sfoot.smap .wrap{display:block}
+.smap-in{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);gap:32px 48px;align-items:start}
+.smap-tag{margin:0;font-size:24px;font-weight:800;line-height:1.45;letter-spacing:-.01em}
+.smap-tag a{color:#fff!important;text-decoration:none!important}
+.smap-tag b{font-weight:800;color:#80caff}
+.smap-tag a:focus-visible{outline:2px solid #80caff;outline-offset:3px;border-radius:4px}
+.smap-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 24px}
+.smap-col h2{margin:0 0 16px;font-size:13px;font-weight:800;color:#fff}
+.smap-col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.smap-col a{font-size:14px;font-weight:700;color:rgba(230,242,250,.82)!important;text-decoration:none!important}
+.smap-col a:hover{color:#fff!important;text-decoration:underline!important;text-underline-offset:3px}
+.smap-col a:focus-visible,.smap-pol a:focus-visible{outline:2px solid #80caff;outline-offset:2px;border-radius:3px}
+.smap-bot{margin-top:36px;padding-top:16px;border-top:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;gap:12px}
+.smap-pol{display:flex;flex-wrap:wrap;gap:8px 24px}
+.smap-pol a{font-size:13px;color:rgba(230,242,250,.82)!important;text-decoration:none!important}
+.smap-pol a.em{font-weight:800;color:#fff!important}
+.smap-pol a:hover{color:#fff!important;text-decoration:underline!important;text-underline-offset:3px}
+.smap-copy{font-size:12.5px;color:rgba(220,236,248,.6)}
+@media(max-width:900px){.smap-in{grid-template-columns:1fr}.smap-tag{font-size:20px}}
+@media(max-width:560px){.smap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 다크 모드 스위치를 '검색' 오른쪽으로 옮겨서, 예전(맨 앞일 때)과 같은 간격이 되도록 좌우 여백을 뒤집어요
+   예전: [스위치] 6px [검색]  →  지금: [검색] 6px [스위치] 2px [알림] */
+header.hd .util .thm{margin:0 2px 0 6px!important}
+/* 푸터 배경은 처음 그대로 고유색 #004772 (라이트 · 다크 모두) */
+footer.sfoot.smap{background:#004772!important;background-image:none!important}
+/* 시안의 '.sfoot nav{display:flex}' 때문에 묶음 제목과 링크가 옆으로 붙어 보였어요. 제목 아래에 링크가 오게 */
+footer.sfoot.smap nav.smap-col{display:block!important}
+/* 다크 모드 스위치 안에 글자: 라이트 = [☀ LIGHT], 다크 = [DARK ☾] (손잡이 반대쪽에 글자) */
+header.hd .thm-track{width:66px;height:28px}
+header.hd .thm-knob{width:22px;height:22px}
+header.hd .thm-txt{position:absolute;top:0;bottom:0;right:7px;display:flex;align-items:center;font-size:9.5px;font-weight:800;letter-spacing:.04em;line-height:1;color:#6b7f90;pointer-events:none;transition:opacity .2s}
+:root[data-theme=dark] header.hd .thm-knob{transform:translateX(38px)}
+:root[data-theme=dark] header.hd .thm-txt{right:auto;left:8px;color:rgba(233,241,248,.8)}
+/* 홈의 HTML 점(●) = Marketplace 의 HTML 점과 같은 밝은 파랑 (라이트 · 다크 모두) */
+:root #home .zfacts .kchip.t-h::before,:root #home .znew .zk.t-h::before,:root[data-theme=dark] #home .zfacts .kchip.t-h::before,:root[data-theme=dark] #home .znew .zk.t-h::before{background:#2f8fd0!important}

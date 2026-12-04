@@ -297,6 +297,10 @@ export interface ISkill {
   fileRef: string;
   /** 브라우저에서 여는 전체 주소 */
   fileUrl: string;
+  /** 임시저장본이면 true (Hub 공개 화면에는 나오지 않아요) */
+  draft?: boolean;
+  /** Skill 파일 전부 (올린 순서). 위의 storedName · fileName · ext · fileRef · fileUrl 은 첫 번째 파일이에요 */
+  files: ISkillFile[];
   /** 목록 카드 썸네일 (첨부 파일 thumb.*, 없으면 지침 미리보기) */
   thumb?: IImage;
   icon?: IImage;
@@ -307,6 +311,17 @@ export interface ISkill {
   modified: string;
   /** Hub 조회수 (ViewCount 열) */
   views?: number;
+}
+
+/** Skill 에 붙은 파일 하나 */
+export interface ISkillFile {
+  /** 첨부 파일로 저장된 이름 (앞에 붙인 숫자 포함) */
+  stored: string;
+  /** 원래 파일 이름 */
+  name: string;
+  ext: string;
+  ref: string;
+  url: string;
 }
 
 export interface INewSkill {
@@ -322,8 +337,12 @@ export interface INewSkill {
   area: string;
   version: string;
   changeNote: string;
-  /** 새로 올리는 파일. 편집할 때 파일을 바꾸지 않으면 비워 둡니다. md·txt는 text, docx는 data */
-  file?: { name: string; text?: string; data?: ArrayBuffer };
+  /** 새로 올리는 파일들 (여러 개). md·txt는 text, docx는 data */
+  files?: { name: string; text?: string; data?: ArrayBuffer }[];
+  /** true: 임시저장 (Hidden · Draft 를 '예'로) · false: 임시저장본을 올리기 (둘 다 '아니요'로) · 없으면 그대로 */
+  draft?: boolean;
+  /** 고칠 때 남겨 둘 지금 파일 (저장된 이름). 여기에 없는 지금 파일은 지워요. 비워 두면(undefined) 모두 남겨요 */
+  keepFiles?: string[];
   /** 새 썸네일 (첨부 파일 thumb.<ext>로 저장) */
   thumb?: INewThumb;
   /** 편집할 때 지금 썸네일을 지움 */
@@ -372,6 +391,8 @@ export interface INewShot extends INewThumb {
 /** HubContents 목록의 HTML (구분 = HTML): 브라우저에서 바로 여는 .html 도구 (파일은 첨부 파일) */
 export interface IHtmlTool {
   id: number;
+  /** 임시저장본이면 true (Hub 공개 화면에는 나오지 않아요) */
+  draft?: boolean;
   title: string;
   summary: string;
   /** 이런 일을 해요 (한 줄에 하나) */
@@ -408,6 +429,8 @@ export interface IHtmlTool {
 }
 
 export interface INewHtml {
+  /** true: 임시저장 · false: 임시저장본을 올리기 · 없으면 그대로 */
+  draft?: boolean;
   title: string;
   summary: string;
   does: string[];
@@ -478,6 +501,9 @@ export interface IHubData {
   reactions: IReaction[];
   skills: ISkill[];
   htmls: IHtmlTool[];
+  /** 임시저장한 Skill · HTML (HubContents Draft 열 = 예). 화면에서는 내 것만 보여요 */
+  skillDrafts?: ISkill[];
+  htmlDrafts?: IHtmlTool[];
   /** 사람별 프로필 배지 선택 (사람 Id → 배지 키 · 'photo'(사진) · ''(자동: 최근 배지)). HubProfiles 목록 */
   avatars?: { [personId: number]: string };
   /** 사람별 Hub 방문한 날 수 (사람 Id → 이름·횟수). HubProfiles 목록의 VisitCount 열. 열이 없으면 비어 있음 */

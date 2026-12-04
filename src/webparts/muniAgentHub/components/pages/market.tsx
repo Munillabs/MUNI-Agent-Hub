@@ -142,7 +142,8 @@ export function AgentStore(props: { api: IHubApi }): JSX.Element {
       : (a, b) => heat(api, 'Agent', b.id) - heat(api, 'Agent', a.id) || api.rating('Agent', b.id).avg - api.rating('Agent', a.id).avg);
   return (
     <div className="wrap">
-      <div className="ptop mp"><div><h1>Agent</h1><p>회사에서 정식으로 쓰는 모든 Agent</p></div></div>
+      {/* Agent 는 Hub 에서 바로 올리지 않고 Maker Lab(만들기 · 배포 흐름)으로 이어져요 */}
+      <div className="ptop mp"><div><h1>Agent</h1><p>회사에서 정식으로 쓰는 모든 Agent</p></div><Go go={api.go} view="maker" className="btn c11-pill ag-up">＋ Agent 올리기</Go></div>
       {api.data.agentsError ? <ListError what="Agent" message={api.data.agentsError} /> : <div className="store">
         <Filters idBase="hub-af" label="필터" groups={AGENT_FILTERS} value={fl} onChange={setFl} note={<>필요한 Agent가 없으면 <Go go={api.go} view="ideas">Idea Board</Go>에 제안</>} />
         <div>
@@ -196,7 +197,7 @@ export function SkillCard(props: { api: IHubApi; skill: ISkill; q?: string }): J
         <h3><Go go={api.go} view="skill" id={k.id} className="stretch" style={{ textDecoration: 'none' }}><Highlight text={k.title} q={props.q || ''} /></Go></h3>
         <p><Highlight text={k.summary} q={props.q || ''} /></p>
         <div className="bpills">{k.tools.map(t => <Pill key={t}>{hash(t)}</Pill>)}</div>
-        <div className="ft"><span>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</span><span className="skfile">{k.fileName}</span></div>
+        <div className="ft"><span>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</span><span className="skfile" title={k.files.map(x => x.name).join('\n') || k.fileName}>{k.fileName}{k.files.length > 1 ? ` 외 ${k.files.length - 1}개` : ''}</span></div>
       </div>
     </article>
   );

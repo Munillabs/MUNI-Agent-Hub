@@ -41,7 +41,7 @@
 | Home | `#home` | 배너 문구(5개 중 무작위), 검색, 메뉴 바로가기, 지금 부문별 1위, 시작 4단계(Agent·Skill·HTML 수, 손 들 사람을 기다리는 아이디어, 최근 고객 사례, 배포까지) |
 | Marketplace | `#market` | 지금 인기, 새로 올라온 것. Marketplace 아래 화면에는 머리글 밑에 전체 · Agent · Skill · HTML 탭 |
 | Agent 목록 | `#agents` | 필터(만든 도구 · 업무 유형 · 결과물 · 사용 범위 · Skill 사용 · 별점), 정렬(인기 · 최신 · 별점) |
-| Agent 상세 | `#agent-12` | Teams에서 열기, 즐겨찾기, 오류 신고 / 탭: 개요 · 상세 정보 · 리뷰 · 업데이트 기록 |
+| Agent 상세 | `#agent-12` | Copilot에서 열기, 즐겨찾기, 오류 신고 / 탭: 개요 · 상세 정보 · 리뷰 · 업데이트 기록 |
 | Skill 목록 | `#skills` | 필터(활용 도구 · 카테고리 · 종류 · 파일 형식 · 사용 범위 · 별점), Skill 올리기 |
 | Skill 상세 | `#skill-3` | 파일 받기, 내용 복사, 등록자의 편집·새 버전·삭제 / 탭: 개요 · 리뷰 · 업데이트 기록 |
 | HTML 목록 | `#htools` | 브라우저에서 바로 여는 도구, HTML 올리기 |
@@ -169,7 +169,7 @@ Hub가 읽는 열 (배포·심사용 나머지 열은 읽지 않습니다):
 | `RunSchedule` | 한 줄 텍스트 | 실행 일시. 자동 실행일 때만 (예: 매일 오전 8시 → '자동 실행 (매일 오전 8시)') |
 | `Releases` | 여러 줄 텍스트 (JSON) | 업데이트 기록 탭 (`[{"v":"1.0.0.3","d":"2026-11-01","n":"변경 내용"}]`) |
 | `Version` | 한 줄 텍스트 | 버전 |
-| `OpenUrl` | 하이퍼링크 | Teams에서 열기 |
+| `OpenUrl` | 하이퍼링크 | Copilot에서 열기 (상세 화면 버튼) |
 | `Owner` · `Sponsor` | 사람 | 정보, Teams로 묻기 |
 | `FirstDeployedOn` · `DeployedAt` | 날짜 | 처음 배포 · 최근 업데이트 (없으면 만든 날짜 · 수정한 날짜) |
 | `LinkedAgents` | 조회 여러 개 (AgentList의 AgentName) | 연결된 Agent |
@@ -190,7 +190,7 @@ Skill과 HTML 도구를 한 목록에 담고 **구분** 열로 나눕니다. 항
 | `Summary` | 한 줄 텍스트 | 한 줄 소개 (40자) |
 | `Category` | 선택 | 종류. Skill: 규칙 / 양식 / 참조 자료 / 체크리스트 / 업무 절차, HTML: 계산기 / 대시보드 / 점검표 / 투표 및 설문 / 판단 도우미 |
 | `WorkArea` | 선택 여러 개 | 카테고리 (Agent와 같은 6개, `CATEGORIES`) |
-| `Tools` | 선택 여러 개 | Skill은 활용 도구(Cowork, Copilot, Copilot Studio, Agent Builder), HTML은 만든 도구(Claude, ChatGPT, Copilot, Cowork) |
+| `Tools` | 선택 여러 개 | Skill은 활용 도구(Cowork, Copilot, Copilot Studio, Agent Builder, 이제 올리기 폼에서는 받지 않고 예전 값만 남음), HTML은 만든 도구(Claude, ChatGPT, Copilot, Cowork) |
 | `Scope` | 선택 여러 개 | 사용 범위 |
 | `Does` | 여러 줄 텍스트 | Skill은 '이럴 때 써요', HTML은 '이런 일을 해요'(한 줄에 하나) |
 | `Usage` | 여러 줄 텍스트 | Skill 활용 방법 |
@@ -198,6 +198,9 @@ Skill과 HTML 도구를 한 목록에 담고 **구분** 열로 나눕니다. 항
 | `Output` | 한 줄 텍스트 | HTML 결과물 |
 | `Releases` | 여러 줄 텍스트 (JSON) | 업데이트 기록 `[{"v":"1.2","d":"2026-11-17","n":"변경 내용"}]`. 가장 최근 줄의 `v`가 지금 버전 |
 | `Hidden` | 예/아니요 | **예**면 Hub에 보이지 않음 |
+| `Draft` | 예/아니요 | 임시저장본. Skill · HTML 올리기 폼의 **임시저장**으로 저장하면 Draft · Hidden이 모두 **예**가 되어 공개 화면에는 나오지 않고, 나의 작업공간에서 본인 것만 보여요. 올리면 둘 다 **아니요**로 바뀜. 열 추가: `scripts/add-draft-column.js` (없으면 임시저장만 실패) |
+
+Skill 파일은 항목 첨부 파일로 저장하고, 한 Skill에 최대 10개까지 붙일 수 있어요. 저장 이름 앞의 13자리 숫자 순서가 올린 순서이고, 첫 번째 파일이 대표 파일(카드 · 공유 형식 · 본문 미리보기 기본값)이에요. `thumb.*` · `icon.*` · `result1.*` · `result2.*`는 Skill 파일로 세지 않아요.
 
 > 선택 열의 값은 `models/rules.ts`의 `SKILL_KINDS` · `HTML_KINDS` · `SKILL_AREAS` · `SKILL_TOOLS` · `MADE_WITH` · `SCOPES`와 같아야 저장과 필터가 맞습니다. 목록에서 선택 값을 바꾸면 이 상수도 함께 바꿔 주세요.
 

@@ -236,8 +236,8 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
         </div>
         <div className="dp-cta">
           {isHttpsUrl(a.installLink)
-            ? <a className="btn pri big" href={a.installLink} target="_blank" rel="noopener noreferrer">Teams에서 열기</a>
-            : <button type="button" className="btn pri big" disabled={true} title="열기 링크가 아직 없어요">Teams에서 열기</button>}
+            ? <a className="btn pri big" href={a.installLink} target="_blank" rel="noopener noreferrer">Copilot에서 열기</a>
+            : <button type="button" className="btn pri big" disabled={true} title="열기 링크가 아직 없어요">Copilot에서 열기</button>}
           <a className="rlink" href="#report" onClick={e => { e.preventDefault(); api.openReport({ type: 'Agent', title: a.title, owner: a.owner, id: a.id }); }}><span aria-hidden="true">⚠</span> 오류 신고</a>
         </div>
       </header>
@@ -310,14 +310,30 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
   const [tab, setTab] = useTab('ov', k ? k.id : 0);
   const [text, setText] = React.useState<string | undefined>(undefined);
   const [err, setErr] = React.useState('');
-  const readable = !!k && (k.ext === 'md' || k.ext === 'txt');
+  // 파일이 여러 개면 본문에서 고른 파일을 보여 줘요 (처음에는 첫 파일)
+  const [fsel, setFsel] = React.useState(0);
+  const files = k ? (k.files.length ? k.files : [{ stored: k.storedName, name: k.fileName, ext: k.ext, ref: k.fileRef, url: k.fileUrl }]) : [];
+  const fon = files[fsel] || files[0];
+  const readable = !!fon && (fon.ext === 'md' || fon.ext === 'txt');
+  React.useEffect(() => { setFsel(0); }, [k ? k.id : 0]);
   React.useEffect(() => {
     let live = true;
     setText(undefined); setErr('');
-    if (k && readable) { api.loadFileText(k.fileRef).then(t => { if (live) { setText(t); } }, e => { if (live) { setErr(e instanceof Error ? e.message : '파일을 읽지 못했어요.'); } }); }
+    if (fon && readable) { api.loadFileText(fon.ref).then(t => { if (live) { setText(t); } }, e => { if (live) { setErr(e instanceof Error ? e.message : '파일을 읽지 못했어요.'); } }); }
     return () => { live = false; };
-  }, [k ? k.id : 0, k ? k.modified : '']);
+  }, [k ? k.id : 0, k ? k.modified : '', fon ? fon.ref : '']);
   if (!k) { return <NotFound api={api} what="Skill" back="skills" />; }
+  const when = whenList(k.purpose);
+  /** 파일 모두 받기: 하나씩 차례로 내려받아요 (브라우저가 '여러 파일 다운로드'를 한 번 물을 수 있어요) */
+  const downloadAll = (e: React.MouseEvent): void => {
+    if (files.length < 2) { return; }
+    e.preventDefault();
+    files.forEach((f, i) => window.setTimeout(() => {
+      const a = document.createElement('a');
+      a.href = f.url + '?download=1'; a.download = f.name; a.style.display = 'none';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }, i * 400));
+  };
   const r = api.rating('Skill', k.id);
   const mine = !!(k.author && k.author.id === api.me.id);
   const ib = `hub-s${k.id}`;
@@ -330,7 +346,7 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
         <span className="ad-icon sk" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M10 4a2 2 0 1 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 1 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 1 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 1 0 0-4H5V7a1 1 0 0 1 1-1h4z" /></svg></span>
         <div className="dp-title"><h1>{k.title}</h1><p className="sub">{k.summary}</p></div>
         <div className="dp-cta">
-          <a className="btn pri big" href={k.fileUrl + '?download=1'} download={k.fileName}>파일 받기</a>
+          <a className="btn pri big" href={k.fileUrl + '?download=1'} download={k.fileName} onClick={downloadAll}>{files.length > 1 ? `파일 받기 (${files.length}개)` : '파일 받기'}</a>
           <a className="rlink" href="#report" onClick={e => { e.preventDefault(); api.openReport({ type: 'Skill', title: k.title, owner: k.author, id: k.id }); }}><span aria-hidden="true">⚠</span> 오류 신고</a>
         </div>
       </header>
@@ -343,9 +359,18 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
       <DetailTabs idBase={ib} label="Skill 상세" value={tab} onChange={setTab} tabs={[{ k: 'ov', label: '개요' }, { k: 'rv', label: '리뷰', n: r.n }, { k: 'up', label: '업데이트 기록' }]} />
       {tab === 'ov' ? (
         <section className="dp-panel" id={`${ib}-p-ov`} role="tabpanel" aria-labelledby={`${ib}-t-ov`}><div className="dgrid"><div>
-          <section><h2 className="dph">이럴 때 써요</h2><ul className="does">{whenList(k.purpose).map((w, n) => <li key={n}>{w}</li>)}</ul></section>
+          {/* 이럴 때 써요 · 제작자는 이렇게 썼어요는 선택 입력이라, 비어 있으면 칸을 숨겨요 */}
+          {when.length ? <section><h2 className="dph">이럴 때 써요</h2><ul className="does">{when.map((w, n) => <li key={n}>{w}</li>)}</ul></section> : null}
           <MakerNote text={k.usage} images={k.images} stamp={k.modified} max={2} />
           <section className="dsec"><h2>본문</h2>
+            {files.length > 1 ? (
+              <ul className="skdl" aria-label={`파일 ${files.length}개`}>{files.map((f, i) => (
+                <li key={f.stored || i} className={i === fsel ? 'on' : undefined}>
+                  <button type="button" className="skdl-nm" aria-pressed={i === fsel} onClick={() => setFsel(i)}>{f.name}</button>
+                  <a className="skdl-dl" href={f.url + '?download=1'} download={f.name} aria-label={`${f.name} 받기`}>받기</a>
+                </li>
+              ))}</ul>
+            ) : null}
             {!readable ? <p className="note">Word 문서는 '파일 받기'로 내려받아 확인해 주세요.</p> : err ? <p className="note">{err}</p> : text === undefined ? <p className="note">파일을 불러오는 중이에요</p> : <Clamp text={text} more="전체 보기" />}
           </section>
         </div>
@@ -354,7 +379,8 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
             <tr><th>등록자</th><td><Person p={k.author} /></td></tr>
             <tr><th>처음 등록</th><td>{ymd(k.created)}</td></tr>
             <tr><th>사용 범위</th><td>{k.scope || '—'}</td></tr>
-            <tr><th>활용 도구</th><td>{k.tools.map((t, i) => <React.Fragment key={t}>{i ? <br /> : null}{t}</React.Fragment>)}</td></tr>
+            {/* 활용 도구는 이제 입력받지 않아요. 예전에 고른 값이 있을 때만 보여요 */}
+            {k.tools.length ? <tr><th>활용 도구</th><td>{k.tools.map((t, i) => <React.Fragment key={t}>{i ? <br /> : null}{t}</React.Fragment>)}</td></tr> : null}
             <LinkedIdeaRow api={api} kind="skill" id={k.id} title={k.title} />
           </tbody></table>
           <AskBtn api={api} who={[k.author]} label="담당자에게 Teams로 문의하기" tip="등록자에게 Teams 채팅을 열어요" /></div></aside>

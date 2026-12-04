@@ -42,7 +42,8 @@ function groupsOf(api: IHubApi, qq: string, scope: Scope): IGroup[] {
   ] as IGroup[]).filter(g => g.rows.length && (scope === 'all' || ['Agent', 'Skill', 'HTML'].indexOf(g.k) >= 0));
 }
 
-/** 결과 목록 (검색 창 안과 검색창 아래가 함께 씀) */
+/** 결과 목록 (검색 창 안과 검색창 아래가 함께 씀). 결과가 없을 때는 추천 검색어 없이 안내와 Idea Board 링크만 보여요
+    (추천 검색어는 검색하기 전 첫 화면에만 나와요) */
 function Results(props: { api: IHubApi; q: string; scope: Scope; f: string; setF: (f: string) => void; onWord: (w: string) => void; onOpen: (r: IRow) => void; onIdea: () => void; close?: React.ReactNode }): JSX.Element {
   const qq = props.q.trim();
   const groups = groupsOf(props.api, qq, props.scope);
@@ -51,7 +52,6 @@ function Results(props: { api: IHubApi; q: string; scope: Scope; f: string; setF
   if (!total) {
     return (
       <div className="sx-empty"><b>&lsquo;{qq}&rsquo;에 맞는 결과가 없어요</b><p>더 짧은 단어로 찾아보세요. 찾는 것이 없다면 Idea Board에 올려 만들어 줄 사람을 찾을 수 있어요.</p>
-        <div className="sx-sug">{WORDS.map(w => <button key={w} type="button" onClick={() => props.onWord(w)}>{w}</button>)}</div>
         <a className="sx-idea" href="#ideas" onClick={e => { e.preventDefault(); props.onIdea(); }}>Idea Board에 올리기<span aria-hidden="true"> →</span></a>{props.close}</div>
     );
   }
@@ -76,7 +76,9 @@ function Results(props: { api: IHubApi; q: string; scope: Scope; f: string; setF
 
 /** 홈·Marketplace 검색창 (시안 c74): 검색하면 바로 아래에 결과 목록. 목록이 열려 있으면 입력할 때마다 바뀌어요 */
 export function InlineSearch(props: { api: IHubApi; scope: Scope; formId: string; className: string; label: string; placeholder: string; labelClass?: string; title?: string;
-  inputRef?: React.RefObject<HTMLInputElement>; labelRef?: React.RefObject<HTMLLabelElement>; center?: boolean }): JSX.Element {
+  inputRef?: React.RefObject<HTMLInputElement>; labelRef?: React.RefObject<HTMLLabelElement>; center?: boolean;
+  /** '결과 닫기' 버튼 숨기기 (홈 메인 검색창). 결과는 Esc 를 누르거나 검색어를 지우면 닫혀요 */
+  noClose?: boolean }): JSX.Element {
   const { api } = props;
   const [text, setText] = React.useState('');
   const [q, setQ] = React.useState('');
@@ -86,10 +88,24 @@ export function InlineSearch(props: { api: IHubApi; scope: Scope; formId: string
   const resId = props.formId + 'Res';
   const titleId = props.formId + '-l';
   const close = (): void => { setQ(''); if (inp.current) { inp.current.focus(); } };
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const resRef = React.useRef<HTMLDivElement>(null);
+  // '결과 닫기' 버튼이 없는 검색창(홈): 검색창 · 결과 바깥을 누르면 결과를 닫아요 (검색어는 그대로 남아요)
+  React.useEffect(() => {
+    if (!props.noClose || !q) { return undefined; }
+    const onDown = (e: MouseEvent | TouchEvent): void => {
+      const t = e.target as Node | null;
+      if (!t || (formRef.current && formRef.current.contains(t)) || (resRef.current && resRef.current.contains(t))) { return; }
+      setQ('');
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('touchstart', onDown);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('touchstart', onDown); };
+  }, [props.noClose, q]);
   return (
     <>
       {props.title ? <p className="c25-sl" id={titleId}>{props.title}</p> : null}
-      <form className={props.className} role="search" id={props.formId} aria-labelledby={props.title ? titleId : undefined}
+      <form ref={formRef} className={props.className} role="search" id={props.formId} aria-labelledby={props.title ? titleId : undefined}
         onSubmit={e => { e.preventDefault(); const t = text.trim(); if (!t) { if (inp.current) { inp.current.focus(); } return; } saveRecent(t); setF('all'); setQ(t); }}>
         <label className={'b4-f' + (props.labelClass ? ' ' + props.labelClass : '')} ref={props.labelRef}><span className="sr">{props.label}</span>
           <input ref={inp} type="search" name="q" placeholder={props.placeholder} aria-controls={resId} value={text}
@@ -97,12 +113,12 @@ export function InlineSearch(props: { api: IHubApi; scope: Scope; formId: string
             onKeyDown={e => { if (e.key === 'Escape' && q) { e.preventDefault(); setQ(''); } }} />
           <button className="b4-btn b6-sbtn" aria-label="검색"><Mag /></button></label>
       </form>
-      <div className="sx-res c74-res" id={resId} hidden={!q}>
+      <div ref={resRef} className="sx-res c74-res" id={resId} hidden={!q}>
         {q ? <Results api={api} q={q} scope={props.scope} f={f} setF={setF}
           onWord={w => { setText(w); setQ(w); setF('all'); saveRecent(w); }}
           onOpen={r => { saveRecent(q); api.go(r.view, r.id, r.sol); }}
           onIdea={() => { saveRecent(q); api.go('ideas'); }}
-          close={<button type="button" className="c74-x" onClick={close}>결과 닫기</button>} /> : null}
+          close={props.noClose ? undefined : <button type="button" className="c74-x" onClick={close}>결과 닫기</button>} /> : null}
       </div>
     </>
   );

@@ -12,7 +12,7 @@ define([], function () {
     AdminEmailLabel: "Hub 관리자 메일",
     AdminEmailDescription: "오류 신고 메일의 참조로 들어갑니다. 여러 명이면 ; 로 구분합니다.",
     LaunchDeskLabel: "Launch Desk 링크",
-    LaunchDeskDescription: "'배포하러 가기'를 누르면 열리는 Teams 배포 신청 Agent 주소. 비워 두면 준비 중으로 안내합니다.",
+    LaunchDeskDescription: "'공유하러 가기'를 누르면 열리는 Teams 배포 신청 Agent 주소. 비워 두면 준비 중으로 안내합니다.",
     DisplayGroupName: "표시",
     ShowHeaderLabel: "Hub 머리글(로고·메뉴) 보이기",
     LogoUrlLabel: "로고 이미지 주소",

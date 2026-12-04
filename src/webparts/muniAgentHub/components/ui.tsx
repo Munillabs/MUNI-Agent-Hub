@@ -329,7 +329,49 @@ export function useViewportPin(ref: React.RefObject<HTMLElement>, on: boolean): 
 }
 
 /* ---------- 모달 (시안: .modal.on > .mbox > .mhead + .mbody) ---------- */
-export function Modal(props: { open: boolean; title: string; sub?: React.ReactNode; width?: number; onClose: () => void; children: React.ReactNode }): JSX.Element | null {
+/** 확인 창 내용: 제목 · 설명 · 버튼 두 개 (cancel 왼쪽, ok 오른쪽 강조) */
+/** cancel 을 비우면 버튼 하나(ok)만 보여요 */
+export interface IAsk { title: string; body?: React.ReactNode; ok: string; cancel?: string; onOk: () => void; onCancel?: () => void }
+/** 모달 위에 한 겹 더 뜨는 작은 확인 창. Esc · 바깥 클릭은 '취소'와 같아요 (뒤의 모달까지 닫히지 않게 Esc 를 여기서 멈춰요) */
+export function ConfirmBox(props: { ask: IAsk; onDone: () => void }): JSX.Element {
+  const box = React.useRef<HTMLDivElement>(null);
+  const { ask } = props;
+  const cancel = (): void => { props.onDone(); if (ask.onCancel) { ask.onCancel(); } };
+  const ok = (): void => { props.onDone(); ask.onOk(); };
+  const cancelRef = React.useRef(cancel);
+  cancelRef.current = cancel;
+  React.useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    const b = box.current && box.current.querySelector('button') as HTMLElement | null;
+    if (b) { b.focus(); }
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cancelRef.current(); return; }
+      // Tab 은 두 버튼 안에서만 돌아요
+      if (e.key === 'Tab' && box.current) {
+        const bs = box.current.querySelectorAll('button');
+        const f = bs[0] as HTMLElement, l = bs[bs.length - 1] as HTMLElement;
+        if (e.shiftKey && document.activeElement === f) { e.preventDefault(); l.focus(); } else if (!e.shiftKey && document.activeElement === l) { e.preventDefault(); f.focus(); }
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => { window.removeEventListener('keydown', onKey, true); if (prev && prev.focus && document.body.contains(prev)) { prev.focus(); } };
+  }, [ask]);
+  return (
+    <div className="cfm-ov" onMouseDown={e => { if (e.target === e.currentTarget) { cancel(); } }}>
+      <div className="cfm-box" ref={box} role="alertdialog" aria-modal="true" aria-labelledby="hub-cfm-t" aria-describedby={ask.body ? 'hub-cfm-b' : undefined}>
+        <h3 id="hub-cfm-t">{ask.title}</h3>
+        {ask.body ? <p id="hub-cfm-b">{ask.body}</p> : null}
+        <div className="cfm-act">
+          {ask.cancel ? <button type="button" className="cfm-btn cfm-no" onClick={cancel}>{ask.cancel}</button> : null}
+          <button type="button" className="cfm-btn cfm-ok" onClick={ok}>{ask.ok}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** guard: 바깥(배경)을 눌러도 닫히지 않아요 (작성 폼). overlay: 모달 위에 띄울 확인 창 */
+export function Modal(props: { open: boolean; title: string; sub?: React.ReactNode; width?: number; onClose: () => void; children: React.ReactNode; guard?: boolean; overlay?: React.ReactNode }): JSX.Element | null {
   const ref = React.useRef<HTMLDivElement>(null);
   const ov = React.useRef<HTMLDivElement>(null);
   useViewportPin(ov, props.open);
@@ -352,12 +394,13 @@ export function Modal(props: { open: boolean; title: string; sub?: React.ReactNo
   }, [props.open]);
   if (!props.open) { return null; }
   return (
-    <div ref={ov} className="modal on" role="dialog" aria-modal="true" aria-labelledby="hub-m-title" onMouseDown={e => { if (e.target === e.currentTarget) { props.onClose(); } }}>
+    <div ref={ov} className="modal on" role="dialog" aria-modal="true" aria-labelledby="hub-m-title" onMouseDown={e => { if (e.target === e.currentTarget && !props.guard) { props.onClose(); } }}>
       <div className="mbox" ref={ref} style={props.width ? { width: `min(${props.width}px,100%)` } : undefined}>
         <div className="mhead"><div><h2 id="hub-m-title">{props.title}</h2>{props.sub ? <p>{props.sub}</p> : null}</div>
           <button type="button" className="mclose" aria-label={`${props.title} 닫기`} onClick={props.onClose}>✕</button></div>
         <div className="mbody">{props.children}</div>
       </div>
+      {props.overlay}
     </div>
   );
 }

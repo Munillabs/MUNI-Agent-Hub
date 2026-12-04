@@ -298,10 +298,10 @@ export function extLabel(ext: string): string {
   return ext === 'md' ? 'md 파일' : ext === 'txt' ? '텍스트' : ext === 'docx' ? 'Word 문서' : '파일';
 }
 /** SharePoint에 저장할 파일 이름. 이름이 같은 파일(예: SKILL.md)끼리 부딪치지 않게 앞에 숫자를 붙입니다. */
-export function storedSkillName(original: string): string {
+export function storedSkillName(original: string, at: number = Date.now()): string {
   const ext = extOf(original) || 'md';
   const base = original.replace(/\.[A-Za-z0-9]+$/, '').replace(/[^0-9A-Za-z가-힣._-]+/g, '_').replace(/^[._]+|[._]+$/g, '') || 'skill';
-  return `${Date.now()}_${base.slice(0, 80)}.${ext}`;
+  return `${at}_${base.slice(0, 80)}.${ext}`;
 }
 /** 저장된 이름에서 원래 파일 이름을 되돌립니다. */
 export function originalSkillName(stored: string): string {

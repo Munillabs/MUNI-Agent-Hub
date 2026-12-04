@@ -24,7 +24,8 @@ const ICON: { [k: string]: JSX.Element } = {
 };
 type K = 'a' | 's' | 'h' | 'c' | 'i';
 const KL: { [k: string]: string } = { a: 'Agent', s: 'Skill', h: 'HTML', c: '고객 사례', i: '아이디어' };
-interface IRow { k: K; id: number; title: string; date: string; view: HubView }
+/** draft: 임시저장본 (상세 화면이 없어서 '이어서 작성'으로 폼을 열어요) */
+interface IRow { k: K; id: number; title: string; date: string; view: HubView; draft?: boolean }
 const PER = 10;
 
 export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
@@ -32,7 +33,7 @@ export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
   const d = api.data;
   const me = api.me;
   const todo = notices(d, me, api.now).filter(n => !!n.btn).slice(0, 5);
-  const [tab, setTab] = React.useState<'all' | K>('all');
+  const [tab, setTab] = React.useState<'all' | K | 'd'>('all');
   const [q, setQ] = React.useState('');
   const [sort, setSort] = React.useState('new');
   const [pg, setPg] = React.useState(1);
@@ -44,15 +45,19 @@ export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
     d.agents.filter(a => isMe(a.owner)).map(a => ({ k: 'a' as K, id: a.id, title: a.title, date: a.created, view: 'agent' as HubView })),
     d.skills.filter(s => isMe(s.author)).map(s => ({ k: 's' as K, id: s.id, title: s.title, date: s.created, view: 'skill' as HubView })),
     d.htmls.filter(h => isMe(h.author)).map(h => ({ k: 'h' as K, id: h.id, title: h.title, date: h.created, view: 'htool' as HubView })),
+    // 임시저장본은 내 것만, 마지막으로 저장한 날짜로
+    (d.skillDrafts || []).filter(s => isMe(s.author)).map(s => ({ k: 's' as K, id: s.id, title: s.title, date: s.modified, view: 'skill' as HubView, draft: true })),
+    (d.htmlDrafts || []).filter(h => isMe(h.author)).map(h => ({ k: 'h' as K, id: h.id, title: h.title, date: h.modified, view: 'htool' as HubView, draft: true })),
     d.cases.filter(c => isMe(c.author)).map(c => ({ k: 'c' as K, id: c.id, title: c.title, date: c.created, view: 'case' as HubView })),
     d.ideas.filter(i => isMe(i.author)).map(i => ({ k: 'i' as K, id: i.id, title: i.title, date: i.created, view: 'idea' as HubView })));
-  const cnt = (k: 'all' | K): number => all.filter(r => k === 'all' || r.k === k).length;
-  const list = all.filter(r => (tab === 'all' || r.k === tab) && (!q.trim() || contains(r.title, q.trim())))
+  const cnt = (k: 'all' | K | 'd'): number => all.filter(r => k === 'all' || (k === 'd' ? !!r.draft : r.k === k)).length;
+  const nDraft = cnt('d');
+  const list = all.filter(r => (tab === 'all' || (tab === 'd' ? !!r.draft : r.k === tab)) && (!q.trim() || contains(r.title, q.trim())))
     .sort((x, y) => sort === 'name' ? x.title.localeCompare(y.title, 'ko') : sort === 'old' ? x.date.localeCompare(y.date) : y.date.localeCompare(x.date));
   const pages = Math.max(1, Math.ceil(list.length / PER));
   const page = Math.min(pg, pages);
   const shown = list.slice((page - 1) * PER, page * PER);
-  const choose = (k: 'all' | K): void => { setTab(k); setPg(1); setDel(''); };
+  const choose = (k: 'all' | K | 'd'): void => { setTab(k); setPg(1); setDel(''); };
   const edit = (r: IRow): void => {
     if (r.k === 'a') { api.openAgentForm(r.id); } else if (r.k === 's') { api.openSkillForm(r.id); } else if (r.k === 'h') { api.openHtmlForm(r.id); } else if (r.k === 'c') { api.openCaseForm(r.id); } else if (r.k === 'i') { api.openIdeaForm(r.id); }
   };
@@ -65,6 +70,7 @@ export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
     if (ok && (r.k === 'a' || r.k === 's' || r.k === 'h')) { api.go('me'); }
   };
   const emptyMsg = (): JSX.Element => {
+    if (tab === 'd' && !q.trim()) { return <><b>임시저장한 콘텐츠가 없어요</b><span>Skill · HTML 올리기 화면에서 &lsquo;임시저장&rsquo;을 누르면 여기에 모여요.</span></>; }
     if (q.trim()) { return <><b>&lsquo;{q.trim()}&rsquo;에 맞는 콘텐츠가 없어요</b><span>이름의 다른 단어로 찾아 보세요.</span></>; }
     if (!all.length) {
       return <><b>아직 올린 콘텐츠가 없어요</b><span>만든 Agent는 Prod에 배포되면 여기에 모여요. Skill과 HTML은 지금 바로 올릴 수 있어요.</span>
@@ -101,6 +107,8 @@ export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
         <div className="c55-row">
           <div className="mc-tabs" role="tablist" aria-label="콘텐츠 종류" id="mv-myTabs">
             {(['all', 'a', 's', 'h', 'c', 'i'] as ('all' | K)[]).map(k => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => choose(k)}>{k === 'all' ? '전체' : KL[k]} <small>{cnt(k)}</small></button>)}
+            {/* 임시저장 탭은 임시저장본이 있을 때만 */}
+            {nDraft || tab === 'd' ? <button type="button" role="tab" aria-selected={tab === 'd'} onClick={() => choose('d')}>임시저장 <small>{nDraft}</small></button> : null}
           </div>
           <div className="mc-tools">
             <label className="mc-q"><span className="sr">나의 콘텐츠 검색</span><span className="b4-f" style={{ height: 40 }}>
@@ -115,18 +123,22 @@ export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
             if (del === key) {
               return <tr key={key} className="mdelrow"><td colSpan={4}><div className="mdconf" role="group" aria-label="삭제 확인"><span>{r.k === 'a'
                 ? <>&lsquo;{r.title}&rsquo;을 Hub에서 내릴까요? Marketplace와 검색에서 사라져요. AgentList 항목과 배포 기록은 남고 운영 상태만 &lsquo;중단&rsquo;으로 바뀌어요.</>
+                : r.draft ? <>임시저장한 &lsquo;{r.title}&rsquo;을 지울까요? 지우면 이어서 작성할 수 없어요.</>
                 : <>&lsquo;{r.title}&rsquo;을 지울까요? {r.k === 'i' ? 'Idea Board' : r.k === 'c' ? 'Case Library' : 'Marketplace'}와 검색에서도 사라져요.</>}</span>
                 <span className="mcb"><button type="button" className="btn sm pri" disabled={busy} onClick={() => { remove(r).catch(() => undefined); }}>삭제</button><button type="button" className="btn sm" onClick={() => setDel('')}>취소</button></span></div></td></tr>;
             }
             return (
-              <tr key={key}><td className="c-k"><span className={'kchip t-' + r.k + ' c14-k'} data-c14k={r.k}>{KL[r.k]}</span></td>
-                <td className="c-n"><Go go={api.go} view={r.view} id={r.id}>{r.title}</Go></td>
+              <tr key={key} className={r.draft ? 'mc-draft' : undefined}><td className="c-k"><span className={'kchip t-' + r.k + ' c14-k'} data-c14k={r.k}>{KL[r.k]}</span></td>
+                <td className="c-n">{r.draft
+                  ? <><span className="dtag">임시저장</span><a href={'#' + r.view} onClick={e => { e.preventDefault(); edit(r); }}>{r.title}</a></>
+                  : <Go go={api.go} view={r.view} id={r.id}>{r.title}</Go>}</td>
                 <td className="c-d">{mmdd(r.date)}</td>
                 <td className="c-b"><span className="mcb">
-                  <button type="button" className="btn sm" onClick={() => edit(r)}>수정</button>
+                  {/* 임시저장본도 다른 줄의 '수정'과 같은 버튼 모양 */}
+                  <button type="button" className="btn sm" onClick={() => edit(r)}>{r.draft ? '이어서 작성' : '수정'}</button>
                   {/* Agent는 AgentList 배포 기록이라 Hub에서 삭제하지 않아요 */}
                   {r.k !== 'a' ? <button type="button" className="btn sm mdel" onClick={() => setDel(key)}>삭제</button> : null}
-                  <Go go={api.go} view={r.view} id={r.id} className="btn sm">자세히</Go></span></td></tr>
+                  {r.draft ? null : <Go go={api.go} view={r.view} id={r.id} className="btn sm">자세히</Go>}</span></td></tr>
             );
           })}</tbody></table>
         {!list.length ? <p className="mc-empty">{emptyMsg()}</p> : null}

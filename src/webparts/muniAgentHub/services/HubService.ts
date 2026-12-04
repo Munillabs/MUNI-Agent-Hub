@@ -5,7 +5,7 @@
 import { SPHttpClient, SPHttpClientResponse, ISPHttpClientOptions } from '@microsoft/sp-http';
 import {
   IAgent, IAgentEdit, ICase, ICaseRef, IHtmlTool, IHubData, IHubLists, IIdea, IImage, IMe, INewCase, INewHtml, INewIdea, INewSkill, INewShot, INewThumb,
-  IPerson, IReaction, ISkill, IVersion, TargetType
+  IPerson, IReaction, ISkill, ISkillFile, IVersion, TargetType
 } from '../models/types';
 import {
   IDEA_STATUS, compareText, extOf, runLabel, originalSkillName, parseCompare, parseProcess, parsePrompts, parseSolutions, processText, promptsText, solutionsText, splitLines, storedSkillName, useFromPattern
@@ -171,17 +171,20 @@ export class HubService {
     const soft = <T>(p: Promise<T[]>, what: string): Promise<{ list: T[]; error?: string }> => p.then(
       (list): { list: T[]; error?: string } => ({ list }),
       (e): { list: T[]; error?: string } => ({ list: [], error: e instanceof Error ? e.message : `${what} 목록을 불러오지 못했습니다.` }));
-    const [ag, id, cs, rx, sk, ht, av, ic] = await Promise.all([
+    const [ag, id, cs, rx, sk, ht, av, ic, skd, htd] = await Promise.all([
       soft(this.getAgents(), 'Agent'), soft(this.getIdeas(), 'Idea'), soft(this.getCases(), 'Case'), this.getReactions(),
       soft(this.getSkills(), 'Skill'), soft(this.getHtmls(), 'HTML'),
       // 프로필 배지는 없어도 됩니다 (열이 없으면 모두 자동: 최근 배지)
       this.getProfiles().then(v => v, () => ({ avatars: {}, visits: {} })),
-      this.ideaCategoryCol()
+      this.ideaCategoryCol(),
+      // 임시저장본 (Draft 열이 없으면 빈 목록)
+      this.getSkillDrafts().catch(() => [] as ISkill[]), this.getHtmlDrafts().catch(() => [] as IHtmlTool[])
     ]);
     return {
       avatars: av.avatars, visits: av.visits, ideaCats: ic && ic.choices.length ? ic.choices : undefined,
       agents: ag.list, agentsError: ag.error, ideas: id.list, ideasError: id.error, cases: cs.list, casesError: cs.error,
-      reactions: rx.list.concat(HubService.ideaReactions(id.list)), reactionsError: rx.error, skills: sk.list, skillsError: sk.error, htmls: ht.list, htmlsError: ht.error
+      reactions: rx.list.concat(HubService.ideaReactions(id.list)), reactionsError: rx.error, skills: sk.list, skillsError: sk.error, htmls: ht.list, htmlsError: ht.error,
+      skillDrafts: skd, htmlDrafts: htd
     };
   }
 
@@ -889,6 +892,16 @@ export class HubService {
     const ref = f ? str(f.ServerRelativeUrl) : '';
     return { stored: f ? str(f.FileName) : '', ref, url: ref ? this.origin() + encodeURI(ref) : '' };
   }
+  /** Skill 파일 전부: 썸네일 · 프로필 · 결과 이미지를 뺀 첨부 파일을 올린 순서(이름 앞 숫자)대로 */
+  private skillFilesOf(files: any): ISkillFile[] {
+    const list: any[] = (Object.prototype.toString.call(files) === '[object Array]' ? files : ((files && files.results) || []))
+      .filter((a: any) => !/^(thumb|icon|result-?[12])\./i.test(str(a.FileName)))
+      .slice().sort((a: any, b: any) => str(a.FileName).localeCompare(str(b.FileName)));
+    return list.map((a: any): ISkillFile => {
+      const stored = str(a.FileName), ref = str(a.ServerRelativeUrl);
+      return { stored, name: originalSkillName(stored), ext: extOf(stored), ref, url: ref ? this.origin() + encodeURI(ref) : '' };
+    });
+  }
   private async addAttachment(list: string, id: number, name: string, body: string | ArrayBuffer): Promise<void> {
     const res = await this.client.post(`${this.listUrl(list)}/items(${id})/AttachmentFiles/add(FileName='${encodeURIComponent(name.replace(/'/g, "''"))}')`,
       SPHttpClient.configurations.v1, { headers: { 'Accept': 'application/json;odata=nometadata', 'odata-version': '3.0' }, body });
@@ -898,10 +911,10 @@ export class HubService {
     return this.send(`${this.listUrl(list)}/items(${id})/AttachmentFiles('${encodeURIComponent(name.replace(/'/g, "''"))}')`, undefined, { 'X-HTTP-Method': 'DELETE', 'IF-MATCH': '*' }, list);
   }
   /** 새 항목: 정보를 먼저 저장하고 파일을 첨부합니다. 첨부가 실패하면 방금 만든 항목을 휴지통으로 보내 빈 항목이 남지 않게 합니다. */
-  private async createWithFile(list: string, fields: any, name: string, body: string | ArrayBuffer, thumb?: INewThumb, shots?: INewShot[], icon?: INewThumb): Promise<number> {
+  private async createWithFile(list: string, fields: any, bodies: { name: string; body: string | ArrayBuffer }[], thumb?: INewThumb, shots?: INewShot[], icon?: INewThumb): Promise<number> {
     const d = await this.staged('info', () => this.create(list, fields));
     try {
-      await this.staged('file', () => this.addAttachment(list, d.Id, name, body));
+      for (const b of bodies) { await this.staged('file', () => this.addAttachment(list, d.Id, b.name, b.body)); }
       if (thumb) { await this.staged('file', () => this.addAttachment(list, d.Id, `thumb.${thumb.ext}`, thumb.data)); }
       if (icon) { await this.staged('file', () => this.addAttachment(list, d.Id, `icon.${icon.ext}`, icon.data)); }
       for (const s of shots || []) { await this.staged('file', () => this.addAttachment(list, d.Id, `result${s.slot}.${s.ext}`, s.data)); }
@@ -970,6 +983,17 @@ export class HubService {
     const rows = await this.itemsOpt(this.lists.contents, HubService.CONTENT_COLS.concat(AUTHOR), ['Author', 'AttachmentFiles'], { select: HubService.VIEW_COLS }, `Kind eq '${kind}'`);
     return rows.filter((r: any) => r.Hidden !== true);
   }
+  /** 임시저장본: Draft 열이 '예'인 항목 (늘 Hidden 도 '예'라서 공개 화면에는 나오지 않아요).
+      Draft 열이 없으면(아직 scripts/add-draft-column.js 를 안 돌렸으면) 빈 목록 */
+  private async draftRows(kind: 'Skill' | 'HTML'): Promise<any[]> {
+    try {
+      return await this.itemsOpt(this.lists.contents, HubService.CONTENT_COLS.concat(AUTHOR), ['Author', 'AttachmentFiles'], { select: HubService.VIEW_COLS }, `Kind eq '${kind}' and Draft eq 1`);
+    } catch (e) { return []; }
+  }
+  /** 임시저장(draft: true) · 임시저장본 올리기(draft: false) 때만 Draft · Hidden 을 함께 바꿔요. 보통 저장(undefined)은 건드리지 않아요 */
+  private static draftCols(d?: boolean): any {
+    return d === undefined ? {} : { Draft: d, Hidden: d };
+  }
   /** 업데이트 기록에 이번 버전을 더합니다. 같은 버전이면 그 줄의 내용만 바꿉니다. 최근 10개만 남깁니다. */
   private static withRelease(raw: any, version: string, note: string): string {
     const old = HubService.json(raw);
@@ -989,41 +1013,56 @@ export class HubService {
   }
 
   public async getSkills(): Promise<ISkill[]> {
-    const rows = await this.contentRows('Skill');
-    return rows.map((r: any): ISkill => {
-      const f = this.fileOf(r.AttachmentFiles);
-      const rel = HubService.releases(r.Releases);
-      const areas = choices(r.WorkArea);
-      const scopes = choices(r.Scope);
-      return {
-        id: r.Id, title: str(r.Title) || originalSkillName(f.stored), summary: str(r.Summary),
-        purpose: str(r.Does), usage: str(r.Usage), tools: choices(r.Tools),
-        kind: str(r.Category), scope: scopes.join(' · '), scopes, area: areas.join(' · '), areas,
-        version: rel.length ? rel[0].version : '1.0', changeNote: rel.length ? rel[0].note : '',
-        storedName: f.stored, fileName: originalSkillName(f.stored), ext: extOf(f.stored), fileRef: f.ref, fileUrl: f.url, thumb: this.thumbOf(r.AttachmentFiles), icon: this.thumbOf(r.AttachmentFiles, 'icon'), images: this.images(r.AttachmentFiles),
-        author: person(r.Author), created: str(r.Created), modified: str(r.Modified), ...HubService.viewsOf(r)
-      };
-    });
+    return (await this.contentRows('Skill')).map((r: any) => this.toSkill(r));
+  }
+  /** 임시저장한 Skill (모든 사람 것. 화면에서 내 것만 보여요) */
+  public async getSkillDrafts(): Promise<ISkill[]> {
+    return (await this.draftRows('Skill')).map((r: any): ISkill => ({ ...this.toSkill(r), draft: true }));
+  }
+  private toSkill(r: any): ISkill {
+    const files = this.skillFilesOf(r.AttachmentFiles);
+    const f = files[0] ? { stored: files[0].stored, ref: files[0].ref, url: files[0].url } : { stored: '', ref: '', url: '' };
+    const rel = HubService.releases(r.Releases);
+    const areas = choices(r.WorkArea);
+    const scopes = choices(r.Scope);
+    return {
+      files,
+      id: r.Id, title: str(r.Title) || originalSkillName(f.stored), summary: str(r.Summary),
+      purpose: str(r.Does), usage: str(r.Usage), tools: choices(r.Tools),
+      kind: str(r.Category), scope: scopes.join(' · '), scopes, area: areas.join(' · '), areas,
+      version: rel.length ? rel[0].version : '1.0', changeNote: rel.length ? rel[0].note : '',
+      storedName: f.stored, fileName: originalSkillName(f.stored), ext: extOf(f.stored), fileRef: f.ref, fileUrl: f.url, thumb: this.thumbOf(r.AttachmentFiles), icon: this.thumbOf(r.AttachmentFiles, 'icon'), images: this.images(r.AttachmentFiles),
+      author: person(r.Author), created: str(r.Created), modified: str(r.Modified), ...HubService.viewsOf(r)
+    };
   }
   private skillFields(s: INewSkill, releases: string): any {
     return {
       Title: s.title, Kind: 'Skill', Summary: s.summary, Does: s.purpose, Usage: s.usage, Tools: HubService.multi(s.tools),
-      Category: s.kind || null, Scope: HubService.multi(s.scopes || s.scope), WorkArea: HubService.multi(s.area), Releases: releases
+      Category: s.kind || null, Scope: HubService.multi(s.scopes || s.scope), WorkArea: HubService.multi(s.area), Releases: releases,
+      ...HubService.draftCols(s.draft)
     };
   }
-  private fileBody(s: INewSkill): string | ArrayBuffer {
-    return s.file ? (s.file.data || s.file.text || '') : '';
+  /** 새로 올리는 Skill 파일들: 저장 이름 앞 숫자를 하나씩 늘려 올린 순서가 그대로 남게 합니다 */
+  private static skillBodies(s: INewSkill): { name: string; body: string | ArrayBuffer }[] {
+    const t0 = Date.now();
+    return (s.files || []).map((x, i) => ({ name: storedSkillName(x.name, t0 + i), body: x.data || x.text || '' }));
   }
 
   /** Skill 올리기. 승인 없이 바로 모두에게 보입니다. */
   public async createSkill(s: INewSkill): Promise<number> {
-    if (!s.file) { throw new HubError('Skill 파일을 골라 주세요.', 400); }
-    return this.createWithFile(this.lists.contents, this.skillFields(s, HubService.withRelease('', s.version, s.changeNote)), storedSkillName(s.file.name), this.fileBody(s), s.thumb, s.shots);
+    if (!s.files || !s.files.length) { throw new HubError('Skill 파일을 골라 주세요.', 400); }
+    return this.createWithFile(this.lists.contents, this.skillFields(s, HubService.withRelease('', s.version, s.changeNote)), HubService.skillBodies(s), s.thumb, s.shots);
   }
   /** Skill 새 버전. 새 파일이 있으면 첨부 파일을 바꾸고, 정보 열과 업데이트 기록을 고칩니다. */
   public async updateSkill(skill: ISkill, s: INewSkill): Promise<void> {
     const rel = HubService.withRelease(await this.releasesOf(skill.id), s.version, s.changeNote);
-    await this.updateWithFile(this.lists.contents, skill.id, skill.storedName, this.skillFields(s, rel), s.file ? { name: s.file.name, body: this.fileBody(s) } : undefined);
+    // 새 파일을 먼저 붙이고, 성공하면 남기지 않기로 한 지금 파일을 지웁니다 (지우기는 실패해도 계속)
+    for (const b of HubService.skillBodies(s)) { await this.staged('file', () => this.addAttachment(this.lists.contents, skill.id, b.name, b.body)); }
+    if (s.keepFiles) {
+      const keep = s.keepFiles;
+      for (const o of skill.files.filter(x => keep.indexOf(x.stored) < 0)) { await this.removeAttachment(this.lists.contents, skill.id, o.stored).catch(() => undefined); }
+    }
+    await this.staged('info', () => this.merge(this.lists.contents, skill.id, this.skillFields(s, rel)));
     await this.applyThumb(this.lists.contents, skill.id, skill.thumb, s.thumb, s.dropThumb);
     await this.saveShots('Skill', skill.id, skill.images, s.shots || [], s.dropShots || []);
   }
@@ -1044,33 +1083,38 @@ export class HubService {
   /* ---------- HTML 도구 (HubContents, 구분 = HTML) ----------
      항목 하나 = 도구 하나, .html 파일은 첨부 파일. '열기'는 파일 내용을 읽어 격리된(sandbox) 창에서 보여 줍니다. */
   public async getHtmls(): Promise<IHtmlTool[]> {
-    const rows = await this.contentRows('HTML');
-    return rows.map((r: any): IHtmlTool => {
-      const f = this.fileOf(r.AttachmentFiles);
-      const rel = HubService.releases(r.Releases);
-      const tools = choices(r.Tools);
-      const scopes = choices(r.Scope);
-      const areas = choices(r.WorkArea);
-      return {
-        id: r.Id, title: str(r.Title) || originalSkillName(f.stored), summary: str(r.Summary), does: splitLines(str(r.Does)),
-        makerNote: str(r.MakerNote), madeWith: tools.join(' · '), tools, scope: scopes.join(' · '), scopes,
-        workType: str(r.Category), area: areas.join(' · '), areas, output: str(r.Output),
-        version: rel.length ? rel[0].version : '1.0', changeNote: rel.length ? rel[0].note : '',
-        storedName: f.stored, fileName: originalSkillName(f.stored), fileRef: f.ref, fileUrl: f.url, thumb: this.thumbOf(r.AttachmentFiles), icon: this.thumbOf(r.AttachmentFiles, 'icon'), images: this.images(r.AttachmentFiles),
-        author: person(r.Author), created: str(r.Created), modified: str(r.Modified), ...HubService.viewsOf(r)
-      };
-    });
+    return (await this.contentRows('HTML')).map((r: any) => this.toHtml(r));
+  }
+  /** 임시저장한 HTML (모든 사람 것. 화면에서 내 것만 보여요) */
+  public async getHtmlDrafts(): Promise<IHtmlTool[]> {
+    return (await this.draftRows('HTML')).map((r: any): IHtmlTool => ({ ...this.toHtml(r), draft: true }));
+  }
+  private toHtml(r: any): IHtmlTool {
+    const f = this.fileOf(r.AttachmentFiles);
+    const rel = HubService.releases(r.Releases);
+    const tools = choices(r.Tools);
+    const scopes = choices(r.Scope);
+    const areas = choices(r.WorkArea);
+    return {
+      id: r.Id, title: str(r.Title) || originalSkillName(f.stored), summary: str(r.Summary), does: splitLines(str(r.Does)),
+      makerNote: str(r.MakerNote), madeWith: tools.join(' · '), tools, scope: scopes.join(' · '), scopes,
+      workType: str(r.Category), area: areas.join(' · '), areas, output: str(r.Output),
+      version: rel.length ? rel[0].version : '1.0', changeNote: rel.length ? rel[0].note : '',
+      storedName: f.stored, fileName: originalSkillName(f.stored), fileRef: f.ref, fileUrl: f.url, thumb: this.thumbOf(r.AttachmentFiles), icon: this.thumbOf(r.AttachmentFiles, 'icon'), images: this.images(r.AttachmentFiles),
+      author: person(r.Author), created: str(r.Created), modified: str(r.Modified), ...HubService.viewsOf(r)
+    };
   }
   private htmlFields(h: INewHtml, releases: string): any {
     return {
       Title: h.title, Kind: 'HTML', Summary: h.summary, Does: h.does.join('\n'), MakerNote: h.makerNote, Tools: HubService.multi(h.madeWiths || h.madeWith),
-      Scope: HubService.multi(h.scopes || h.scope), Category: h.workType || null, WorkArea: HubService.multi(h.area), Output: h.output, Releases: releases
+      Scope: HubService.multi(h.scopes || h.scope), Category: h.workType || null, WorkArea: HubService.multi(h.area), Output: h.output, Releases: releases,
+      ...HubService.draftCols(h.draft)
     };
   }
   /** HTML 올리기. 승인 없이 바로 보입니다. */
   public async createHtml(h: INewHtml): Promise<number> {
     if (!h.file) { throw new HubError('HTML 파일을 골라 주세요.', 400); }
-    return this.createWithFile(this.lists.contents, this.htmlFields(h, HubService.withRelease('', h.version, h.changeNote)), storedSkillName(h.file.name), h.file.text, h.thumb, h.shots, h.icon);
+    return this.createWithFile(this.lists.contents, this.htmlFields(h, HubService.withRelease('', h.version, h.changeNote)), [{ name: storedSkillName(h.file.name), body: h.file.text }], h.thumb, h.shots, h.icon);
   }
   public async updateHtml(tool: IHtmlTool, h: INewHtml): Promise<void> {
     const rel = HubService.withRelease(await this.releasesOf(tool.id), h.version, h.changeNote);

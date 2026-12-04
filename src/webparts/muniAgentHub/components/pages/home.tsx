@@ -175,7 +175,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
         <div className="wrap" style={{ position: 'relative' }}>
           <h1><Hl t={line[0]} /><br /><span className="hl"><Hl t={line[1]} /></span></h1>
           <InlineSearch api={api} scope="all" formId="mv-homeSearch" className="search" label="Hub 전체 검색" placeholder="Hub 전체 검색"
-            labelClass={'b6-sx ' + sIn} labelRef={sf} inputRef={qIn} />
+            labelClass={'b6-sx ' + sIn} labelRef={sf} inputRef={qIn} noClose={true} />
           <nav className="hero-links" aria-label="Hub 메뉴">
             <Go go={api.go} view="market"><b>Marketplace</b><span>{market}개</span></Go>
             <Go go={api.go} view="ideas"><b>Idea Board</b><span>공감 모으는 중 {gathering}개</span></Go>
@@ -243,9 +243,9 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
             </div>
           </div>
           <div className={zr(3, true)}>
-            <div className="zbox rv"><span className="zn">04</span><h3>직접 만들고 배포하기</h3><p>Agent를 올바르고 안전하게 만들어 동료들과 공유하세요.</p>
+            <div className="zbox rv"><span className="zn">04</span><h3>직접 만들고 공유하기</h3><p>Agent를 올바르고 안전하게 만들어 동료들과 공유하세요.</p>
               <span className="zbtns"><Go go={api.go} view="maker" className="btn b6-more">Maker Lab 가기<ArrowMore /></Go>
-                <button type="button" className="btn pri b6-home" onClick={() => api.launchDesk()}>배포하러 가기 ↗</button></span></div>
+                <button type="button" className="btn pri b6-home" onClick={() => api.launchDesk()}>공유하러 가기 ↗</button></span></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}>
               <ol className="zflow">
                 <li className="rv"><b>만들기</b><span>Copilot Studio 또는 Agent Builder에서 제작</span></li>

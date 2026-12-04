@@ -11,7 +11,7 @@ import { first, ideaStage, isHttpsUrl, mmdd, ratingOf } from '../models/rules';
 import { INotice, notices } from '../models/activity';
 import { IHubApi, IIdeaPreset } from './api';
 import { AgentForm, CaseForm, HtmlForm, IdeaEditForm, ReportForm, SkillForm } from './forms';
-import { Go, IconAgent, IconBell, IconGrid, IconCases, IconHtml, IconIdeas, IconMaker, IconMarket, IconSearch, IconSkill, Modal, Toast } from './ui';
+import { Go, IconAgent, IconBell, IconGrid, IconCases, IconHtml, IconIdeas, IconMaker, IconMarket, IconSearch, IconSkill, ConfirmBox, IAsk, Modal, Toast } from './ui';
 import { BadgeMedal } from './badge';
 import { BadgeArt } from './badgeArt';
 import { badgeSeries, profileArt, ratioOf } from '../models/badges';
@@ -38,11 +38,11 @@ function ensureDesignCss(): void {
 }
 const XICON = <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>;
 type Theme = 'light' | 'dark';
-/** 저장한 선택 → 없으면 라이트 (기기 설정이 다크여도 처음에는 라이트로 엽니다. 시안과 같은 키 muni-theme) */
+/** 저장한 선택 → 없으면 다크 (처음 방문하면 다크로 엽니다. 한 번 바꾸면 이 브라우저에 기억해요. 시안과 같은 키 muni-theme) */
 function initialTheme(): Theme {
   let t: string | null = null;
   try { t = window.localStorage.getItem('muni-theme'); } catch (e) { /* 없음 */ }
-  return t === 'dark' ? 'dark' : 'light';
+  return t === 'light' ? 'light' : 'dark';
 }
 
 export interface IMuniAgentHubProps {
@@ -85,6 +85,8 @@ const PAGE_ID: { [v: string]: string } = {
 /** Home 자동 새로 고침 간격 (1분) */
 const REFRESH_MS = 60000;
 const EMPTY: IHubData ={ agents: [], ideas: [], cases: [], reactions: [], skills: [], htmls: [] };
+/** 작성 중인 폼을 닫을 때 묻는 창 */
+const CLOSE_ASK = { title: '이대로 닫을까요?', body: '지금까지 작성한 내용은 저장되지 않아요.', ok: '닫기', cancel: '계속 작성' };
 const TITLES: { [v: string]: string } = { search: '검색', case: '사례', skill: 'Skill', idea: '아이디어', me: '내 작업공간', awards: '랭킹 · 배지', badges: '배지 모음', market: 'Marketplace', htools: 'HTML', agents: 'Agent', skills: 'Skill', ideas: 'Idea Board', cases: 'Case Library', maker: 'Maker Lab' };
 
 function readHash(): IRoute {
@@ -116,6 +118,25 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
   const [route, setRoute] = React.useState<IRoute>(readHash);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [modal, setModal] = React.useState<ModalState>(undefined);
+  /* ---------- 작성 중 이탈 막기 (Skill · HTML 올리기 폼) ----------
+     - 바깥(배경)을 눌러도 닫히지 않아요
+     - 무엇이든 입력한 뒤 ✕ · 취소 · Esc · 브라우저 뒤로 가기를 누르면 '이대로 닫을까요?'를 물어요
+     - 새로고침 · 탭 닫기는 브라우저 기본 확인 창이 떠요 */
+  const [ask, setAsk] = React.useState<IAsk | undefined>(undefined);
+  const dirtyRef = React.useRef(false);
+  const guardedRef = React.useRef(false);
+  const routeRef = React.useRef<IRoute>(route);
+  routeRef.current = route;
+  const guarded = !!modal && (modal.kind === 'skill' || modal.kind === 'html');
+  guardedRef.current = guarded;
+  React.useEffect(() => { dirtyRef.current = false; setAsk(undefined); }, [modal]);
+  React.useEffect(() => {
+    const onUnload = (e: BeforeUnloadEvent): void => {
+      if (guardedRef.current && dirtyRef.current) { e.preventDefault(); e.returnValue = ''; }
+    };
+    window.addEventListener('beforeunload', onUnload);
+    return () => window.removeEventListener('beforeunload', onUnload);
+  }, []);
   const [viewer, setViewer] = React.useState<{ tool: IHtmlTool; html?: string; err?: string } | undefined>(undefined);
   const [me, setMe] = React.useState<IMe | undefined>(undefined);
   const [data, setData] = React.useState<IHubData>(EMPTY);
@@ -277,7 +298,22 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
 
   /* ---------- 화면 전환 ---------- */
   React.useEffect(() => {
-    const onHash = (): void => { setRoute(readHash()); setModal(undefined); setMenu(''); };
+    const onHash = (): void => {
+      // 작성 중인 폼이 열려 있으면 주소를 되돌리고 먼저 물어요. '닫기'를 누르면 그때 이동해요
+      if (guardedRef.current && dirtyRef.current) {
+        const target = readHash();
+        // 되돌린 뒤 따라오는 신호(popstate 다음 hashchange)는 주소가 그대로라 무시해요
+        if (hashOf(target) === hashOf(routeRef.current)) { return; }
+        try { window.history.pushState(window.history.state, '', hashOf(routeRef.current)); } catch (e) { /* 무시 */ }
+        setAsk({ ...CLOSE_ASK, onOk: () => {
+          dirtyRef.current = false;
+          setModal(undefined); setMenu(''); setRoute(target);
+          try { window.history.pushState(window.history.state, '', hashOf(target)); } catch (e) { /* 무시 */ }
+        } });
+        return;
+      }
+      setRoute(readHash()); setModal(undefined); setMenu('');
+    };
     window.addEventListener('popstate', onHash);
     window.addEventListener('hashchange', onHash);
     return () => { window.removeEventListener('popstate', onHash); window.removeEventListener('hashchange', onHash); };
@@ -453,15 +489,26 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       return ' 아이디어도 완성으로 바꿨어요 🎉';
     } catch (e) { return ' 아이디어를 완성으로 바꾸지 못했어요. 아이디어 화면에서 \'만들기 완료\'를 눌러 주세요.'; }
   };
+  /** 임시저장 뒤: 임시저장 목록을 다시 읽고, 폼을 닫고, 나의 작업공간에서 이어서 쓸 수 있다고 알려요 */
+  const afterDraft = async (): Promise<void> => {
+    const [sd, hd] = await Promise.all([service.getSkillDrafts().catch(() => undefined), service.getHtmlDrafts().catch(() => undefined)]);
+    setData(d => ({ ...d, skillDrafts: sd || d.skillDrafts, htmlDrafts: hd || d.htmlDrafts }));
+    dirtyRef.current = false;
+    setModal(undefined);
+    toast('임시저장되었어요. 나의 작업공간에서 확인하고 이어서 작성할 수 있어요.');
+  };
   const submitSkill = async (s: INewSkill, editId?: number, ideaId?: number): Promise<void> => {
-    const cur = editId ? first(data.skills, x => x.id === editId) : undefined;
+    const cur = editId ? first(data.skills, x => x.id === editId) || first(data.skillDrafts || [], x => x.id === editId) : undefined;
     const id = cur ? (await service.updateSkill(cur, s), cur.id) : await service.createSkill(s);
+    if (s.draft) { await afterDraft(); return; }
+    // 임시저장본을 올렸으면 임시저장 목록에서도 빼요
+    if (cur && cur.draft) { setData(d => ({ ...d, skillDrafts: (d.skillDrafts || []).filter(x => x.id !== cur.id) })); }
     const idea = await finishWith(ideaId, `skill:${id}`, cur ? linkedIdeas('skill', cur.id, cur.title) : []);
     // 저장은 끝났으니, 목록 새로 읽기가 실패해도 성공으로 봅니다
     const skills = await service.getSkills().catch(() => undefined);
     if (skills) { setData(d => ({ ...d, skills, skillsError: undefined })); }
     go('skill', id);
-    toast((cur ? `저장했어요. 지금 버전은 v${s.version}이에요.` : 'Skill을 올렸어요.') + idea);
+    toast((cur && !cur.draft ? `저장했어요. 지금 버전은 v${s.version}이에요.` : 'Skill을 올렸어요.') + idea);
   };
   const submitAgent = async (a: IAgent, e: IAgentEdit, ideaId?: number): Promise<void> => {
     await service.updateAgent(a, e);
@@ -474,13 +521,15 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     toast('Agent 소개를 고쳤어요.' + idea);
   };
   const submitHtml = async (h: INewHtml, editId?: number, ideaId?: number): Promise<void> => {
-    const cur = editId ? first(data.htmls, x => x.id === editId) : undefined;
+    const cur = editId ? first(data.htmls, x => x.id === editId) || first(data.htmlDrafts || [], x => x.id === editId) : undefined;
     const id = cur ? (await service.updateHtml(cur, h), cur.id) : await service.createHtml(h);
+    if (h.draft) { await afterDraft(); return; }
+    if (cur && cur.draft) { setData(d => ({ ...d, htmlDrafts: (d.htmlDrafts || []).filter(x => x.id !== cur.id) })); }
     const idea = await finishWith(ideaId, `html:${id}`, cur ? linkedIdeas('html', cur.id, cur.title) : []);
     const htmls = await service.getHtmls().catch(() => undefined);
     if (htmls) { setData(d => ({ ...d, htmls, htmlsError: undefined })); }
     go('htool', id);
-    toast((cur ? `저장했어요. 지금 버전은 v${h.version}이에요.` : 'HTML을 올렸어요.') + idea);
+    toast((cur && !cur.draft ? `저장했어요. 지금 버전은 v${h.version}이에요.` : 'HTML을 올렸어요.') + idea);
   };
   const submitCase = async (c: INewCase, editId?: number): Promise<boolean> => {
     try {
@@ -657,10 +706,10 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       } catch (e) { fail(e); return false; }
     },
     deleteSkill: async id => {
-      try { await service.deleteSkill(id); setData(d => ({ ...d, skills: d.skills.filter(x => x.id !== id) })); go('skills'); toast('삭제되었습니다'); return true; } catch (e) { fail(e); return false; }
+      try { await service.deleteSkill(id); setData(d => ({ ...d, skills: d.skills.filter(x => x.id !== id), skillDrafts: (d.skillDrafts || []).filter(x => x.id !== id) })); go('skills'); toast('삭제되었습니다'); return true; } catch (e) { fail(e); return false; }
     },
     deleteHtml: async id => {
-      try { await service.deleteHtml(id); setData(d => ({ ...d, htmls: d.htmls.filter(x => x.id !== id) })); go('htools'); toast('삭제되었습니다'); return true; } catch (e) { fail(e); return false; }
+      try { await service.deleteHtml(id); setData(d => ({ ...d, htmls: d.htmls.filter(x => x.id !== id), htmlDrafts: (d.htmlDrafts || []).filter(x => x.id !== id) })); go('htools'); toast('삭제되었습니다'); return true; } catch (e) { fail(e); return false; }
     },
     loadFileText: ref => service.getFileText(ref),
     loadVersions: (t, id): Promise<IVersion[]> => t === 'Agent' ? service.getAgentVersions(id) : t === 'Skill' ? service.getSkillVersions(id) : service.getHtmlVersions(id),
@@ -769,6 +818,11 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
   let modalBody: React.ReactNode = null;
   let modalWidth: number | undefined;
   const closeModal = (): void => setModal(undefined);
+  /** Skill · HTML 폼: 입력한 내용이 있으면 닫기 전에 물어요 */
+  const requestClose = (): void => {
+    if (guarded && dirtyRef.current) { setAsk({ ...CLOSE_ASK, onOk: () => { dirtyRef.current = false; closeModal(); } }); } else { closeModal(); }
+  };
+  const markDirty = (): void => { dirtyRef.current = true; };
   if (api && modal) {
     if (modal.kind === 'agent') {
       const cur = first(data.agents, x => x.id === modal.id);
@@ -776,15 +830,15 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       modalSub = cur ? cur.title : undefined;
       modalBody = cur ? <AgentForm key={cur.id} agent={cur} libName={service.listName('agents')} ideas={myMaking} linked={linkedIdeas('agent', cur.id, cur.title)} onCancel={closeModal} onSubmit={(e, ideaId) => submitAgent(cur, e, ideaId)} /> : null;
     } else if (modal.kind === 'skill') {
-      const cur = modal.id ? first(data.skills, x => x.id === modal.id) : undefined;
-      modalTitle = cur ? 'Skill 새 버전 올리기' : 'Skill 올리기';
-      modalSub = cur ? `${cur.title} · 지금 v${cur.version}` : undefined;
-      modalBody = <SkillForm key={modal.id || 0} skill={cur} existingTitles={data.skills.map(s => s.title)} libName={service.listName('contents')} ideas={myMaking} linked={cur ? linkedIdeas('skill', cur.id, cur.title) : undefined} onCancel={closeModal} onSubmit={(s, ideaId) => submitSkill(s, cur ? cur.id : undefined, ideaId)} />;
+      const cur = modal.id ? first(data.skills, x => x.id === modal.id) || first(data.skillDrafts || [], x => x.id === modal.id) : undefined;
+      modalTitle = cur && !cur.draft ? 'Skill 새 버전 올리기' : 'Skill 올리기';
+      modalSub = cur ? (cur.draft ? `임시저장본 · ${cur.title}` : `${cur.title} · 지금 v${cur.version}`) : undefined;
+      modalBody = <SkillForm key={modal.id || 0} skill={cur} existingTitles={data.skills.map(s => s.title)} libName={service.listName('contents')} ideas={myMaking} linked={cur && !cur.draft ? linkedIdeas('skill', cur.id, cur.title) : undefined} onCancel={requestClose} onDirty={markDirty} ask={setAsk} onSubmit={(s, ideaId) => submitSkill(s, cur ? cur.id : undefined, ideaId)} />;
     } else if (modal.kind === 'html') {
-      const cur = modal.id ? first(data.htmls, x => x.id === modal.id) : undefined;
-      modalTitle = cur ? 'HTML 새 버전 올리기' : 'HTML 올리기';
-      modalSub = cur ? `${cur.title} · 지금 v${cur.version}` : undefined;
-      modalBody = <HtmlForm key={modal.id || 0} tool={cur} existingTitles={data.htmls.map(h => h.title)} libName={service.listName('contents')} ideas={myMaking} linked={cur ? linkedIdeas('html', cur.id, cur.title) : undefined} onCancel={closeModal} onSubmit={(h, ideaId) => submitHtml(h, cur ? cur.id : undefined, ideaId)} />;
+      const cur = modal.id ? first(data.htmls, x => x.id === modal.id) || first(data.htmlDrafts || [], x => x.id === modal.id) : undefined;
+      modalTitle = cur && !cur.draft ? 'HTML 새 버전 올리기' : 'HTML 올리기';
+      modalSub = cur ? (cur.draft ? `임시저장본 · ${cur.title}` : `${cur.title} · 지금 v${cur.version}`) : undefined;
+      modalBody = <HtmlForm key={modal.id || 0} tool={cur} existingTitles={data.htmls.map(h => h.title)} libName={service.listName('contents')} ideas={myMaking} linked={cur && !cur.draft ? linkedIdeas('html', cur.id, cur.title) : undefined} onCancel={requestClose} onDirty={markDirty} ask={setAsk} onSubmit={(h, ideaId) => submitHtml(h, cur ? cur.id : undefined, ideaId)} />;
     } else if (modal.kind === 'case') {
       const cur = modal.id ? first(data.cases, x => x.id === modal.id) : undefined;
       modalTitle = cur ? '사례 고치기' : '사례 올리기';
@@ -832,9 +886,10 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
               {nav('maker', <IconMaker />, 'Maker Lab', 'mk')}
             </nav>
             <div className="util">
-              <ThemeSwitch dark={theme === 'dark'} onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
               <a role="button" tabIndex={0} href="#search" aria-haspopup="dialog" aria-label="Hub 검색" onClick={e => { e.preventDefault(); search(''); }}
                 onKeyDown={e => { if (e.key === ' ') { e.preventDefault(); search(''); } }}><IconSearch />검색</a>
+              {/* 다크 모드 스위치: 검색 오른쪽 */}
+              <ThemeSwitch dark={theme === 'dark'} onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
               <span className="menu-host" style={{ display: 'contents' }}>
                 <a href="#notif" id="mv-notifBtn" className="notifBtn" ref={bellRef} role="button" aria-haspopup="dialog" aria-controls="mv-notifPanel" aria-expanded={menu === 'notif'} aria-label={`알림 ${unread.length}개`}
                   onClick={e => { e.preventDefault(); setMenu(menu === 'notif' ? '' : 'notif'); }}><IconBell /><span className="sr">알림</span>{unread.length ? <span className="nbadge" aria-hidden="true">{unread.length}</span> : null}</a>
@@ -878,12 +933,36 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
         </>}
       </main>
 
-      <footer className="sfoot" ref={footRef}><div className="wrap"><nav aria-label="도움말">
-        <a href="#guide" onClick={e => { e.preventDefault(); go('maker'); }}>이용 가이드</a>
-        <a href="#" onClick={e => { e.preventDefault(); soon('Hub 운영 기준'); }}>Hub 운영 기준</a>
-        <a href="#" onClick={e => { e.preventDefault(); soon('문의 채널'); }}>문의 (Teams 채널)</a>
-        <a href="#" onClick={e => { e.preventDefault(); soon('개인정보·보안 안내'); }}>개인정보·보안 안내</a>
-      </nav><span>© MUNI LABS · AI Hub</span></div></footer>
+      {/* 푸터: 왼쪽 큰 문구 + 오른쪽 사이트맵(가로로 4묶음) + 아래 안내 링크 한 줄 + 저작권 */}
+      <footer className="sfoot smap" ref={footRef}><div className="wrap">
+        <div className="smap-in">
+          <p className="smap-tag"><a href="#home" onClick={e => { e.preventDefault(); goHome(); }}>우리의 AI 경험이 모여<br />함께 빛나는 곳, MUNI<b>VERSE</b></a></p>
+          <div className="smap-r">
+            <div className="smap-grid">
+              {([
+                ['둘러보기', [['home', 'Home'], ['market', 'Marketplace'], ['agents', 'Agent'], ['skills', 'Skill'], ['htools', 'HTML']]],
+                ['함께 만들기', [['ideas', 'Idea Board'], ['cases', 'Case Library'], ['maker', 'Maker Lab']]],
+                ['내 공간', [['me', '나의 작업공간'], ['badges', '배지 모음']]]
+              ] as [string, [HubView, string][]][]).map(([h, links]) => (
+                <nav key={h} className="smap-col" aria-label={h}><h2>{h}</h2><ul>
+                  {links.map(([v, label]) => <li key={v}><a href={'#' + v} onClick={e => { e.preventDefault(); if (v === 'home') { goHome(); } else { go(v); } }}>{label}</a></li>)}
+                </ul></nav>
+              ))}
+              <nav className="smap-col" aria-label="이용 안내"><h2>이용 안내</h2><ul>
+                <li><a href="#guide" onClick={e => { e.preventDefault(); go('maker'); }}>이용 가이드</a></li>
+                <li><a href="#" onClick={e => { e.preventDefault(); soon('문의 채널'); }}>문의 (Teams 채널)</a></li>
+              </ul></nav>
+            </div>
+            <div className="smap-bot">
+              <nav className="smap-pol" aria-label="운영 안내">
+                <a href="#" className="em" onClick={e => { e.preventDefault(); soon('개인정보·보안 안내'); }}>개인정보·보안 안내</a>
+                <a href="#" onClick={e => { e.preventDefault(); soon('Hub 운영 기준'); }}>Hub 운영 기준</a>
+              </nav>
+              <span className="smap-copy">© MUNI LABS · AI Hub</span>
+            </div>
+          </div>
+        </div>
+      </div></footer>
 
       {menu === 'notif' && api ? (
         <>
@@ -954,12 +1033,12 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
                 </> : null}
               </section>
             </div>
-            <div className="mfoot"><a href="#" onClick={e => { e.preventDefault(); setMenu(''); soon('로그아웃은 Microsoft 365 계정에서'); }}>로그아웃</a></div>
           </aside>
         </>
       ) : null}
 
-      <Modal open={!!modal && !!modalBody} title={modalTitle} sub={modalSub} width={modalWidth} onClose={closeModal}>{modalBody}</Modal>
+      <Modal open={!!modal && !!modalBody} title={modalTitle} sub={modalSub} width={modalWidth} onClose={guarded ? requestClose : closeModal} guard={guarded}
+        overlay={ask ? <ConfirmBox ask={ask} onDone={() => setAsk(undefined)} /> : undefined}>{modalBody}</Modal>
 
       {viewer ? (
         <div className="viewer" role="dialog" aria-modal="true" aria-label={viewer.tool.title}>
