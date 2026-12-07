@@ -303,6 +303,11 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
   );
 }
 
+const FL_SV = (p: React.ReactNode): JSX.Element => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{p}</svg>;
+const FL_DOC = FL_SV(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h6" /></>);
+const FL_ZIP = FL_SV(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M11 4v2M11 8v2M11 12v2" /><rect x="9.5" y="15" width="3" height="3.5" rx="1" /></>);
+const FL_DL = FL_SV(<><path d="M12 4v11M7 10l5 5 5-5" /><path d="M5 19h14" /></>);
+
 /* ================= Skill ================= */
 export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element {
   const { api } = props;
@@ -310,12 +315,12 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
   const [tab, setTab] = useTab('ov', k ? k.id : 0);
   const [text, setText] = React.useState<string | undefined>(undefined);
   const [err, setErr] = React.useState('');
-  // 파일이 여러 개면 본문에서 고른 파일을 보여 줘요 (처음에는 첫 파일)
-  const [fsel, setFsel] = React.useState(0);
+  // 미리보기: 처음에는 닫혀 있어요(-1). '미리보기'를 누른 파일 내용이 목록 아래에 펼쳐지고, 같은 버튼을 다시 누르면 접혀요
+  const [fsel, setFsel] = React.useState(-1);
   const files = k ? (k.files.length ? k.files : [{ stored: k.storedName, name: k.fileName, ext: k.ext, ref: k.fileRef, url: k.fileUrl }]) : [];
-  const fon = files[fsel] || files[0];
+  const fon = fsel >= 0 ? files[fsel] : undefined;
   const readable = !!fon && (fon.ext === 'md' || fon.ext === 'txt');
-  React.useEffect(() => { setFsel(0); }, [k ? k.id : 0]);
+  React.useEffect(() => { setFsel(-1); }, [k ? k.id : 0]);
   React.useEffect(() => {
     let live = true;
     setText(undefined); setErr('');
@@ -340,7 +345,7 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
   return (
     <div id="mv-skillOut" className="wrap mh skillOut">
       <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Skill Store', view: 'skills' }, { label: k.title }]}
-        acts={mine ? <OwnerActs what="Skill" onEdit={() => api.openSkillForm(k.id)} onDelete={() => api.deleteSkill(k.id)} /> : undefined} />
+        acts={mine ? <OwnerActs what="Skill" confirm={api.confirm} name={k.title} onEdit={() => api.openSkillForm(k.id)} onDelete={() => api.deleteSkill(k.id)} /> : undefined} />
       <header className="dp-head">
         {/* Skill 머리는 썸네일 대신 늘 Skill 아이콘 */}
         <span className="ad-icon sk" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M10 4a2 2 0 1 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 1 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 1 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 1 0 0-4H5V7a1 1 0 0 1 1-1h4z" /></svg></span>
@@ -363,15 +368,20 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
           {when.length ? <section><h2 className="dph">이럴 때 써요</h2><ul className="does">{when.map((w, n) => <li key={n}>{w}</li>)}</ul></section> : null}
           <MakerNote text={k.usage} images={k.images} stamp={k.modified} max={2} />
           <section className="dsec"><h2>본문</h2>
-            {files.length > 1 ? (
-              <ul className="skdl" aria-label={`파일 ${files.length}개`}>{files.map((f, i) => (
+            {/* 파일 목록: 한 상자 안에 줄로 (아이콘 · 이름 · 미리보기 · 다운로드). 미리보기를 누르면 아래에 그 파일 내용이 보여요 */}
+            <ul className="flist dl" aria-label={`파일 ${files.length}개`}>{files.map((f, i) => {
+              const can = f.ext === 'md' || f.ext === 'txt';
+              return (
                 <li key={f.stored || i} className={i === fsel ? 'on' : undefined}>
-                  <button type="button" className="skdl-nm" aria-pressed={i === fsel} onClick={() => setFsel(i)}>{f.name}</button>
-                  <a className="skdl-dl" href={f.url + '?download=1'} download={f.name} aria-label={`${f.name} 다운로드`}>다운로드</a>
+                  <span className="fl-ic">{f.ext === 'zip' || f.ext === 'skill' ? FL_ZIP : FL_DOC}</span>
+                  <span className="fl-nm" title={f.name}>{f.name}</span>
+                  {can ? <button type="button" className="fl-act" aria-pressed={i === fsel} aria-expanded={i === fsel} onClick={() => setFsel(i === fsel ? -1 : i)}>{i === fsel ? '접기' : '미리보기'}</button> : <span className="fl-act none" aria-hidden="true" />}
+                  <a className="fl-dl" href={f.url + '?download=1'} download={f.name} aria-label={`${f.name} 다운로드`} title="다운로드">{FL_DL}</a>
                 </li>
-              ))}</ul>
-            ) : null}
-            {!readable ? <p className="note">{fon && (fon.ext === 'zip' || fon.ext === 'skill') ? '묶음 파일(.zip · .skill)은' : 'Word 문서는'} '파일 다운로드'로 받아 확인해 주세요.</p> : err ? <p className="note">{err}</p> : text === undefined ? <p className="note">파일을 불러오는 중이에요</p> : <Clamp text={text} more="전체 보기" />}
+              );
+            })}</ul>
+            {/* 고른 파일 내용 (미리보기를 눌렀을 때만) */}
+            {!fon ? null : (!readable ? <p className="note">{fon && (fon.ext === 'zip' || fon.ext === 'skill') ? '묶음 파일(.zip · .skill)은' : 'Word 문서는'} '파일 다운로드'로 받아 확인해 주세요.</p> : err ? <p className="note">{err}</p> : text === undefined ? <p className="note">파일을 불러오는 중이에요</p> : <Clamp text={text} more="전체 보기" />)}
           </section>
         </div>
         <aside className="dp-side"><div className="box"><h3>정보</h3>
@@ -392,6 +402,27 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
   );
 }
 
+/** 파일 여러 개 내려받기: 하나씩 차례로 (브라우저가 '여러 파일 다운로드'를 한 번 물을 수 있어요) */
+function downloadFiles(files: { url: string; name: string }[]): void {
+  files.forEach((f, i) => window.setTimeout(() => {
+    const a = document.createElement('a');
+    a.href = f.url + '?download=1'; a.download = f.name; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }, i * 400));
+}
+
+/** 올린 HTML 을 새 탭에서 열어 봐요. 같은 사이트 권한으로 돌지 않게, 격리된 칸(sandbox iframe) 안에서만 실행해요 */
+function openHtmlTab(name: string, html: string): void {
+  const w = window.open('', '_blank');
+  if (!w) { return; }
+  const esc = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  w.document.open();
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(name) + '</title>'
+    + '<style>html,body{margin:0;height:100%;background:#fff}iframe{border:0;width:100%;height:100%;display:block}</style></head><body>'
+    + '<iframe sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads" srcdoc="' + esc(html) + '"></iframe></body></html>');
+  w.document.close();
+}
+
 /* ================= HTML ================= */
 export function HtmlPage(props: { api: IHubApi; tool?: IHtmlTool }): JSX.Element {
   const { api } = props;
@@ -404,20 +435,21 @@ export function HtmlPage(props: { api: IHubApi; tool?: IHtmlTool }): JSX.Element
   return (
     <div className="wrap mh">
       <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Marketplace', view: 'market' }, { label: 'HTML', view: 'htools' }, { label: h.title }]}
-        acts={mine ? <OwnerActs what="HTML" onEdit={() => api.openHtmlForm(h.id)} onDelete={() => api.deleteHtml(h.id)} /> : undefined} />
+        acts={mine ? <OwnerActs what="HTML" confirm={api.confirm} name={h.title} onEdit={() => api.openHtmlForm(h.id)} onDelete={() => api.deleteHtml(h.id)} /> : undefined} />
       <header className="dp-head">
         {h.icon ? <span className="ad-icon dthumb hth icn sharp-host" aria-hidden="true" style={thumbBg(h.icon.url, h.modified)}><SharpLayer src={`${h.icon.url}?v=${encodeURIComponent(h.modified)}`} fit="cover" /></span>
           : h.thumb ? <span className="ad-icon dthumb hth hcap sharp-host" aria-hidden="true" style={thumbBg(h.thumb.url, h.modified)}><SharpLayer src={`${h.thumb.url}?v=${encodeURIComponent(h.modified)}`} fit="cover-lt" /></span>
           : <span className="ad-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 13l-2 2 2 2M15 13l2 2-2 2" /></svg></span>}
         <div className="dp-title"><h1>{h.title}</h1><p className="sub">{h.summary}</p></div>
         <div className="dp-cta">
-          <a className="btn pri big" href={h.fileUrl + '?download=1'} download={h.fileName}>파일 다운로드</a>
+          {/* 파일이 여러 개(.html · .zip)면 하나씩 차례로 모두 내려받아요 */}
+          <a className="btn pri big" href={h.fileUrl + '?download=1'} download={h.fileName} onClick={e => { if (h.files.length < 2) { return; } e.preventDefault(); downloadFiles(h.files); }}>{h.files.length > 1 ? `파일 다운로드 (${h.files.length}개)` : '파일 다운로드'}</a>
           <a className="rlink" href="#report" onClick={e => { e.preventDefault(); api.openReport({ type: 'HTML', title: h.title, owner: h.author, id: h.id }); }}><span aria-hidden="true">⚠</span> 오류 신고</a>
         </div>
       </header>
       <dl className="dp-meta">
         <div><dt>평점</dt><dd><a href={`#${ib}-p-rv`} className="mlink" onClick={e => { e.preventDefault(); setTab('rv'); }}>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</a><span className="mh-cnt">(평가 {r.n}개)</span></dd></div>
-        <div><dt>카테고리</dt><dd className="mh-cat">{h.area || '—'}</dd></div>
+        <div><dt>업무 카테고리</dt><dd className="mh-cat">{h.area || '—'}</dd></div>
         <div><dt>결과물</dt><dd>{h.output || '—'}</dd></div>
         <div><dt>최근 업데이트</dt><dd>{mmdd(h.modified)}</dd></div>
       </dl>
@@ -426,13 +458,29 @@ export function HtmlPage(props: { api: IHubApi; tool?: IHtmlTool }): JSX.Element
         <section className="dp-panel" id={`${ib}-p-ov`} role="tabpanel" aria-labelledby={`${ib}-t-ov`}><div className="dgrid"><div>
           <section><h2 className="dph">이런 일을 해요</h2><ul className="does">{h.does.map((x, i) => <li key={i}>{x}</li>)}</ul></section>
           <MakerNote text={h.makerNote} images={h.images} stamp={h.modified} max={2} />
+          {/* 파일 목록: Skill 상세와 같은 줄 목록 (아이콘 · 이름 · 열기(.html, 새 탭) · 다운로드) */}
+          {h.files.length ? (
+            <section className="dsec"><h2>파일</h2>
+              <ul className="flist dl" aria-label={`파일 ${h.files.length}개`}>{h.files.map((f, i) => (
+                <li key={f.stored || i}>
+                  <span className="fl-ic">{f.ext === 'zip' ? FL_ZIP : FL_DOC}</span>
+                  <span className="fl-nm" title={f.name}>{f.name}</span>
+                  {f.ext === 'html' || f.ext === 'htm'
+                    ? <button type="button" className="fl-act" title="새 탭에서 열어 봐요" aria-label={`${f.name} 새 탭에서 열기`} onClick={() => { api.loadFileText(f.ref).then(t => openHtmlTab(f.name, t), () => api.toast('파일을 열지 못했어요. 다운로드해서 열어 주세요.', 'error')); }}>열기</button>
+                    : <span className="fl-act none" aria-hidden="true" />}
+                  <a className="fl-dl" href={f.url + '?download=1'} download={f.name} aria-label={`${f.name} 다운로드`} title="다운로드">{FL_DL}</a>
+                </li>
+              ))}</ul>
+            </section>
+          ) : null}
         </div>
         <aside className="dp-side"><div className="box"><h3>정보</h3>
           <table className="kv"><tbody>
             <tr><th>등록자</th><td><Person p={h.author} /></td></tr>
             <tr><th>처음 등록</th><td>{ymd(h.created)}</td></tr>
             <tr><th>사용 범위</th><td>{h.scopes.length ? h.scopes.map(s => s.replace(/\s*(업무용|용)$/, '')).join(' · ') : '—'}</td></tr>
-            <tr><th>제작 도구</th><td>{h.madeWith || '—'}</td></tr>
+            {/* 제작 도구는 이제 입력받지 않아요. 예전에 고른 값이 있을 때만 보여요 */}
+            {h.madeWith ? <tr><th>제작 도구</th><td>{h.madeWith}</td></tr> : null}
             <LinkedIdeaRow api={api} kind="html" id={h.id} title={h.title} />
           </tbody></table>
           <AskBtn api={api} who={[h.author]} label="담당자에게 Teams로 문의하기" tip="등록자에게 Teams 채팅을 열어요" /></div></aside>

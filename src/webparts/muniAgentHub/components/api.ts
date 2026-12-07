@@ -1,3 +1,4 @@
+import { IAsk } from './ui';
 /* 화면 컴포넌트들이 공통으로 쓰는 상태와 동작. MuniAgentHub(최상위)가 만들어 내려 줍니다. */
 import { HubView, ICaseRef, IHtmlTool, IHubData, IIdea, IMe, INewIdea, INewShot, IPerson, IReaction, IReportTarget, IVersion, IdeaStage, TargetType } from '../models/types';
 
@@ -99,4 +100,6 @@ export interface IHubApi {
   /** 아직 없는 기능을 눌렀을 때 */
   soon(what: string): void;
   toast(message: string, tone?: 'ok' | 'error'): void;
+  /** 화면 위에 작은 확인 창 (임시저장 · 닫기 확인과 같은 모양). 삭제 확인 등에 써요 */
+  confirm(ask: IAsk): void;
 }

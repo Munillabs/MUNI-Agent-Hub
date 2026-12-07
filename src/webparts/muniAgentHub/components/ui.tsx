@@ -95,13 +95,25 @@ const PEN_IC = <svg viewBox="0 0 24 24" width="15" height="15" fill="none" strok
 const TRASH_IC = <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>;
 /** 내가 올린 게시물의 수정 · 삭제 단추 (상세 화면 경로 줄 오른쪽). 삭제는 한 번 더 물어봅니다 */
 /** onDelete 가 없으면 수정 단추만 보여 줍니다 (Agent는 Hub에서 삭제하지 않아요) */
-export function OwnerActs(props: { what: string; onEdit: () => void; onDelete?: () => Promise<boolean> }): JSX.Element {
+/** 상세 화면 오른쪽 위 '✎ 수정 · 🗑 삭제'. 삭제는 나의 작업공간과 같은 확인 창(confirm)으로 물어요
+    (confirm 을 안 주면 예전처럼 그 자리에서 '삭제할까요?'로 물어요) */
+export function OwnerActs(props: { what: string; onEdit: () => void; onDelete?: () => Promise<boolean>; confirm?: (a: IAsk) => void; name?: string }): JSX.Element {
   const [ask, setAsk] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const del = (): void => {
     if (!props.onDelete) { return; }
     setBusy(true);
     props.onDelete().then(ok => { setBusy(false); if (!ok) { setAsk(false); } }, () => { setBusy(false); setAsk(false); });
+  };
+  /** '이 Skill을 / 이 HTML을 / 이 사례를 / 이 아이디어를' */
+  const obj = (w: string): string => { const c = w.charCodeAt(w.length - 1); const kor = c >= 0xac00 && c <= 0xd7a3; return w + (kor ? ((c - 0xac00) % 28 ? '을' : '를') : '을'); };
+  const onDel = (): void => {
+    if (!props.confirm) { setAsk(true); return; }
+    props.confirm({
+      title: `이 ${obj(props.what)} 삭제할까요?`,
+      body: <>{props.name ? <>&lsquo;{props.name}&rsquo;<br /></> : null}삭제한 뒤에는 복구할 수 없어요.</>,
+      ok: '삭제', cancel: '취소', onOk: del
+    });
   };
   return ask ? (
     <span className="own-acts" role="group" aria-label={`${props.what} 삭제 확인`}>
@@ -112,7 +124,7 @@ export function OwnerActs(props: { what: string; onEdit: () => void; onDelete?: 
   ) : (
     <span className="own-acts">
       <button type="button" className="own-b" onClick={props.onEdit}>{PEN_IC}수정</button>
-      {props.onDelete ? <button type="button" className="own-b" onClick={() => setAsk(true)}>{TRASH_IC}삭제</button> : null}
+      {props.onDelete ? <button type="button" className="own-b" onClick={onDel} disabled={busy}>{TRASH_IC}{busy ? '삭제 중…' : '삭제'}</button> : null}
     </span>
   );
 }
@@ -232,8 +244,11 @@ export function Clamp(props: { text: string; more: string }): JSX.Element {
   return (
     <>
       <div className={'prompt' + (long && !open ? ' clamp' : '')}>{props.text}</div>
-      {/* 시안 b6-more: 밑줄 없는 파란 글자 + → (접기일 때는 화살표 없음) */}
-      {long ? <button type="button" className="btn sm b6-more" aria-expanded={open} style={{ marginTop: 8 }} onClick={() => setOpen(!open)}>{open ? '접기' : <>{props.more}<span className="b6-ar" aria-hidden="true">→</span></>}</button> : null}
+      {/* 글 아래 가운데에 '전체 보기 ⌄' / '접기 ⌃' (굵은 글자 + 꺾쇠) */}
+      {long ? <button type="button" className="clamp-tg" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? '접기' : props.more}
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={open ? { transform: 'rotate(180deg)' } : undefined}><path d="M4 6l4 4 4-4" /></svg>
+      </button> : null}
     </>
   );
 }
@@ -368,6 +383,14 @@ export function ConfirmBox(props: { ask: IAsk; onDone: () => void }): JSX.Elemen
       </div>
     </div>
   );
+}
+
+/** 일반 화면 위에 띄우는 확인 창 (모달 안이 아닐 때). 보이는 화면 높이에 맞춰 붙여요 */
+export function ConfirmLayer(props: { ask?: IAsk; onDone: () => void }): JSX.Element | null {
+  const ov = React.useRef<HTMLDivElement>(null);
+  useViewportPin(ov, !!props.ask);
+  if (!props.ask) { return null; }
+  return <div ref={ov} className="modal on cfm-layer"><ConfirmBox ask={props.ask} onDone={props.onDone} /></div>;
 }
 
 /** guard: 바깥(배경)을 눌러도 닫히지 않아요 (작성 폼). overlay: 모달 위에 띄울 확인 창 */

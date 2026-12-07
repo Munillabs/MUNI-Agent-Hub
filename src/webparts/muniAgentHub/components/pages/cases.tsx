@@ -166,7 +166,7 @@ export function CasePage(props: { api: IHubApi; item?: ICase; sol?: number }): J
   return (
     <div id="mv-caseOut" className="wrap caseOut sc-out">
       <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Case Library', view: 'cases' }, { label: s.name }]}
-        acts={mine ? <OwnerActs what="사례" onEdit={() => api.openCaseForm(c.id)} onDelete={() => api.deleteCase(c.id).then(ok => { if (ok) { api.go('cases'); } return ok; })} /> : undefined} />
+        acts={mine ? <OwnerActs what="사례" confirm={api.confirm} name={c.title} onEdit={() => api.openCaseForm(c.id)} onDelete={() => api.deleteCase(c.id).then(ok => { if (ok) { api.go('cases'); } return ok; })} /> : undefined} />
       {/* 머리: 연한 파란 판. 오른쪽 '이 사례로 아이디어 제안하기 →' + 이미 올린 아이디어가 있으면 '관련 아이디어 n개 보기' */}
       <div className={'cd-head sc-head' + (related.length ? ' ci-has' : '')}>
         <div className="sc-htx">

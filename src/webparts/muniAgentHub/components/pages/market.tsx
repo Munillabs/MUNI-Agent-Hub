@@ -2,7 +2,7 @@
    종류 탭(전체 · Agent · Skill · HTML)은 머리글 아래 mksub 에 있습니다. */
 import * as React from 'react';
 import { IAgent, IHtmlTool, ISkill } from '../../models/types';
-import { AGENT_TOOLS, HTML_KINDS, MADE_WITH, SKILL_AREAS, SKILL_KINDS, WORK_TYPES, contains, mmdd, newestFirst } from '../../models/rules';
+import { AGENT_TOOLS, SKILL_AREAS, WORK_TYPES, contains, mmdd, newestFirst } from '../../models/rules';
 import { IHubApi } from '../api';
 import { Empty, Go, Highlight, IconAgent, IconHtml, IconSkill, KindTag, ListError, Pill } from '../ui';
 import { AgentThumbSvg } from '../mv';
@@ -164,22 +164,23 @@ export function AgentStore(props: { api: IHubApi }): JSX.Element {
       && (!sk || sk === '전체' || (sk === '사용함') === (a.linkedSkills.length > 0)) && starOk(fl.star, api.rating('Agent', a.id).avg)
       && (!q.trim() || [a.title, a.summary, a.workType, a.does.join(' ')].some(x => contains(x, q.trim())));
   }).sort(sort === 'new' ? (a, b) => newestFirst(a.created, b.created)
-    : sort === 'star' ? (a, b) => api.rating('Agent', b.id).avg - api.rating('Agent', a.id).avg
+    // 후기순 = 리뷰(별점 평가) 많은 순, 같으면 최신순
+    : sort === 'review' ? (a, b) => api.rating('Agent', b.id).n - api.rating('Agent', a.id).n || newestFirst(a.created, b.created)
       // 인기순 = 별점 높은 순, 별점이 같으면 최신순
       : (a, b) => api.rating('Agent', b.id).avg - api.rating('Agent', a.id).avg || newestFirst(a.created, b.created));
   return (
     <div className="wrap">
       {/* Agent 는 Hub 에서 바로 올리지 않고 Maker Lab(만들기 · 배포 흐름)으로 이어져요 */}
-      <div className="ptop mp"><div><h1>Agent</h1><p>반복되는 업무를 도와줄 AI가 필요할 때</p></div><Go go={api.go} view="maker" className="btn c11-pill ag-up">＋ Agent 업로드</Go></div>
+      <div className="ptop mp"><div><h1>Agent</h1><p>반복되는 업무를 도와줄 AI가 필요할 때</p></div><Go go={api.go} view="maker" className="btn c11-pill ag-up">＋ Agent 등록</Go></div>
       {api.data.agentsError ? <ListError what="Agent" message={api.data.agentsError} /> : <div className="store">
         <Filters idBase="hub-af" label="필터" groups={AGENT_FILTERS} value={fl} onChange={setFl} />
         <div>
           <ListSearch id="hub-ag-q" label="Agent 검색" placeholder="Agent 이름이나 하려는 일" value={q} onChange={setQ} />
           <div className="rbar"><span className="rcount" aria-live="polite"><b>{q.trim() ? `'${q.trim()}' ` : ''}Agent {rows.length}개</b></span><Applied groups={AGENT_FILTERS} value={fl} onChange={setFl} />
-            <Sort id="hub-ag-sort" value={sort} onChange={setSort} options={[['hot', '인기순'], ['new', '최신순'], ['star', '별점순']]} /></div>
+            <Sort id="hub-ag-sort" value={sort} onChange={setSort} options={[['hot', '인기순'], ['new', '최신순'], ['review', '후기순']]} /></div>
           {rows.length ? <div className="g3">{rows.slice(0, more).map(a => <AgentCard key={a.id} api={api} agent={a} q={q} />)}</div>
             : <NoMatch api={api} lab="Agent" ga="가" q={q} filtered={filtered(fl)} total={api.data.agents.length} cats={fl.work} onClearQ={() => setQ('')} onClearF={() => setFl({})}
-              add={<Go go={api.go} view="maker" className="btn sm pri">＋ Agent 업로드</Go>} />}
+              add={<Go go={api.go} view="maker" className="btn sm pri">＋ Agent 등록</Go>} />}
           {rows.length > more ? <div style={{ textAlign: 'center', margin: '28px 0 72px' }}><button type="button" className="btn" onClick={() => setMore(more + 6)}>더 보기 ({more} / {rows.length})</button></div> : <div style={{ height: 72 }} />}
         </div>
       </div>}
@@ -237,7 +238,7 @@ const extSel = (sel?: string[]): string[] | undefined => sel ? sel.map(x => SKIL
 const SKILL_FILTERS: IFilterGroup[] = [
   { k: 'ext', label: '파일 형식', items: Object.keys(SKILL_EXT_LABELS), open: true },
   { k: 'area', label: '업무 카테고리', items: SKILL_AREAS, open: true },
-  { k: 'kind', label: '유형', items: SKILL_KINDS },
+  // 유형 필터는 지금 숨겨 둬요 (등록 폼에서도 받지 않아서). 다시 쓰려면 SKILL_KINDS 를 import 하고 이 줄을 살려요: { k: 'kind', label: '유형', items: SKILL_KINDS },
   SCOPE_GROUP,
   STAR_GROUP
 ];
@@ -291,10 +292,22 @@ export function HtmlCard(props: { api: IHubApi; tool: IHtmlTool; q?: string }): 
     </article>
   );
 }
+/* HTML 제작 도구 필터: 보이는 이름 → 목록(Tools 열)에 저장된 값. '기타'는 위 셋에 해당하지 않는 값(예: Cowork)이거나 비어 있는 HTML */
+const MADE_GROUPS: { [label: string]: string[] } = {
+  'Microsoft 365 Copilot': ['Copilot', 'Microsoft 365 Copilot', 'M365 Copilot'],
+  '외부 AI (Claude)': ['Claude'],
+  '외부 AI (ChatGPT)': ['ChatGPT']
+};
+const MADE_LABELS: string[] = Object.keys(MADE_GROUPS).concat(['기타']);
+const madeOk = (sel: string[] | undefined, tools: string[]): boolean => {
+  if (!sel || !sel.length) { return true; }
+  const known = Object.keys(MADE_GROUPS).reduce((all, k) => all.concat(MADE_GROUPS[k]), [] as string[]);
+  return sel.some(l => l === '기타' ? (!tools.length || tools.some(t => known.indexOf(t) < 0)) : tools.some(t => (MADE_GROUPS[l] || [l]).indexOf(t) >= 0));
+};
 const HTML_FILTERS: IFilterGroup[] = [
-  { k: 'made', label: '제작 도구', items: MADE_WITH, open: true },
-  { k: 'area', label: '카테고리', items: SKILL_AREAS, open: true },
-  { k: 'kind', label: '종류', items: HTML_KINDS },
+  { k: 'made', label: '제작 도구', items: MADE_LABELS, open: true },
+  { k: 'area', label: '업무 카테고리', items: SKILL_AREAS, open: true },
+  // 종류 필터는 지금 숨겨 둬요 (등록 폼에서도 받지 않아서). 다시 쓰려면 HTML_KINDS 를 import 하고 이 줄을 살려요: { k: 'kind', label: '종류', items: HTML_KINDS },
   SCOPE_GROUP,
   STAR_GROUP
 ];
@@ -305,24 +318,24 @@ export function HtmlStore(props: { api: IHubApi }): JSX.Element {
   const [sort, setSort] = React.useState('hot');
   const rows = api.data.htmls.filter(h => {
     const text = [h.title, h.summary, h.workType, h.area, h.output, h.does.join(' ')].join(' ');
-    return anyOf(fl.made, h.tools) && anyOf(fl.area, h.areas) && anyOf(fl.kind, [h.workType]) && anyOf(scopeSel(fl.scope), h.scopes)
+    return madeOk(fl.made, h.tools) && anyOf(fl.area, h.areas) && anyOf(fl.kind, [h.workType]) && anyOf(scopeSel(fl.scope), h.scopes)
       && starOk(fl.star, api.rating('Html', h.id).avg) && (!q.trim() || contains(text, q.trim()));
   }).sort(sort === 'new' ? (a, b) => newestFirst(a.modified, b.modified)
     : sort === 'star' ? (a, b) => api.rating('Html', b.id).avg - api.rating('Html', a.id).avg
       : (a, b) => heat(api, 'Html', b.id) - heat(api, 'Html', a.id));
   return (
     <div className="wrap">
-      <div className="ptop mp"><div><h1>HTML</h1><p>업무를 더 쉽고 편리하게 해 주는 웹 도구가 필요할 때</p></div><button type="button" className="btn c11-pill" onClick={() => api.openHtmlForm()}>＋ HTML 업로드</button></div>
+      <div className="ptop mp"><div><h1>HTML</h1><p>업무를 더 쉽고 편리하게 해 주는 웹 도구가 필요할 때</p></div><button type="button" className="btn c11-pill" onClick={() => api.openHtmlForm()}>＋ HTML 등록</button></div>
       {api.data.htmlsError ? <ListError what="HTML" message={api.data.htmlsError} /> : (
         <div className="store">
-          <Filters idBase="hub-hf" label="HTML 필터" groups={HTML_FILTERS} value={fl} onChange={setFl} note={<>필요한 HTML이 없으면 <Go go={api.go} view="ideas">Idea Board</Go>에 제안</>} />
+          <Filters idBase="hub-hf" label="HTML 필터" groups={HTML_FILTERS} value={fl} onChange={setFl} />
           <div>
             <ListSearch id="hub-ht-q" label="HTML 검색" placeholder="HTML 이름이나 하려는 일" value={q} onChange={setQ} />
             <div className="rbar"><span className="rcount" aria-live="polite"><b>{q.trim() ? `'${q.trim()}' ` : ''}HTML {rows.length}개</b></span><Applied groups={HTML_FILTERS} value={fl} onChange={setFl} />
               <Sort id="hub-ht-sort" value={sort} onChange={setSort} options={[['hot', '많이 쓰는 순'], ['new', '최신순'], ['star', '별점순']]} /></div>
             {rows.length ? <div className="g3" style={{ marginBottom: 72 }}>{rows.map(h => <HtmlCard key={h.id} api={api} tool={h} q={q} />)}</div>
               : <NoMatch api={api} lab="HTML" ga="이" q={q} filtered={filtered(fl)} total={api.data.htmls.length} cats={fl.area} onClearQ={() => setQ('')} onClearF={() => setFl({})}
-                add={<button type="button" className="btn sm pri" onClick={() => api.openHtmlForm()}>＋ HTML 업로드</button>} />}
+                add={<button type="button" className="btn sm pri" onClick={() => api.openHtmlForm()}>＋ HTML 등록</button>} />}
           </div>
         </div>
       )}

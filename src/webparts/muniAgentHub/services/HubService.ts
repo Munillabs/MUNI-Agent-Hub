@@ -1090,7 +1090,10 @@ export class HubService {
     return (await this.draftRows('HTML')).map((r: any): IHtmlTool => ({ ...this.toHtml(r), draft: true }));
   }
   private toHtml(r: any): IHtmlTool {
-    const f = this.fileOf(r.AttachmentFiles);
+    // 파일 여러 개(.html · .zip): 대표 파일은 첫 .html (없으면 첫 파일)
+    const files = this.skillFilesOf(r.AttachmentFiles);
+    const main = files.filter(x => x.ext === 'html' || x.ext === 'htm')[0] || files[0];
+    const f = main ? { stored: main.stored, ref: main.ref, url: main.url } : { stored: '', ref: '', url: '' };
     const rel = HubService.releases(r.Releases);
     const tools = choices(r.Tools);
     const scopes = choices(r.Scope);
@@ -1100,9 +1103,14 @@ export class HubService {
       makerNote: str(r.MakerNote), madeWith: tools.join(' · '), tools, scope: scopes.join(' · '), scopes,
       workType: str(r.Category), area: areas.join(' · '), areas, output: str(r.Output),
       version: rel.length ? rel[0].version : '1.0', changeNote: rel.length ? rel[0].note : '',
-      storedName: f.stored, fileName: originalSkillName(f.stored), fileRef: f.ref, fileUrl: f.url, thumb: this.thumbOf(r.AttachmentFiles), icon: this.thumbOf(r.AttachmentFiles, 'icon'), images: this.images(r.AttachmentFiles),
+      storedName: f.stored, fileName: originalSkillName(f.stored), fileRef: f.ref, fileUrl: f.url, files, thumb: this.thumbOf(r.AttachmentFiles), icon: this.thumbOf(r.AttachmentFiles, 'icon'), images: this.images(r.AttachmentFiles),
       author: person(r.Author), created: str(r.Created), modified: str(r.Modified), ...HubService.viewsOf(r)
     };
+  }
+  /** 새로 올리는 HTML 파일들: 저장 이름 앞 숫자를 하나씩 늘려 올린 순서가 그대로 남게 합니다 */
+  private static htmlBodies(h: INewHtml): { name: string; body: string | ArrayBuffer }[] {
+    const t0 = Date.now();
+    return (h.files || []).map((x, i) => ({ name: storedSkillName(x.name, t0 + i), body: x.data || x.text || '' }));
   }
   private htmlFields(h: INewHtml, releases: string): any {
     return {
@@ -1113,12 +1121,18 @@ export class HubService {
   }
   /** HTML 올리기. 승인 없이 바로 보입니다. */
   public async createHtml(h: INewHtml): Promise<number> {
-    if (!h.file) { throw new HubError('HTML 파일을 골라 주세요.', 400); }
-    return this.createWithFile(this.lists.contents, this.htmlFields(h, HubService.withRelease('', h.version, h.changeNote)), [{ name: storedSkillName(h.file.name), body: h.file.text }], h.thumb, h.shots, h.icon);
+    if (!h.files || !h.files.length) { throw new HubError('HTML 파일을 골라 주세요.', 400); }
+    return this.createWithFile(this.lists.contents, this.htmlFields(h, HubService.withRelease('', h.version, h.changeNote)), HubService.htmlBodies(h), h.thumb, h.shots, h.icon);
   }
   public async updateHtml(tool: IHtmlTool, h: INewHtml): Promise<void> {
     const rel = HubService.withRelease(await this.releasesOf(tool.id), h.version, h.changeNote);
-    await this.updateWithFile(this.lists.contents, tool.id, tool.storedName, this.htmlFields(h, rel), h.file ? { name: h.file.name, body: h.file.text } : undefined);
+    // 새 파일을 먼저 붙이고, 성공하면 남기지 않기로 한 지금 파일을 지웁니다 (지우기는 실패해도 계속)
+    for (const b of HubService.htmlBodies(h)) { await this.staged('file', () => this.addAttachment(this.lists.contents, tool.id, b.name, b.body)); }
+    if (h.keepFiles) {
+      const keep = h.keepFiles;
+      for (const o of tool.files.filter(x => keep.indexOf(x.stored) < 0)) { await this.removeAttachment(this.lists.contents, tool.id, o.stored).catch(() => undefined); }
+    }
+    await this.staged('info', () => this.merge(this.lists.contents, tool.id, this.htmlFields(h, rel)));
     await this.applyThumb(this.lists.contents, tool.id, tool.thumb, h.thumb, h.dropThumb);
     await this.applyThumb(this.lists.contents, tool.id, tool.icon, h.icon, h.dropIcon, 'icon');
     await this.saveShots('Html', tool.id, tool.images, h.shots || [], h.dropShots || []);

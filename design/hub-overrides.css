@@ -907,9 +907,9 @@ html body .modal .mact .mdraft ~ .btn.pri,.mact .mdraft ~ .btn.pri{order:2!impor
 .mbox:has(.skf2) .mhead h2{font-size:20px!important;font-weight:800;letter-spacing:-.3px}
 .mbox:has(.skf2) .mhead p{font-size:13px;color:var(--ink2,#5b5b5b);margin-top:4px}
 .mbox:has(.skf2) .mbody .fgrid{margin-top:22px}
-/* 목록 입력(이럴 때 써요): 시안처럼 연한 테두리 상자 */
-.skf2 .lines{border:1px solid #d6e1e9;border-radius:10px}
-.skf2 .lines.bad{border-color:#c4314b}
+/* 목록 입력(이럴 때 써요): 바깥 테두리 없이 (입력칸 테두리만) */
+.skf2 .lines{border:0!important;border-radius:0;padding:0!important;background:none!important}
+.skf2 .lines.bad{border:0!important}
 .skf2 .lines-add{color:#004772;font-weight:700}
 /* 사용 대상 체크박스: 알약 대신 시안의 줄 체크박스 */
 .skf2 .seg{display:flex!important;flex-wrap:wrap;gap:8px 20px!important;background:none!important;border:0!important;padding:0!important}
@@ -931,7 +931,7 @@ html body .modal .mact .mdraft ~ .btn.pri,.mact .mdraft ~ .btn.pri{order:2!impor
 .skf2 .mact .btn.pri{border-radius:999px;height:40px;padding:0 22px}
 /* 다크 모드 */
 :root[data-theme=dark] .mbox:has(.skf2) .mhead{border-bottom-color:#2c353c}
-:root[data-theme=dark] .skf2 .lines,:root[data-theme=dark] .skf2 .ffold{border-color:#33414b}
+:root[data-theme=dark] .skf2 .ffold{border-color:#33414b}
 :root[data-theme=dark] .skf2 .lines-add,:root[data-theme=dark] .skf2 .ffold-t{color:#9cc7e6}
 :root[data-theme=dark] .skf2 .ffold-ic,:root[data-theme=dark] .skf2 .ffold-t em{background:#21303a;color:#7fb6dc}
 :root[data-theme=dark] .skf2 .seg input{accent-color:#7fb6dc}
@@ -942,3 +942,104 @@ html body .modal .mact .mdraft ~ .btn.pri,.mact .mdraft ~ .btn.pri{order:2!impor
 .skf-x:focus-visible{outline:2px solid var(--brand,#003F6D);outline-offset:2px}
 :root[data-theme=dark] .skf-x{color:#b4bec6}
 :root[data-theme=dark] .skf-x:hover{background:rgba(180,35,24,.22);color:#ff9c92}
+/* 모달이 화면 위에 너무 붙지 않게 위 여백을 조금 더 (잘리지 않도록 최대 높이도 같이 줄여요) */
+.modal{padding-top:40px!important;padding-bottom:24px!important}
+.modal .mbox{max-height:calc(var(--pin-h,100vh) - 64px)!important}
+@media(max-width:600px){.modal{padding-top:0!important;padding-bottom:0!important}.modal .mbox{max-height:var(--pin-h,100vh)!important}}
+/* 파일 이름이 잘리지 않게: 길면 두 줄까지 다 보여요 (HTML 파일 줄) */
+.skfiles.full .skf-nm b,.skfiles-wrap.full .skf-nm b{white-space:normal;word-break:break-all;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}
+/* 파일 줄 버튼(열기 · 미리보기 · 교체): 글자를 버튼 가운데에 */
+.skf-btn{display:inline-flex!important;align-items:center;justify-content:center;line-height:1!important;padding:0 16px!important;text-align:center;box-sizing:border-box}
+
+/* ---------- 파일 목록 (Skill · HTML 등록 폼, Skill 상세): 한 상자 안에 줄로 ---------- */
+.flist{list-style:none;margin:12px 0 0;padding:0;border:1px solid #e3e8ec;border-radius:12px;background:var(--bg,#fff);overflow:hidden}
+.flist li{display:flex;align-items:center;gap:14px;min-height:56px;padding:10px 16px 10px 18px;min-width:0}
+.flist li+li{border-top:1px solid #edf0f2}
+.flist li.on{background:#f5f9fc}
+.fl-ic{flex:none;display:inline-flex;color:#6b7280}
+.fl-nm{flex:1;min-width:0;font-size:15px;color:var(--ink,#2b2b2b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl-tag{font-style:normal;font-size:11px;font-weight:700;color:var(--ink2,#5b5b5b);background:#eef2f5;border-radius:999px;padding:1px 7px;margin-left:8px;vertical-align:1px}
+.fl-sz{flex:none;font-size:13.5px;color:#8c95a0;font-variant-numeric:tabular-nums;min-width:56px;text-align:right}
+.fl-act{flex:none;border:0;background:none;padding:4px 2px;min-width:64px;font:inherit;font-size:15px;color:#1f6ea6;cursor:pointer;text-align:center}
+.fl-act.none{visibility:hidden}
+.fl-act:hover,.fl-act[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
+.fl-act[aria-pressed=true]{font-weight:700}
+.fl-x,.fl-dl{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;border-radius:50%;background:none;color:#6b7280;cursor:pointer;padding:0}
+.fl-x:hover{background:#fde8e6;color:#b42318}
+.fl-dl:hover{background:#eef3f7;color:#1f6ea6}
+.fl-act:focus-visible,.fl-x:focus-visible,.fl-dl:focus-visible{outline:2px solid var(--brand,#003F6D);outline-offset:2px}
+.flist.dl{margin:0 0 14px}
+@media(max-width:520px){.fl-sz{display:none}.flist li{gap:10px;padding:8px 10px 8px 12px}}
+/* 다크 모드 */
+:root[data-theme=dark] .flist{background:transparent;border-color:#33414b}
+:root[data-theme=dark] .flist li+li{border-top-color:#2c353c}
+:root[data-theme=dark] .flist li.on{background:rgba(127,182,220,.08)}
+:root[data-theme=dark] .fl-ic,:root[data-theme=dark] .fl-x,:root[data-theme=dark] .fl-dl{color:#b4bec6}
+:root[data-theme=dark] .fl-nm{color:#e8ecef}
+:root[data-theme=dark] .fl-act{color:#7fb6dc}
+:root[data-theme=dark] .fl-tag{background:#21303a;color:#b4bec6}
+:root[data-theme=dark] .fl-x:hover{background:rgba(180,35,24,.22);color:#ff9c92}
+:root[data-theme=dark] .fl-dl:hover{background:rgba(255,255,255,.08);color:#fff}
+/* HTML 파일 목록은 이름이 길어도 다 보이게 (두 줄까지) */
+.skfiles-wrap.full .fl-nm{white-space:normal;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}
+/* 긴 글 '전체 보기 ⌄' / '접기 ⌃': 글 아래 가운데, 굵은 글자 + 꺾쇠 (배경 · 테두리 없음) */
+.clamp-tg{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px auto 0;padding:6px 12px;border:0;border-radius:8px;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--ink,#2b2b2b);cursor:pointer}
+.clamp-tg:hover{background:rgba(0,37,60,.05)}
+.clamp-tg:focus-visible{outline:2px solid var(--brand,#003F6D);outline-offset:2px}
+.clamp-tg svg{transition:transform .15s}
+:root[data-theme=dark] .clamp-tg{color:#e8ecef}
+:root[data-theme=dark] .clamp-tg:hover{background:rgba(255,255,255,.07)}
+/* '전체 보기 ⌄' 글자색은 예전 '전체 보기 →'와 같은 파란색 */
+.clamp-tg{color:#004772}
+:root[data-theme=dark] .clamp-tg{color:#80caff}
+/* Skill · HTML 등록 모달 버튼 줄: 취소 = 밑줄 글자, 임시저장 = 테두리 알약, 등록 = 채운 알약 */
+html body .modal .skf2 .mact .btn:not(.pri):not(.mdraft){border:0!important;background:none!important;box-shadow:none!important;padding:0 4px!important;height:auto!important;min-height:0!important;color:var(--ink,#2b2b2b)!important;font-weight:700;text-decoration:underline!important;text-underline-offset:4px}
+html body .modal .skf2 .mact .btn.mdraft{display:inline-flex!important;align-items:center;justify-content:center;height:40px!important;min-height:40px!important;padding:0 20px!important;border:1.5px solid #004772!important;border-radius:999px!important;background:#fff!important;color:#004772!important;font-weight:700;text-decoration:none!important;box-shadow:none!important}
+html body .modal .skf2 .mact .btn.mdraft:hover:not([disabled]){background:#eef4f9!important}
+:root[data-theme=dark] html body .modal .skf2 .mact .btn.mdraft,:root[data-theme=dark] .modal .skf2 .mact .btn.mdraft{background:transparent!important;border-color:#7fb6dc!important;color:#9cc7e6!important}
+:root[data-theme=dark] .modal .skf2 .mact .btn.mdraft:hover:not([disabled]){background:rgba(127,182,220,.12)!important}
+:root[data-theme=dark] .modal .skf2 .mact .btn:not(.pri):not(.mdraft){color:#e8ecef!important}
+/* Skill · HTML 등록 모달 버튼 사이 간격 줄이기 (20px → 10px, 취소와 임시저장 사이는 조금 더) */
+html body .modal .skf2 .mact{gap:10px!important}
+html body .modal .skf2 .mact .btn:not(.pri):not(.mdraft){margin-right:6px}
+
+/* ---------- 나의 작업공간: 줄 끝 '⋯' 메뉴 + 임시저장본 '이어서 작성' 알약 ---------- */
+.mctable .c-b .mcb{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px}
+.mc-cont-pill{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;border:1.5px solid #004772;border-radius:999px;background:#fff;color:#004772;font:inherit;font-size:13px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap}
+.mc-cont-pill:hover{background:#eef4f9}
+.mc-more{position:relative;display:inline-flex}
+.mc-more-b{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink2,#5b5b5b);cursor:pointer}
+.mc-more-b:hover,.mc-more-b[aria-expanded=true]{background:rgba(0,37,60,.07);color:var(--ink,#2b2b2b)}
+.mc-menu{position:absolute;top:calc(100% + 4px);right:0;z-index:20;min-width:120px;display:flex;flex-direction:column;padding:6px;background:var(--bg,#fff);border:1px solid #e3e8ec;border-radius:10px;box-shadow:0 10px 24px rgba(0,30,50,.14)}
+.mc-menu button{display:block;width:100%;text-align:left;padding:8px 12px;border:0;border-radius:6px;background:none;font:inherit;font-size:14px;color:var(--ink,#2b2b2b);cursor:pointer;white-space:nowrap}
+.mc-menu button:hover{background:#f2f5f8}
+.mc-menu button.del{color:#b42318}
+.mc-menu button.del:hover{background:#fdecea}
+.mc-cont-pill:focus-visible,.mc-more-b:focus-visible,.mc-menu button:focus-visible{outline:2px solid var(--brand,#003F6D);outline-offset:2px}
+.mctable td.c-b{overflow:visible}
+:root[data-theme=dark] .mc-cont-pill{background:transparent;border-color:#7fb6dc;color:#9cc7e6}
+:root[data-theme=dark] .mc-cont-pill:hover{background:rgba(127,182,220,.12)}
+:root[data-theme=dark] .mc-more-b{color:#b4bec6}
+:root[data-theme=dark] .mc-more-b:hover,:root[data-theme=dark] .mc-more-b[aria-expanded=true]{background:rgba(255,255,255,.08);color:#fff}
+:root[data-theme=dark] .mc-menu{background:#1f2a3a;border-color:#33414b;box-shadow:0 12px 28px rgba(0,0,0,.5)}
+:root[data-theme=dark] .mc-menu button{color:#e8ecef}
+:root[data-theme=dark] .mc-menu button:hover{background:rgba(255,255,255,.07)}
+:root[data-theme=dark] .mc-menu button.del{color:#ff9c92}
+/* ⋯ 메뉴 항목: 아이콘 + 글자, 삭제 위 구분선 (레퍼런스 모양) */
+.mc-menu{min-width:150px;padding:6px;border-radius:12px}
+.mc-menu button{display:flex!important;align-items:center;gap:10px;padding:10px 12px!important;font-size:15px!important}
+.mc-menu button svg{flex:none;color:currentColor;opacity:.85}
+.mc-sep{display:block;height:1px;margin:6px 4px;background:#e8ecef}
+:root[data-theme=dark] .mc-sep{background:#33414b}
+/* '이어서 작성' 알약: 연한 파란 테두리 + 남색 글자 */
+.mc-cont-pill{height:34px;padding:0 16px;border:1px solid #9fbdd6;border-radius:999px;font-size:14px}
+.mc-cont-pill:hover{background:#eef4f9;border-color:#004772}
+/* ⋯ 버튼을 모든 줄에서 오른쪽 끝 한 줄로 (이어서 작성이 있어도 ⋯ 위치는 같게) */
+.mctable th.c-b,.mctable td.c-b{width:170px;text-align:right!important;white-space:nowrap}
+.mctable td.c-b .mcb{display:flex!important;justify-content:flex-end!important;align-items:center;width:100%;gap:8px}
+.mctable td.c-b .mc-more{margin-left:0}
+@media(max-width:600px){.mctable th.c-b,.mctable td.c-b{width:auto}}
+/* 나의 작업공간: '임시저장 중' 표시는 이름 뒤에 (이름 시작 위치를 모든 줄에서 같게) */
+.dtag.after{margin:0 0 0 8px}
+/* 모달 밖 화면에서 띄우는 확인 창: 바깥 덮개는 확인 창 자체 덮개만 (두 겹으로 어두워지지 않게) */
+.modal.cfm-layer{background:transparent!important;padding:0!important}

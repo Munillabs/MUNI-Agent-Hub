@@ -12,8 +12,14 @@ import { InlineSearch } from '../searchov';
 
 /** 배너 문구: 열 때마다 5개 중 하나를 무작위로. 색은 첫째 줄·둘째 줄로 나뉩니다(design/hub-overrides.css).
     특정 말만 강조하려면 [ ] 로 감싸세요 */
-/** 홈 메인 문구 (하나만 고정) */
-const HERO_LINE: [string, string] = ['우리의 AI 경험이 모여', '함께 빛나는 곳, MUNIVERSE'];
+/** 홈 메인 문구: 들어올 때마다 5개 중 하나를 무작위로 보여 줘요 */
+const HERO_LINES: [string, string][] = [
+  ['우리의 AI 경험이 모여', '함께 빛나는 곳, MUNIVERSE'],
+  ['매번 반복하는 업무,', '동료의 Agent가 도와줄지도 몰라요.'],
+  ['혼자 떠올린 아이디어도,', '나누면 함께 만들 수 있어요.'],
+  ['고객의 고민을 해결한 솔루션,', '어떤 사례가 있는지 살펴볼까요?'],
+  ['내가 만든 Agent,', '누군가가 찾던 도구일지도 몰라요.']
+];
 /** '[강조]' → <span class="c45-k"> */
 function Hl(props: { t: string }): JSX.Element {
   const parts = props.t.split(/(\[[^\]]+\])/);
@@ -96,7 +102,7 @@ function HallOfFame(props: { api: IHubApi }): JSX.Element {
 export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.RefObject<HTMLElement> }): JSX.Element {
   const { api } = props;
   const d = api.data;
-  const line = HERO_LINE;
+  const line = React.useMemo(() => HERO_LINES[Math.floor(Math.random() * HERO_LINES.length)], []);
   const market = d.agents.length + d.skills.length + d.htmls.length;
   const gathering = d.ideas.filter(i => api.stageOf(i) === 'live').length;
   const cases = d.cases.filter(c => !c.pending);

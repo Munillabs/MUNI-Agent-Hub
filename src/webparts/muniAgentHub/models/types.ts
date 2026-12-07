@@ -415,6 +415,8 @@ export interface IHtmlTool {
   fileName: string;
   fileRef: string;
   fileUrl: string;
+  /** 올린 파일 전부 (.html · .zip, 올린 순서). 위의 storedName · fileName · fileRef · fileUrl 은 대표 파일(첫 .html, 없으면 첫 파일)이에요 */
+  files: ISkillFile[];
   /** 목록 카드 썸네일 (첨부 파일 thumb.*, 없으면 기본 그림) */
   thumb?: IImage;
   /** 상세 화면 프로필 (첨부 파일 icon.*, 정사각형). 없으면 썸네일을 씀 */
@@ -448,7 +450,10 @@ export interface INewHtml {
   output: string;
   version: string;
   changeNote: string;
-  file?: { name: string; text: string };
+  /** 새로 올리는 파일들 (.html 은 text, .zip 은 data). 여러 개 가능 */
+  files?: { name: string; text?: string; data?: ArrayBuffer }[];
+  /** 고칠 때 남겨 둘 지금 파일 (저장된 이름). 여기에 없는 지금 파일은 지워요. 비워 두면(undefined) 모두 남겨요 */
+  keepFiles?: string[];
   thumb?: INewThumb;
   dropThumb?: boolean;
   /** 새 프로필 (첨부 파일 icon.<ext>) */

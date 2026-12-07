@@ -435,7 +435,7 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   return (
     <div className="wrap">
       <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Idea Board', view: 'ideas' }, { label: '아이디어' }]}
-        acts={mine ? <OwnerActs what="아이디어" onEdit={() => api.openIdeaForm(i.id)} onDelete={() => api.deleteIdea(i.id).then(ok => { if (ok) { api.go('ideas'); } return ok; })} /> : undefined} />
+        acts={mine ? <OwnerActs what="아이디어" confirm={api.confirm} name={i.title} onEdit={() => api.openIdeaForm(i.id)} onDelete={() => api.deleteIdea(i.id).then(ok => { if (ok) { api.go('ideas'); } return ok; })} /> : undefined} />
       <div className="idw"><div>
         <div className="idboard">
           {/* 시안 c31: 보드 포스트잇과 같은 모양. 수정은 포스트잇에서 바로 (c42). 시안 ib3: 카테고리 색, 스크랩은 줄 공책 + 도장 */}

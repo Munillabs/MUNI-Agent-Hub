@@ -4,9 +4,9 @@ import { IAgent, ICasePrompt, IIdea, IdeaStage, IReaction, ISolution, SolutionKi
 
 /* ---------- 선택지 (바꾸면 이미 저장된 값은 그대로 남습니다. 목록 열은 한 줄 텍스트) ---------- */
 export const AGENT_TOOLS: string[] = ['Copilot Studio', 'Agent Builder'];
-/** 카테고리 (11/25 시안 확정 6개): Agent · Skill · HTML · 아이디어가 함께 씁니다.
+/** 카테고리 (11/25 시안 확정 6개 + 기타): Agent · Skill · HTML · 아이디어가 함께 씁니다.
     AgentList 카테고리(TaskArea), HubContents 카테고리(WorkArea), HubIdeas 카테고리(Category) 선택 값과 같아야 필터가 맞습니다 */
-export const CATEGORIES: string[] = ['제안과 전략 세우기', '데이터로 인사이트 찾기', '고객 업무 이해하고 설계하기', '산출물 만들고 다듬기', '교육·확산 프로그램 운영하기', '프로젝트·사내 업무 하기'];
+export const CATEGORIES: string[] = ['제안과 전략 세우기', '데이터로 인사이트 찾기', '고객 업무 이해하고 설계하기', '산출물 만들고 다듬기', '교육·확산 프로그램 운영하기', '프로젝트·사내 업무 하기', '기타'];
 /** Agent 카테고리 (AgentList TaskArea) */
 export const WORK_TYPES: string[] = CATEGORIES;
 /** AgentList 결과물 형태(Output) 선택 값 */
@@ -32,7 +32,8 @@ export const IDEA_CAT_PAL: { [cat: string]: [string, string, string] } = {
   '고객 업무 이해하고 설계하기': ['#ece6f6', '#5b4a8b', 'rgba(110,90,170,.20)'],
   '산출물 만들고 다듬기': ['#fbe5d6', '#8a4a22', 'rgba(200,110,50,.22)'],
   '교육·확산 프로그램 운영하기': ['#e1f2e6', '#2f6b45', 'rgba(60,140,90,.22)'],
-  '프로젝트·사내 업무 하기': ['#fcf1c8', '#7a5c00', 'rgba(200,150,0,.25)']
+  '프로젝트·사내 업무 하기': ['#fcf1c8', '#7a5c00', 'rgba(200,150,0,.25)'],
+  '기타': ['#eeeeea', '#555555', 'rgba(120,120,120,.22)']
 };
 /** 카테고리 설명 (아이디어 쓰기 칸 · Skill · HTML 등록 폼 안내) */
 export const IDEA_CAT_DESC: { [cat: string]: string } = {
@@ -41,7 +42,8 @@ export const IDEA_CAT_DESC: { [cat: string]: string } = {
   '고객 업무 이해하고 설계하기': '인터뷰, FGI, 워크숍, 활용 방안과 To-Be 설계',
   '산출물 만들고 다듬기': '보고서, 홍보 콘텐츠, Agent와 자동화 구축, 검토',
   '교육·확산 프로그램 운영하기': '교육 자료와 교육 진행, 챌린지, 캠페인, 오픈 뒤 문의 대응',
-  '프로젝트·사내 업무 하기': '일정, 회의, 주간 보고, 계약과 정산, 메일, 경비'
+  '프로젝트·사내 업무 하기': '일정, 회의, 주간 보고, 계약과 정산, 메일, 경비',
+  '기타': '위 여섯 가지에 딱 맞지 않는 업무'
 };
 /** 스크랩했지만 원문 주소가 없을 때 Source 열에 넣는 값 */
 export const IDEA_SCRAP = '외부';

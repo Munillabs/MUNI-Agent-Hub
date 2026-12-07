@@ -11,7 +11,7 @@ import { first, ideaStage, isHttpsUrl, mmdd, ratingOf } from '../models/rules';
 import { INotice, notices } from '../models/activity';
 import { IHubApi, IIdeaPreset } from './api';
 import { AgentForm, CaseForm, HtmlForm, IdeaEditForm, ReportForm, SkillForm } from './forms';
-import { Go, IconAgent, IconBell, IconGrid, IconCases, IconHtml, IconIdeas, IconMaker, IconMarket, IconSearch, IconSkill, ConfirmBox, IAsk, Modal, Toast } from './ui';
+import { Go, IconAgent, IconBell, IconGrid, IconCases, IconHtml, IconIdeas, IconMaker, IconMarket, IconSearch, IconSkill, ConfirmBox, ConfirmLayer, IAsk, Modal, Toast } from './ui';
 import { BadgeMedal } from './badge';
 import { BadgeArt } from './badgeArt';
 import { badgeSeries, profileArt, ratioOf } from '../models/badges';
@@ -123,6 +123,8 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
      - 무엇이든 입력한 뒤 ✕ · 취소 · Esc · 브라우저 뒤로 가기를 누르면 '이대로 닫을까요?'를 물어요
      - 새로고침 · 탭 닫기는 브라우저 기본 확인 창이 떠요 */
   const [ask, setAsk] = React.useState<IAsk | undefined>(undefined);
+  // 모달이 없는 화면에서 띄우는 확인 창 (나의 작업공간 삭제 확인 등)
+  const [pageAsk, setPageAsk] = React.useState<IAsk | undefined>(undefined);
   const dirtyRef = React.useRef(false);
   const guardedRef = React.useRef(false);
   const routeRef = React.useRef<IRoute>(route);
@@ -737,6 +739,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       if (isHttpsUrl(u)) { window.open(u, '_blank', 'noopener'); toast('Teams에서 Launch Desk가 열려요'); } else { soon('Launch Desk 연결'); }
     },
     soon,
+    confirm: a => setPageAsk(a),
     toast
   } : undefined;
 
@@ -826,9 +829,9 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
   if (api && modal) {
     if (modal.kind === 'agent') {
       const cur = first(data.agents, x => x.id === modal.id);
-      modalTitle = 'Agent 소개 고치기';
+      modalTitle = 'Agent 수정하기';
       modalWidth = 720;
-      modalSub = cur ? cur.title : undefined;
+      modalSub = '기존 Agent의 소개와 이미지를 업데이트해요.';
       modalBody = cur ? <AgentForm key={cur.id} agent={cur} libName={service.listName('agents')} ideas={myMaking} linked={linkedIdeas('agent', cur.id, cur.title)} onCancel={closeModal} onSubmit={(e, ideaId) => submitAgent(cur, e, ideaId)} /> : null;
     } else if (modal.kind === 'skill') {
       const cur = modal.id ? first(data.skills, x => x.id === modal.id) || first(data.skillDrafts || [], x => x.id === modal.id) : undefined;
@@ -840,9 +843,10 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       modalBody = <SkillForm key={modal.id || 0} skill={cur} existingTitles={data.skills.map(s => s.title)} libName={service.listName('contents')} ideas={myMaking} linked={cur && !cur.draft ? linkedIdeas('skill', cur.id, cur.title) : undefined} onCancel={requestClose} onDirty={markDirty} ask={setAsk} onSubmit={(s, ideaId) => submitSkill(s, cur ? cur.id : undefined, ideaId)} />;
     } else if (modal.kind === 'html') {
       const cur = modal.id ? first(data.htmls, x => x.id === modal.id) || first(data.htmlDrafts || [], x => x.id === modal.id) : undefined;
-      modalTitle = cur && !cur.draft ? 'HTML 새 버전 올리기' : 'HTML 업로드';
+      // 신규(임시저장본 이어 쓰기 포함) = '신규 HTML 등록하기', 고치기 = 'HTML 수정하기' (Skill 모달과 같은 방식)
+      modalTitle = cur && !cur.draft ? 'HTML 수정하기' : '신규 HTML 등록하기';
       modalWidth = 720;
-      modalSub = cur ? (cur.draft ? `임시저장본 · ${cur.title}` : `${cur.title} · 지금 v${cur.version}`) : undefined;
+      modalSub = cur && !cur.draft ? '기존 HTML의 정보와 파일을 업데이트해요.' : cur ? `임시저장본 · ${cur.title}` : '동료가 브라우저에서 바로 쓸 수 있는 도구를 공유해요.';
       modalBody = <HtmlForm key={modal.id || 0} tool={cur} existingTitles={data.htmls.map(h => h.title)} libName={service.listName('contents')} ideas={myMaking} linked={cur && !cur.draft ? linkedIdeas('html', cur.id, cur.title) : undefined} onCancel={requestClose} onDirty={markDirty} ask={setAsk} onSubmit={(h, ideaId) => submitHtml(h, cur ? cur.id : undefined, ideaId)} />;
     } else if (modal.kind === 'case') {
       const cur = modal.id ? first(data.cases, x => x.id === modal.id) : undefined;
@@ -918,9 +922,9 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
           {MK_OF[route.view] ? (
             <nav className="mksub" aria-label="Marketplace 종류"><div className="wrap">
               <Go go={go} view="market" className="mks-home" current={MK_OF[route.view] === 'm'}><IconGrid />전체</Go>
-              <Go go={go} view="agents" current={MK_OF[route.view] === 'a'}><IconAgent />Agent <span>{data.agents.length}</span></Go>
-              <Go go={go} view="skills" current={MK_OF[route.view] === 's'}><IconSkill />Skill <span>{data.skills.length}</span></Go>
-              <Go go={go} view="htools" current={MK_OF[route.view] === 'h'}><IconHtml />HTML <span>{data.htmls.length}</span></Go>
+              <Go go={go} view="agents" current={MK_OF[route.view] === 'a'}><IconAgent />Agent</Go>
+              <Go go={go} view="skills" current={MK_OF[route.view] === 's'}><IconSkill />Skill</Go>
+              <Go go={go} view="htools" current={MK_OF[route.view] === 'h'}><IconHtml />HTML</Go>
             </div></nav>
           ) : null}
         </header>
@@ -1055,6 +1059,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
 
       <Modal open={!!modal && !!modalBody} title={modalTitle} sub={modalSub} width={modalWidth} onClose={guarded ? requestClose : closeModal} guard={guarded}
         overlay={ask ? <ConfirmBox ask={ask} onDone={() => setAsk(undefined)} /> : undefined}>{modalBody}</Modal>
+      <ConfirmLayer ask={modal ? undefined : pageAsk} onDone={() => setPageAsk(undefined)} />
 
       {viewer ? (
         <div className="viewer" role="dialog" aria-modal="true" aria-label={viewer.tool.title}>
