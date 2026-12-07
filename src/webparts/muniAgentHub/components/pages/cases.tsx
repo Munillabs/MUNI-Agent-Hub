@@ -141,7 +141,7 @@ function OrigFile(props: { c: ICase; s: ISolution }): JSX.Element {
   return <>
     <h3 className="mpd-h">원본 파일</h3>
     {f ? <div className="cfx-row"><span className="cfx-ic">{FileIc}</span><span className="cfx-nm"><b>{f.name}</b><small>{props.s.kind === 'skill' ? 'Skill 파일' : 'HTML 파일'}</small></span>
-      <a className="cfx-dl" href={f.url + '?download=1'} download={f.name}>내려받기 <span aria-hidden="true">↓</span></a></div>
+      <a className="cfx-dl" href={f.url + '?download=1'} download={f.name}>다운로드 <span aria-hidden="true">↓</span></a></div>
       : <p className="cfx-none">이 솔루션은 등록된 원본 파일이 없어요. 파일이 필요하면 담당자에게 문의해 주세요.</p>}
   </>;
 }

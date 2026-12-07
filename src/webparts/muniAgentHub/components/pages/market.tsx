@@ -2,7 +2,7 @@
    종류 탭(전체 · Agent · Skill · HTML)은 머리글 아래 mksub 에 있습니다. */
 import * as React from 'react';
 import { IAgent, IHtmlTool, ISkill } from '../../models/types';
-import { AGENT_TOOLS, HTML_KINDS, MADE_WITH, OUTPUTS, SCOPES, SKILL_AREAS, SKILL_EXTS, SKILL_KINDS, SKILL_TOOLS, WORK_TYPES, contains, mmdd, newestFirst } from '../../models/rules';
+import { AGENT_TOOLS, HTML_KINDS, MADE_WITH, SKILL_AREAS, SKILL_KINDS, WORK_TYPES, contains, mmdd, newestFirst } from '../../models/rules';
 import { IHubApi } from '../api';
 import { Empty, Go, Highlight, IconAgent, IconHtml, IconSkill, KindTag, ListError, Pill } from '../ui';
 import { AgentThumbSvg } from '../mv';
@@ -11,6 +11,8 @@ import { SharpLayer } from '../sharp';
 
 /** 카드 알약 = 해시태그 (시안 c66: #띄어쓰기없이) */
 const hash = (t: string): string => '#' + t.replace(/^#/, '').replace(/\s+/g, '');
+/** 띄어쓰기를 살린 해시태그 (Agent 카드: #Copilot Studio · #Agent Builder) */
+const hashSp = (t: string): string => '#' + t.replace(/^#/, '').trim();
 import { Applied, FilterState, Filters, IFilterGroup, ListSearch, anyOf, feed, heat, hotList } from './common';
 
 /** 리뷰 글(댓글) 수 */
@@ -58,13 +60,37 @@ export function MarketView(props: { api: IHubApi }): JSX.Element {
 
 function starOk(sel: string[] | undefined, avg: number): boolean {
   if (!sel || !sel.length) { return true; }
-  const min = Math.min.apply(Math, sel.map(s => s.indexOf('4.5') >= 0 ? 4.5 : 4));
+  const min = Math.min.apply(Math, sel.map(s => parseFloat(s.replace(/[^0-9.]/g, '')) || 0));
   return avg >= min;
 }
 function Sort(props: { id: string; value: string; onChange: (v: string) => void; options: [string, string][] }): JSX.Element {
   return <label className="sortsel">정렬<select id={props.id} value={props.value} onChange={e => props.onChange(e.target.value)}>{props.options.map(o => <option key={o[0]} value={o[0]}>{o[1]}</option>)}</select></label>;
 }
-const STAR_GROUP: IFilterGroup = { k: 'star', label: '별점', items: ['★ 4.5 이상', '★ 4.0 이상'] };
+const STAR_GROUP: IFilterGroup = { k: 'star', label: '별점', items: ['4.5점 이상', '4.0점 이상', '3.0점 이상'] };
+/* 사용 대상: 필터에는 새 이름, 목록에는 예전 선택 값 그대로 (Scope 열) */
+const SCOPE_LABELS: { [label: string]: string } = { '사내 구성원': '사내 업무용', '고객사 및 외부 사용자': '고객 프로젝트용' };
+const SCOPE_GROUP: IFilterGroup = { k: 'scope', label: '사용 대상', items: Object.keys(SCOPE_LABELS) };
+const scopeSel = (sel?: string[]): string[] | undefined => sel ? sel.map(x => SCOPE_LABELS[x] || x) : sel;
+/* Agent 업무 카테고리: 6개 + 기타 (목록에 없는 값이거나 비어 있는 Agent) */
+const AGENT_WORKS: string[] = WORK_TYPES.concat(WORK_TYPES.indexOf('기타') < 0 ? ['기타'] : []);
+const workOk = (sel: string[] | undefined, types: string[]): boolean => !sel || !sel.length
+  || sel.some(s => s === '기타' ? (!types.length || types.indexOf('기타') >= 0 || types.some(t => WORK_TYPES.indexOf(t) < 0)) : types.indexOf(s) >= 0);
+/* Agent 결과물 형태: 목록에 적힌 값(답변 · 문서 초안 · 표 …)을 이 묶음으로 나눠 걸러요 */
+const AGENT_OUTS: string[] = ['결과물 없음(채팅 응답)', '문서(Word)', '스프레드시트(Excel)', '프레젠테이션(PowerPoint)', '메일·Teams 메시지', 'HTML', '이미지', '오디오·영상', '코드', '기타'];
+function outGroup(v: string): string {
+  const x = (v || '').toLowerCase();
+  if (AGENT_OUTS.indexOf(v) >= 0) { return v; }
+  if (/답변|채팅|대화|응답|chat/.test(x)) { return '결과물 없음(채팅 응답)'; }
+  if (/메일|mail|teams|메시지/.test(x)) { return '메일·Teams 메시지'; }
+  if (/엑셀|excel|스프레드|표|시트|체크리스트/.test(x)) { return '스프레드시트(Excel)'; }
+  if (/ppt|파워포인트|powerpoint|프레젠테이션|발표|슬라이드/.test(x)) { return '프레젠테이션(PowerPoint)'; }
+  if (/html|웹/.test(x)) { return 'HTML'; }
+  if (/이미지|그림|image/.test(x)) { return '이미지'; }
+  if (/오디오|영상|음성|비디오|audio|video/.test(x)) { return '오디오·영상'; }
+  if (/코드|스크립트|code/.test(x)) { return '코드'; }
+  if (/문서|워드|word|보고서|초안|요약/.test(x)) { return '문서(Word)'; }
+  return '기타';
+}
 /** 검색어·필터로 아무것도 안 나올 때 (시안 .empty) */
 function NoMatch(props: { api: IHubApi; lab: string; ga: string; q: string; filtered: boolean; total: number; onClearQ: () => void; onClearF: () => void; add?: React.ReactNode; cats?: string[] }): JSX.Element {
   if (!props.total) {
@@ -112,17 +138,17 @@ export function AgentCard(props: { api: IHubApi; agent: IAgent; q?: string }): J
       <div className="bbd">
         <h3><Go go={api.go} view="agent" id={a.id} className="stretch" style={{ textDecoration: 'none' }}><Highlight text={a.title} q={props.q || ''} /></Go></h3>
         <p><Highlight text={a.summary} q={props.q || ''} /></p>
-        <div className="bpills">{a.tool ? <Pill>{hash(a.tool)}</Pill> : null}</div>
+        <div className="bpills">{a.tool ? <Pill>{hashSp(a.tool)}</Pill> : null}</div>
         <div className="ft"><span>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</span><span>리뷰 {commentCount(api, 'Agent', a.id)}</span></div>
       </div>
     </article>
   );
 }
 const AGENT_FILTERS: IFilterGroup[] = [
-  { k: 'tool', label: '만든 도구', items: AGENT_TOOLS, single: true, open: true },
-  { k: 'work', label: '카테고리', items: WORK_TYPES, open: true },
-  { k: 'out', label: '결과물 형태', items: OUTPUTS },
-  { k: 'scope', label: '사용 범위', items: SCOPES },
+  { k: 'tool', label: '제작 도구', items: AGENT_TOOLS, single: true, open: true },
+  { k: 'work', label: '업무 카테고리', items: AGENT_WORKS, open: true },
+  { k: 'out', label: '결과물 형태', items: AGENT_OUTS },
+  SCOPE_GROUP,
   { k: 'skill', label: 'Skill 사용 여부', items: ['사용함', '사용 안 함'], single: true },
   STAR_GROUP
 ];
@@ -134,25 +160,26 @@ export function AgentStore(props: { api: IHubApi }): JSX.Element {
   const [more, setMore] = React.useState(6);
   const rows = api.data.agents.filter(a => {
     const sk = fl.skill && fl.skill[0];
-    return anyOf(fl.tool, [a.tool]) && anyOf(fl.work, a.workTypes) && anyOf(fl.out, a.outputs) && anyOf(fl.scope, a.scopes)
+    return anyOf(fl.tool, [a.tool]) && workOk(fl.work, a.workTypes) && anyOf(fl.out, a.outputs.map(outGroup)) && anyOf(scopeSel(fl.scope), a.scopes)
       && (!sk || sk === '전체' || (sk === '사용함') === (a.linkedSkills.length > 0)) && starOk(fl.star, api.rating('Agent', a.id).avg)
       && (!q.trim() || [a.title, a.summary, a.workType, a.does.join(' ')].some(x => contains(x, q.trim())));
   }).sort(sort === 'new' ? (a, b) => newestFirst(a.created, b.created)
     : sort === 'star' ? (a, b) => api.rating('Agent', b.id).avg - api.rating('Agent', a.id).avg
-      : (a, b) => heat(api, 'Agent', b.id) - heat(api, 'Agent', a.id) || api.rating('Agent', b.id).avg - api.rating('Agent', a.id).avg);
+      // 인기순 = 별점 높은 순, 별점이 같으면 최신순
+      : (a, b) => api.rating('Agent', b.id).avg - api.rating('Agent', a.id).avg || newestFirst(a.created, b.created));
   return (
     <div className="wrap">
       {/* Agent 는 Hub 에서 바로 올리지 않고 Maker Lab(만들기 · 배포 흐름)으로 이어져요 */}
-      <div className="ptop mp"><div><h1>Agent</h1><p>회사에서 정식으로 쓰는 모든 Agent</p></div><Go go={api.go} view="maker" className="btn c11-pill ag-up">＋ Agent 올리기</Go></div>
+      <div className="ptop mp"><div><h1>Agent</h1><p>반복되는 업무를 도와줄 AI가 필요할 때</p></div><Go go={api.go} view="maker" className="btn c11-pill ag-up">＋ Agent 업로드</Go></div>
       {api.data.agentsError ? <ListError what="Agent" message={api.data.agentsError} /> : <div className="store">
-        <Filters idBase="hub-af" label="필터" groups={AGENT_FILTERS} value={fl} onChange={setFl} note={<>필요한 Agent가 없으면 <Go go={api.go} view="ideas">Idea Board</Go>에 제안</>} />
+        <Filters idBase="hub-af" label="필터" groups={AGENT_FILTERS} value={fl} onChange={setFl} />
         <div>
           <ListSearch id="hub-ag-q" label="Agent 검색" placeholder="Agent 이름이나 하려는 일" value={q} onChange={setQ} />
           <div className="rbar"><span className="rcount" aria-live="polite"><b>{q.trim() ? `'${q.trim()}' ` : ''}Agent {rows.length}개</b></span><Applied groups={AGENT_FILTERS} value={fl} onChange={setFl} />
             <Sort id="hub-ag-sort" value={sort} onChange={setSort} options={[['hot', '인기순'], ['new', '최신순'], ['star', '별점순']]} /></div>
           {rows.length ? <div className="g3">{rows.slice(0, more).map(a => <AgentCard key={a.id} api={api} agent={a} q={q} />)}</div>
             : <NoMatch api={api} lab="Agent" ga="가" q={q} filtered={filtered(fl)} total={api.data.agents.length} cats={fl.work} onClearQ={() => setQ('')} onClearF={() => setFl({})}
-              add={<Go go={api.go} view="maker" className="btn sm pri">＋ Agent 올리기</Go>} />}
+              add={<Go go={api.go} view="maker" className="btn sm pri">＋ Agent 업로드</Go>} />}
           {rows.length > more ? <div style={{ textAlign: 'center', margin: '28px 0 72px' }}><button type="button" className="btn" onClick={() => setMore(more + 6)}>더 보기 ({more} / {rows.length})</button></div> : <div style={{ height: 72 }} />}
         </div>
       </div>}
@@ -202,12 +229,16 @@ export function SkillCard(props: { api: IHubApi; skill: ISkill; q?: string }): J
     </article>
   );
 }
+/* 파일 형식 필터: 보이는 이름 → 확장자 */
+const SKILL_EXT_LABELS: { [label: string]: string } = { 'Markdown (.md)': 'md', 'ZIP (.zip)': 'zip', 'Skill (.skill)': 'skill' };
+const extSel = (sel?: string[]): string[] | undefined => sel ? sel.map(x => SKILL_EXT_LABELS[x] || x.replace(/^\./, '')) : sel;
+/* Skill 필터 순서: 파일 형식 > 업무 카테고리 > 유형 > 사용 대상 > 별점. 처음에는 파일 형식 · 업무 카테고리만 펼쳐 둬요
+   (활용 도구 필터는 지금 숨겨 둬요. 다시 쓰려면 SKILL_TOOLS 를 import 해서 넣어요) */
 const SKILL_FILTERS: IFilterGroup[] = [
-  { k: 'tool', label: '활용 도구', items: SKILL_TOOLS, open: true },
-  { k: 'area', label: '카테고리', items: SKILL_AREAS, open: true },
-  { k: 'kind', label: '종류', items: SKILL_KINDS },
-  { k: 'ext', label: '파일 형식', items: SKILL_EXTS.map(x => '.' + x) },
-  { k: 'scope', label: '사용 범위', items: SCOPES },
+  { k: 'ext', label: '파일 형식', items: Object.keys(SKILL_EXT_LABELS), open: true },
+  { k: 'area', label: '업무 카테고리', items: SKILL_AREAS, open: true },
+  { k: 'kind', label: '유형', items: SKILL_KINDS },
+  SCOPE_GROUP,
   STAR_GROUP
 ];
 export function SkillStore(props: { api: IHubApi }): JSX.Element {
@@ -215,25 +246,25 @@ export function SkillStore(props: { api: IHubApi }): JSX.Element {
   const [q, setQ] = React.useState('');
   const [fl, setFl] = React.useState<FilterState>({});
   const [sort, setSort] = React.useState('hot');
-  const rows = api.data.skills.filter(s => anyOf(fl.tool, s.tools) && anyOf(fl.area, s.areas) && anyOf(fl.kind, [s.kind]) && anyOf(fl.ext, ['.' + s.ext])
-    && anyOf(fl.scope, s.scopes) && starOk(fl.star, api.rating('Skill', s.id).avg)
+  const rows = api.data.skills.filter(s => anyOf(fl.tool, s.tools) && anyOf(fl.area, s.areas) && anyOf(fl.kind, [s.kind]) && anyOf(extSel(fl.ext), [s.ext])
+    && anyOf(scopeSel(fl.scope), s.scopes) && starOk(fl.star, api.rating('Skill', s.id).avg)
     && (!q.trim() || [s.title, s.summary, s.purpose, s.usage, s.fileName].some(x => contains(x, q.trim()))))
     .sort(sort === 'new' ? (a, b) => newestFirst(a.modified, b.modified)
       : sort === 'star' ? (a, b) => api.rating('Skill', b.id).avg - api.rating('Skill', a.id).avg
         : (a, b) => heat(api, 'Skill', b.id) - heat(api, 'Skill', a.id) || api.rating('Skill', b.id).avg - api.rating('Skill', a.id).avg);
   return (
     <div className="wrap">
-      <div className="ptop mp"><div><h1>Skill</h1><p>동료가 공유한, Agent에 붙여 쓰는 Skill</p></div><button type="button" className="btn c11-pill" onClick={() => api.openSkillForm()}>＋ Skill 올리기</button></div>
+      <div className="ptop mp"><div><h1>Skill</h1><p>AI에 지침과 노하우를 더해 맞춤형 결과를 얻고 싶을 때</p></div><button type="button" className="btn c11-pill" onClick={() => api.openSkillForm()}>＋ Skill 등록</button></div>
       {api.data.skillsError ? <ListError what="Skill" message={api.data.skillsError} /> : (
         <div className="store">
-          <Filters idBase="hub-sf" label="Skill 필터" groups={SKILL_FILTERS} value={fl} onChange={setFl} note={<>필요한 Skill이 없으면 <Go go={api.go} view="ideas">Idea Board</Go>에 제안</>} />
+          <Filters idBase="hub-sf" label="Skill 필터" groups={SKILL_FILTERS} value={fl} onChange={setFl} />
           <div>
             <ListSearch id="hub-sk-q" label="Skill 검색" placeholder="Skill 이름이나 하려는 일 (예: 용어 통일, 회의록 양식)" value={q} onChange={setQ} />
             <div className="rbar"><span className="rcount" aria-live="polite"><b>{q.trim() ? `'${q.trim()}' ` : ''}Skill {rows.length}개</b></span><Applied groups={SKILL_FILTERS} value={fl} onChange={setFl} />
               <Sort id="hub-sk-sort" value={sort} onChange={setSort} options={[['hot', '많이 쓰는 순'], ['new', '최신순'], ['star', '별점순']]} /></div>
             {rows.length ? <div className="g3" style={{ marginBottom: 72 }}>{rows.map(s => <SkillCard key={s.id} api={api} skill={s} q={q} />)}</div>
               : <NoMatch api={api} lab="Skill" ga="이" q={q} filtered={filtered(fl)} total={api.data.skills.length} cats={fl.area} onClearQ={() => setQ('')} onClearF={() => setFl({})}
-                add={<button type="button" className="btn sm pri" onClick={() => api.openSkillForm()}>＋ Skill 올리기</button>} />}
+                add={<button type="button" className="btn sm pri" onClick={() => api.openSkillForm()}>＋ Skill 등록</button>} />}
           </div>
         </div>
       )}
@@ -264,7 +295,7 @@ const HTML_FILTERS: IFilterGroup[] = [
   { k: 'made', label: '제작 도구', items: MADE_WITH, open: true },
   { k: 'area', label: '카테고리', items: SKILL_AREAS, open: true },
   { k: 'kind', label: '종류', items: HTML_KINDS },
-  { k: 'scope', label: '사용 범위', items: SCOPES },
+  SCOPE_GROUP,
   STAR_GROUP
 ];
 export function HtmlStore(props: { api: IHubApi }): JSX.Element {
@@ -274,14 +305,14 @@ export function HtmlStore(props: { api: IHubApi }): JSX.Element {
   const [sort, setSort] = React.useState('hot');
   const rows = api.data.htmls.filter(h => {
     const text = [h.title, h.summary, h.workType, h.area, h.output, h.does.join(' ')].join(' ');
-    return anyOf(fl.made, h.tools) && anyOf(fl.area, h.areas) && anyOf(fl.kind, [h.workType]) && anyOf(fl.scope, h.scopes)
+    return anyOf(fl.made, h.tools) && anyOf(fl.area, h.areas) && anyOf(fl.kind, [h.workType]) && anyOf(scopeSel(fl.scope), h.scopes)
       && starOk(fl.star, api.rating('Html', h.id).avg) && (!q.trim() || contains(text, q.trim()));
   }).sort(sort === 'new' ? (a, b) => newestFirst(a.modified, b.modified)
     : sort === 'star' ? (a, b) => api.rating('Html', b.id).avg - api.rating('Html', a.id).avg
       : (a, b) => heat(api, 'Html', b.id) - heat(api, 'Html', a.id));
   return (
     <div className="wrap">
-      <div className="ptop mp"><div><h1>HTML</h1><p>동료가 만든, 브라우저에서 바로 여는 도구</p></div><button type="button" className="btn c11-pill" onClick={() => api.openHtmlForm()}>＋ HTML 올리기</button></div>
+      <div className="ptop mp"><div><h1>HTML</h1><p>업무를 더 쉽고 편리하게 해 주는 웹 도구가 필요할 때</p></div><button type="button" className="btn c11-pill" onClick={() => api.openHtmlForm()}>＋ HTML 업로드</button></div>
       {api.data.htmlsError ? <ListError what="HTML" message={api.data.htmlsError} /> : (
         <div className="store">
           <Filters idBase="hub-hf" label="HTML 필터" groups={HTML_FILTERS} value={fl} onChange={setFl} note={<>필요한 HTML이 없으면 <Go go={api.go} view="ideas">Idea Board</Go>에 제안</>} />
@@ -291,7 +322,7 @@ export function HtmlStore(props: { api: IHubApi }): JSX.Element {
               <Sort id="hub-ht-sort" value={sort} onChange={setSort} options={[['hot', '많이 쓰는 순'], ['new', '최신순'], ['star', '별점순']]} /></div>
             {rows.length ? <div className="g3" style={{ marginBottom: 72 }}>{rows.map(h => <HtmlCard key={h.id} api={api} tool={h} q={q} />)}</div>
               : <NoMatch api={api} lab="HTML" ga="이" q={q} filtered={filtered(fl)} total={api.data.htmls.length} cats={fl.area} onClearQ={() => setQ('')} onClearF={() => setFl({})}
-                add={<button type="button" className="btn sm pri" onClick={() => api.openHtmlForm()}>＋ HTML 올리기</button>} />}
+                add={<button type="button" className="btn sm pri" onClick={() => api.openHtmlForm()}>＋ HTML 업로드</button>} />}
           </div>
         </div>
       )}

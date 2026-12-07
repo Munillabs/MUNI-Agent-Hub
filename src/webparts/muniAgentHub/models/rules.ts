@@ -16,13 +16,14 @@ export const HTML_OUTPUTS: string[] = ['계산 결과', '진단 점수', '추천
 export const SCOPES: string[] = ['사내 업무용', '고객 프로젝트용'];
 export const SKILL_TOOLS: string[] = ['Cowork', 'Copilot', 'Copilot Studio', 'Agent Builder'];
 /* 아래 선택 값은 HubContents 목록의 선택 열 값과 같아야 합니다 (저장과 필터가 맞도록) */
-/** 종류(Category) 중 Skill 용 */
-export const SKILL_KINDS: string[] = ['규칙', '양식', '참조 자료', '체크리스트', '업무 절차'];
+/** 유형(Category 열) 중 Skill 용. HubContents 의 Category 선택지에도 있어야 저장돼요 (scripts/add-skill-kind-choices.js) */
+export const SKILL_KINDS: string[] = ['특정 지식·자료 참조', '정해진 절차·방법 따르기', '일관된 규칙·스타일 준수', '지정된 구조·형식으로 생성', '검토·판단 기준 제공', '코드·스크립트 활용'];
 /** 종류(Category) 중 HTML 용 */
 export const HTML_KINDS: string[] = ['계산기', '대시보드', '점검표', '투표 및 설문', '판단 도우미'];
 /** Skill · HTML 카테고리 (HubContents WorkArea) */
 export const SKILL_AREAS: string[] = CATEGORIES;
-export const SKILL_EXTS: string[] = ['md', 'txt', 'docx'];
+/** Skill 파일로 받는 형식: Markdown (.md) · ZIP (.zip) · Skill (.skill). 예전에 올린 .txt · .docx 는 그대로 보여요 */
+export const SKILL_EXTS: string[] = ['md', 'zip', 'skill'];
 /** 아이디어 카테고리 (HubIdeas 의 Category 열). 시안 11/25 ib3: 6개, 색은 [종이, 글자, 형광펜] */
 export const IDEA_CATS: string[] = CATEGORIES;
 export const IDEA_CAT_PAL: { [cat: string]: [string, string, string] } = {
@@ -100,6 +101,8 @@ export function parseEffect(label: string, v: string): { label: string; before: 
 export const IDEA_ARCHIVE_DAYS = 90;
 /** 올릴 수 있는 Skill 파일 최대 크기 (1MB) */
 export const SKILL_MAX_BYTES = 1024 * 1024;
+/** .zip · .skill (묶음 파일)은 여러 파일이 들어 있어 더 크게 받아요 */
+export const SKILL_PACK_MAX_BYTES = 10 * 1024 * 1024;
 
 export function solutionLabel(k: string): string {
   const s = first(SOLUTION_KINDS, x => x.k === k);
@@ -295,7 +298,7 @@ export function extOf(name: string): string {
   return m ? m[1].toLowerCase() : '';
 }
 export function extLabel(ext: string): string {
-  return ext === 'md' ? 'md 파일' : ext === 'txt' ? '텍스트' : ext === 'docx' ? 'Word 문서' : '파일';
+  return ext === 'md' ? 'Markdown' : ext === 'zip' ? 'ZIP' : ext === 'skill' ? 'Skill 파일' : ext === 'txt' ? '텍스트' : ext === 'docx' ? 'Word 문서' : '파일';
 }
 /** SharePoint에 저장할 파일 이름. 이름이 같은 파일(예: SKILL.md)끼리 부딪치지 않게 앞에 숫자를 붙입니다. */
 export function storedSkillName(original: string, at: number = Date.now()): string {

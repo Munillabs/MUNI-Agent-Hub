@@ -346,7 +346,7 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
         <span className="ad-icon sk" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M10 4a2 2 0 1 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 1 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 1 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 1 0 0-4H5V7a1 1 0 0 1 1-1h4z" /></svg></span>
         <div className="dp-title"><h1>{k.title}</h1><p className="sub">{k.summary}</p></div>
         <div className="dp-cta">
-          <a className="btn pri big" href={k.fileUrl + '?download=1'} download={k.fileName} onClick={downloadAll}>{files.length > 1 ? `파일 받기 (${files.length}개)` : '파일 받기'}</a>
+          <a className="btn pri big" href={k.fileUrl + '?download=1'} download={k.fileName} onClick={downloadAll}>{files.length > 1 ? `파일 다운로드 (${files.length}개)` : '파일 다운로드'}</a>
           <a className="rlink" href="#report" onClick={e => { e.preventDefault(); api.openReport({ type: 'Skill', title: k.title, owner: k.author, id: k.id }); }}><span aria-hidden="true">⚠</span> 오류 신고</a>
         </div>
       </header>
@@ -367,11 +367,11 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
               <ul className="skdl" aria-label={`파일 ${files.length}개`}>{files.map((f, i) => (
                 <li key={f.stored || i} className={i === fsel ? 'on' : undefined}>
                   <button type="button" className="skdl-nm" aria-pressed={i === fsel} onClick={() => setFsel(i)}>{f.name}</button>
-                  <a className="skdl-dl" href={f.url + '?download=1'} download={f.name} aria-label={`${f.name} 받기`}>받기</a>
+                  <a className="skdl-dl" href={f.url + '?download=1'} download={f.name} aria-label={`${f.name} 다운로드`}>다운로드</a>
                 </li>
               ))}</ul>
             ) : null}
-            {!readable ? <p className="note">Word 문서는 '파일 받기'로 내려받아 확인해 주세요.</p> : err ? <p className="note">{err}</p> : text === undefined ? <p className="note">파일을 불러오는 중이에요</p> : <Clamp text={text} more="전체 보기" />}
+            {!readable ? <p className="note">{fon && (fon.ext === 'zip' || fon.ext === 'skill') ? '묶음 파일(.zip · .skill)은' : 'Word 문서는'} '파일 다운로드'로 받아 확인해 주세요.</p> : err ? <p className="note">{err}</p> : text === undefined ? <p className="note">파일을 불러오는 중이에요</p> : <Clamp text={text} more="전체 보기" />}
           </section>
         </div>
         <aside className="dp-side"><div className="box"><h3>정보</h3>
@@ -411,7 +411,7 @@ export function HtmlPage(props: { api: IHubApi; tool?: IHtmlTool }): JSX.Element
           : <span className="ad-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 13l-2 2 2 2M15 13l2 2-2 2" /></svg></span>}
         <div className="dp-title"><h1>{h.title}</h1><p className="sub">{h.summary}</p></div>
         <div className="dp-cta">
-          <a className="btn pri big" href={h.fileUrl + '?download=1'} download={h.fileName}>파일 받기</a>
+          <a className="btn pri big" href={h.fileUrl + '?download=1'} download={h.fileName}>파일 다운로드</a>
           <a className="rlink" href="#report" onClick={e => { e.preventDefault(); api.openReport({ type: 'HTML', title: h.title, owner: h.author, id: h.id }); }}><span aria-hidden="true">⚠</span> 오류 신고</a>
         </div>
       </header>

@@ -12,13 +12,8 @@ import { InlineSearch } from '../searchov';
 
 /** 배너 문구: 열 때마다 5개 중 하나를 무작위로. 색은 첫째 줄·둘째 줄로 나뉩니다(design/hub-overrides.css).
     특정 말만 강조하려면 [ ] 로 감싸세요 */
-const HERO_LINES: [string, string][] = [
-  ['우리의 AI 경험이 모여', '함께 빛나는 곳, MUNIVERSE'],
-  ['매번 반복하는 업무,', '동료의 Agent가 도와줄지도 몰라요.'],
-  ['혼자 떠올린 아이디어도,', '나누면 함께 만들 수 있어요.'],
-  ['새 프로젝트를 시작하기 전,', '비슷한 고객 사례부터 살펴볼까요?'],
-  ['내가 만든 Agent,', '누군가가 찾던 도구일지도 몰라요.']
-];
+/** 홈 메인 문구 (하나만 고정) */
+const HERO_LINE: [string, string] = ['우리의 AI 경험이 모여', '함께 빛나는 곳, MUNIVERSE'];
 /** '[강조]' → <span class="c45-k"> */
 function Hl(props: { t: string }): JSX.Element {
   const parts = props.t.split(/(\[[^\]]+\])/);
@@ -101,7 +96,7 @@ function HallOfFame(props: { api: IHubApi }): JSX.Element {
 export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.RefObject<HTMLElement> }): JSX.Element {
   const { api } = props;
   const d = api.data;
-  const line = React.useMemo(() => HERO_LINES[Math.floor(Math.random() * HERO_LINES.length)], []);
+  const line = HERO_LINE;
   const market = d.agents.length + d.skills.length + d.htmls.length;
   const gathering = d.ideas.filter(i => api.stageOf(i) === 'live').length;
   const cases = d.cases.filter(c => !c.pending);
@@ -224,11 +219,11 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
             </div>
           </div>
           <div className={zr(2, false)}>
-            <div className="zbox rv"><span className="zn">03</span><h3>고객 사례 살펴보기</h3><p>과거 프로젝트 사례를 살펴보고,<br />업무에 참고할 만한 내용을 찾아보세요.</p>
+            <div className="zbox rv"><span className="zn">03</span><h3>고객사 사례 살펴보기</h3><p>과거 프로젝트에서 활용한 다양한 솔루션을 살펴보고,<br />새로운 업무 아이디어를 발견해 보세요.</p>
               <Go go={api.go} view="cases" className="btn pri b6-more b6-home">Case Library 가기<ArrowMore /></Go></div>
-            <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}><p className="zlead rv">최근 고객 사례</p>
+            <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}><p className="zlead rv">최근 고객사 솔루션 사례</p>
               {recentSols.length ? (
-                <div className="zcases c18-cases" role="table" aria-label="최근 고객 사례">
+                <div className="zcases c18-cases" role="table" aria-label="최근 고객사 솔루션 사례">
                   <div className="cb-row cb-head" role="row"><span role="columnheader">업종</span><span role="columnheader">종류</span><span role="columnheader">솔루션</span></div>
                   {recentSols.map(({ c, k }) => { const s = c.solutions[k]; return (
                     <Go key={c.id + ':' + k} go={api.go} view="case" id={c.id} sub={k || undefined} className="cb-row">
@@ -248,9 +243,9 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
                 <button type="button" className="btn pri b6-home" onClick={() => api.launchDesk()}>공유하러 가기 ↗</button></span></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}>
               <ol className="zflow">
-                <li className="rv"><b>만들기</b><span>Copilot Studio 또는 Agent Builder에서 제작</span></li>
-                <li className="rv" style={{ '--d': '140ms' } as React.CSSProperties}><b>평가</b><span>총 5가지 영역에서 테스트</span></li>
-                <li className="rv" style={{ '--d': '280ms' } as React.CSSProperties}><b>배포</b><span>배포 전용 Agent에게 신청</span></li>
+                <li className="rv"><b>제작</b><span>Copilot Studio 또는<br />Agent Builder에서 제작</span></li>
+                <li className="rv" style={{ '--d': '140ms' } as React.CSSProperties}><b>소개</b><span>Agent의 활용 목적과<br />주요 기능 소개</span></li>
+                <li className="rv" style={{ '--d': '280ms' } as React.CSSProperties}><b>등록 신청</b><span>Agent를 통해<br />정식 등록 신청</span></li>
               </ol></div>
           </div>
         </section>

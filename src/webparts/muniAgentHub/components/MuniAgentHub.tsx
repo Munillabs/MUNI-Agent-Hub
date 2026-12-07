@@ -827,16 +827,21 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     if (modal.kind === 'agent') {
       const cur = first(data.agents, x => x.id === modal.id);
       modalTitle = 'Agent 소개 고치기';
+      modalWidth = 720;
       modalSub = cur ? cur.title : undefined;
       modalBody = cur ? <AgentForm key={cur.id} agent={cur} libName={service.listName('agents')} ideas={myMaking} linked={linkedIdeas('agent', cur.id, cur.title)} onCancel={closeModal} onSubmit={(e, ideaId) => submitAgent(cur, e, ideaId)} /> : null;
     } else if (modal.kind === 'skill') {
       const cur = modal.id ? first(data.skills, x => x.id === modal.id) || first(data.skillDrafts || [], x => x.id === modal.id) : undefined;
-      modalTitle = cur && !cur.draft ? 'Skill 새 버전 올리기' : 'Skill 올리기';
-      modalSub = cur ? (cur.draft ? `임시저장본 · ${cur.title}` : `${cur.title} · 지금 v${cur.version}`) : undefined;
+      // 신규(임시저장본 이어 쓰기 포함) = '신규 Skill 등록하기', 고치기(SCR-SK-031) = 'Skill 수정하기'
+      modalTitle = cur && !cur.draft ? 'Skill 수정하기' : '신규 Skill 등록하기';
+      // 입력칸 한 줄(오른쪽 안내 칸 없음)이라 모달도 좁게
+      modalWidth = 720;
+      modalSub = cur && !cur.draft ? '기존 Skill의 정보와 파일을 업데이트해요.' : cur ? `임시저장본 · ${cur.title}` : '동료와 함께 사용할 Skill을 공유해요.';
       modalBody = <SkillForm key={modal.id || 0} skill={cur} existingTitles={data.skills.map(s => s.title)} libName={service.listName('contents')} ideas={myMaking} linked={cur && !cur.draft ? linkedIdeas('skill', cur.id, cur.title) : undefined} onCancel={requestClose} onDirty={markDirty} ask={setAsk} onSubmit={(s, ideaId) => submitSkill(s, cur ? cur.id : undefined, ideaId)} />;
     } else if (modal.kind === 'html') {
       const cur = modal.id ? first(data.htmls, x => x.id === modal.id) || first(data.htmlDrafts || [], x => x.id === modal.id) : undefined;
-      modalTitle = cur && !cur.draft ? 'HTML 새 버전 올리기' : 'HTML 올리기';
+      modalTitle = cur && !cur.draft ? 'HTML 새 버전 올리기' : 'HTML 업로드';
+      modalWidth = 720;
       modalSub = cur ? (cur.draft ? `임시저장본 · ${cur.title}` : `${cur.title} · 지금 v${cur.version}`) : undefined;
       modalBody = <HtmlForm key={modal.id || 0} tool={cur} existingTitles={data.htmls.map(h => h.title)} libName={service.listName('contents')} ideas={myMaking} linked={cur && !cur.draft ? linkedIdeas('html', cur.id, cur.title) : undefined} onCancel={requestClose} onDirty={markDirty} ask={setAsk} onSubmit={(h, ideaId) => submitHtml(h, cur ? cur.id : undefined, ideaId)} />;
     } else if (modal.kind === 'case') {
@@ -903,9 +908,9 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
           {/* menu-host: 메뉴 안을 누를 때 '바깥 누르면 닫기'가 먼저 메뉴를 닫아 클릭이 사라지지 않게 */}
           <div className="mktmenu menu-host" id="hub-mkmenu" hidden={menu !== 'market'} onMouseEnter={() => setMenu('market')}>
             <div className="wrap"><div className="mk-grid">
-              <Go go={go} view="agents" className="mk-card"><span className="mk-top"><IconAgent /><em>{data.agents.length}</em></span><b>Agent</b><span>반복되는 업무를 도와줄 AI가 필요할 때</span></Go>
-              <Go go={go} view="skills" className="mk-card"><span className="mk-top"><IconSkill /><em>{data.skills.length}</em></span><b>Skill</b><span>AI에 지침과 노하우를 더해 맞춤형 결과를 얻고 싶을 때</span></Go>
-              <Go go={go} view="htools" className="mk-card"><span className="mk-top"><IconHtml /><em>{data.htmls.length}</em></span><b>HTML</b><span>업무를 더 쉽고 편리하게 해 주는 웹 도구가 필요할 때</span></Go>
+              <Go go={go} view="agents" className="mk-card"><span className="mk-top"><IconAgent /></span><b>Agent</b><span>반복되는 업무를 도와줄 AI가 필요할 때</span></Go>
+              <Go go={go} view="skills" className="mk-card"><span className="mk-top"><IconSkill /></span><b>Skill</b><span>AI에 지침과 노하우를 더해 맞춤형 결과를 얻고 싶을 때</span></Go>
+              <Go go={go} view="htools" className="mk-card"><span className="mk-top"><IconHtml /></span><b>HTML</b><span>업무를 더 쉽고 편리하게 해 주는 웹 도구가 필요할 때</span></Go>
               <Go go={go} view="market" className="mk-all"><b>Marketplace 전체 보기 →</b><span>동료들이 만든 다양한 도구와 자료를 살펴보세요</span></Go>
             </div></div>
           </div>
@@ -934,6 +939,16 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       </main>
 
       {/* 푸터: 왼쪽 큰 문구 + 오른쪽 사이트맵(가로로 4묶음) + 아래 안내 링크 한 줄 + 저작권 */}
+      {route.view !== 'home' ? (
+        /* 홈이 아닌 화면: 예전처럼 한 줄짜리 작은 푸터 (도움말 링크 + 저작권) */
+        <footer className="sfoot" ref={footRef}><div className="wrap"><nav aria-label="도움말">
+          <a href="#guide" onClick={e => { e.preventDefault(); go('maker'); }}>이용 가이드</a>
+          <a href="#" onClick={e => { e.preventDefault(); soon('Hub 운영 기준'); }}>Hub 운영 기준</a>
+          <a href="#" onClick={e => { e.preventDefault(); soon('문의 채널'); }}>문의 (Teams 채널)</a>
+          <a href="#" onClick={e => { e.preventDefault(); soon('개인정보·보안 안내'); }}>개인정보·보안 안내</a>
+        </nav><span>© MUNI LABS · AI Hub</span></div></footer>
+      ) : (
+      /* 홈: 사이트맵 푸터 */
       <footer className="sfoot smap" ref={footRef}><div className="wrap">
         <div className="smap-in">
           <p className="smap-tag"><a href="#home" onClick={e => { e.preventDefault(); goHome(); }}>우리의 AI 경험이 모여<br />함께 빛나는 곳, MUNI<b>VERSE</b></a></p>
@@ -963,6 +978,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
           </div>
         </div>
       </div></footer>
+      )}
 
       {menu === 'notif' && api ? (
         <>
