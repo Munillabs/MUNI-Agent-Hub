@@ -9,7 +9,7 @@ import {
 } from '../models/rules';
 
 import { AgentThumbSvg } from './mv';
-import { makeHtmlThumb, thumbFromImage } from './autothumb';
+import { thumbFromImage } from './autothumb';
 
 type Errors = { [field: string]: string };
 
@@ -1064,12 +1064,8 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
   const kept = files.filter(x => !!x.stored);
   // 버전은 새 파일을 올렸을 때만 올라가요
   const uploaded = !!cur && added.length > 0;
-  // 썸네일 자동 만들기: 새로 올린 첫 .html 의 첫 화면을 찍어 썸네일로 (스크립트 없이 그려서, 비어 보이면 이름 카드).
-  // 사용자가 썸네일을 직접 골랐거나 이미 썸네일이 있는 HTML 이면 만들지 않아요
-  const firstHtml = files.filter(x => !x.stored && (x.ext === 'html' || x.ext === 'htm') && x.text !== undefined)[0];
-  const ownThumb = (!!thumb.file && !thumb.auto) || (!!cur && !!cur.thumb && !thumb.drop);
-  // 결과 이미지 1번을 올리면, 썸네일을 직접 고르지 않은 경우 그 이미지를 잘라 썸네일(2:1) · 프로필(정사각형)로 써요.
-  // 우선순위: 결과 이미지 1번 > (지금 썸네일) > HTML 첫 화면 캡처 > 이름 카드. 썸네일을 직접 올리는 칸은 없어요
+  // 결과 이미지 1번을 올리면 그 이미지를 잘라 썸네일(2:1) · 프로필(정사각형)로 써요.
+  // HTML 파일 첫 화면 캡처 · 이름 카드로 프로필을 자동으로 만드는 기능은 뺐어요
   const shot1 = shots[0] && shots[0].file ? shots[0].file : undefined;
   React.useEffect(() => {
     // 썸네일 칸이 없어서, 결과 이미지 1번을 새로 올리면 지금 썸네일이 있어도 그걸로 바꿔요
@@ -1081,15 +1077,6 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
     }, () => undefined);
     return () => { live = false; };
   }, [shot1 ? shot1.url : '']);
-  React.useEffect(() => {
-    if (!firstHtml || ownThumb) { return undefined; }
-    let live = true;
-    makeHtmlThumb(firstHtml.text || '', f.title.trim() || firstHtml.name.replace(/\.[^.]+$/, ''), f.summary.trim()).then(t => {
-      if (!live) { return; }
-      setThumb0(prev => prev.file && (!prev.auto || prev.auto === 'shot') ? prev : { file: { ext: t.ext, data: t.data, url: t.url, name: t.name, size: t.size }, drop: false, auto: t.how });
-    }, () => undefined);
-    return () => { live = false; };
-  }, [firstHtml ? firstHtml.key : '']);
   /** 값 검사: 올리기 · 임시저장 모두 같은 검사 */
   /** 값 검사. 올리기 · 임시저장 모두 같은 필수 기준: HTML 파일 · 이름 · 업무 카테고리 · 한 줄 소개 · 결과물 · 이런 일을 해요 */
   const check = (asDraft: boolean = false): Errors => {
