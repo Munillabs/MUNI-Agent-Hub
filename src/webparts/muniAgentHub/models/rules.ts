@@ -230,8 +230,9 @@ export function newestFirst(a: string, b: string): number {
 /* ---------- 아이디어 단계 (HubIdeas) ----------
    완성(상태 '완성' 또는 완성일) > 보관됨(상태 '보관' 또는 보관일, 단 그 뒤에 보관 해제했으면 아님)
    > 제작 중(시작일) > 모집 중. 함께 만드는 사람 없이 90일이 지나면 계산으로도 보관됨.
-   모집 중 안에서도 공감 10개 또는 만들래요 1명부터는 '함께할 사람 찾기' 단계로 보여 줍니다. */
-export const IDEA_LIKE_GOAL = 10;
+   단계 게이트: 공감 IDEA_LIKE_GOAL개 이상 → 함께 만들 사람 모집('함께해요' 열림) → 만들기 시작 → 결과물 연결 후 완성 */
+/** 함께 만들 사람 모집이 열리는 공감 수. 초기 사용자 규모에 맞춰 낮게(3) 시작하고, 운영 데이터를 보며 이 값 하나만 바꿔 조정해요 */
+export const IDEA_LIKE_GOAL = 3;
 /** HubIdeas 상태(Status) 선택 값 */
 export const IDEA_STATUS = { live: '모집 중', making: '제작 중', done: '완성', archived: '보관' };
 /** HubIdeas 빈도(Frequency) 선택 값과 한 달 횟수 */

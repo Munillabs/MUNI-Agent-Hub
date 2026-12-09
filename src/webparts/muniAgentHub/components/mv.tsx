@@ -102,7 +102,7 @@ export function ThemeSwitch(props: { dark: boolean; onToggle: () => void }): JSX
   const l = props.dark ? '다크 모드 켜짐 · 누르면 라이트 모드' : '다크 모드 꺼짐 · 누르면 다크 모드';
   return (
     <button type="button" className="thm" id="mv-themeBtn" role="switch" aria-checked={props.dark} aria-label={l} title={l} onClick={props.onToggle}>
-      <span className="thm-track" aria-hidden="true"><span className="thm-knob">
+      <span className="thm-track" aria-hidden="true"><span className="thm-txt">{props.dark ? 'DARK' : 'LIGHT'}</span><span className="thm-knob">
         <svg className="thm-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6" /><path d="M12 3.5v1.8M12 18.7v1.8M3.5 12h1.8M18.7 12h1.8M6 6l1.3 1.3M16.7 16.7L18 18M6 18l1.3-1.3M16.7 7.3L18 6" /></svg>
         <svg className="thm-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.2 7.2 0 0 1 9.5 5a7.2 7.2 0 1 0 9.5 9.5z" /></svg>
       </span></span>

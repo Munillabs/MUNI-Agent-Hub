@@ -494,12 +494,12 @@ export class HubService {
       ['Id', 'Title', 'Status', 'Detail', 'Pain', 'Frequency', 'MinutesPerRun', 'StartedOn', 'DoneAt', 'ResultRef', 'ArchivedOn', 'RevivedOn', 'Created', 'Modified']
         .concat(AUTHOR, ppl('Makers')), ['Author', 'Makers'],
       // 카테고리(Category) · 출처(ScrapSource) 열은 11/25 시안에서 더해져 아직 없을 수 있어 따로 읽어 봅니다
-      [{ select: ppl('LikedBy'), expand: ['LikedBy'] }, { select: [catName] }, { select: ['ScrapSource'] }], undefined, 5000);
+      [{ select: ppl('LikedBy'), expand: ['LikedBy'] }, { select: [catName] }, { select: ['ScrapSource'] }, { select: ppl('Lead'), expand: ['Lead'] }], undefined, 5000);
     const people = (v: any): IPerson[] => HubService.users(v).map(person).filter(p => !!p) as IPerson[];
     return rows.map((r: any): IIdea => ({
       id: r.Id, title: str(r.Title), category: choices(r[catName])[0] || '', source: HubService.isCaseSrc(str(r.ScrapSource)) ? '' : str(r.ScrapSource),
       caseRef: HubService.isCaseSrc(str(r.ScrapSource)) ? HubService.caseRefOf(r.ScrapSource) : undefined, detail: str(r.Detail), status: str(r.Status),
-      likers: people(r.LikedBy), makers: people(r.Makers),
+      likers: people(r.LikedBy), makers: people(r.Makers), lead: r.Lead && r.Lead.Id ? person(r.Lead) : undefined,
       startedOn: str(r.StartedOn), doneAt: str(r.DoneAt), resultRef: str(r.ResultRef), archivedOn: str(r.ArchivedOn), revivedOn: str(r.RevivedOn),
       pain: str(r.Pain), frequency: str(r.Frequency), minutes: num(r.MinutesPerRun),
       author: person(r.Author), created: str(r.Created), modified: str(r.Modified)
@@ -595,10 +595,18 @@ export class HubService {
     return this.togglePerson(ideaId, 'Makers', meId, on);
   }
   /** 만들기 시작 / 중지 */
-  public async setStarted(ideaId: number, on: boolean): Promise<string> {
+  /** 만들기 시작 / 멈춤. 시작하면 누른 사람(leadId)을 진행 책임자(Lead)로 남기고, 멈추면 비워요.
+      Lead 열이 없으면(scripts/add-idea-lead-column.js 를 아직 안 돌렸으면) 책임자 없이 시작만 저장해요 */
+  public async setStarted(ideaId: number, on: boolean, leadId?: number): Promise<string> {
     const at = on ? new Date().toISOString() : '';
-    await this.merge(this.lists.ideas, ideaId, { StartedOn: at || null, Status: on ? IDEA_STATUS.making : IDEA_STATUS.live });
+    const base = { StartedOn: at || null, Status: on ? IDEA_STATUS.making : IDEA_STATUS.live };
+    try { await this.merge(this.lists.ideas, ideaId, { ...base, LeadId: on && leadId ? leadId : null }); }
+    catch (e) { if (!(e instanceof HubError && e.status === 400)) { throw e; } await this.merge(this.lists.ideas, ideaId, base); }
     return at;
+  }
+  /** 진행 책임자 넘기기 (함께 만드는 사람 중 한 명에게) */
+  public async setLead(ideaId: number, leadId: number): Promise<void> {
+    await this.merge(this.lists.ideas, ideaId, { LeadId: leadId });
   }
   /** 만들기 완료: 상태 '완성' + 완성일 + 결과물(Agent·Skill·HTML 이름 또는 주소, 비워도 됨) */
   /** 결과물 연결 풀기: 다른 아이디어로 바꿔 연결할 때 예전 아이디어는 '제작 중'으로 되돌리고 완성일 · 결과물을 비웁니다 */

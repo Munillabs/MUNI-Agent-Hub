@@ -9,7 +9,7 @@ import {
 } from '../models/rules';
 
 import { AgentThumbSvg } from './mv';
-import { HTML_THUMB_EXAMPLE } from './thumbExample';
+import { makeHtmlThumb, thumbFromImage } from './autothumb';
 
 type Errors = { [field: string]: string };
 
@@ -192,7 +192,7 @@ function checkText(v: string, o: { what: string; max: number; req?: boolean }): 
   return '';
 }
 /** 'Skill · HTML · Agent' 이럴 때 써요 최대 항목 수 */
-const PURPOSE_MAX = 4;
+const PURPOSE_MAX = 5;
 /** '이런 일을 해요' 최대 항목 수 */
 const DOES_MAX = 5;
 /** '이렇게 말해 보세요' 최대 예시 질문 수 */
@@ -356,7 +356,8 @@ function IdeaLinkField(props: { id: string; kind: 'Skill' | 'HTML' | 'Agent'; id
 const THUMB_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 /** icon: 썸네일과 함께 고른 상세 화면 프로필 (정사각형, 첨부 파일 icon.*) */
-interface IThumbState { file?: { ext: string; data: ArrayBuffer; url: string; name: string; size: number }; icon?: { ext: string; data: ArrayBuffer; url: string; name: string; size: number }; drop: boolean }
+/** auto: 자동으로 만든 썸네일 (shot = 결과 이미지 1번을 잘라 만듦, capture = HTML 첫 화면 캡처, card = 이름 카드). 사용자가 직접 고르면 없어요 */
+interface IThumbState { file?: { ext: string; data: ArrayBuffer; url: string; name: string; size: number }; icon?: { ext: string; data: ArrayBuffer; url: string; name: string; size: number }; drop: boolean; auto?: 'capture' | 'card' | 'shot' }
 function useThumb(): [IThumbState, React.Dispatch<React.SetStateAction<IThumbState>>] {
   const [t, setT] = React.useState<IThumbState>({ drop: false });
   // 미리보기 주소 정리
@@ -545,7 +546,7 @@ function ThumbCropper(props: { file: File; src: string; onCancel: () => void; on
 }
 
 /** fallback: 아직 고른 썸네일이 없을 때 대신 보여 줄 그림 (Agent는 카드의 기본 그림, HTML은 예시 그림). fallbackLabel: 그 그림 위 표시 */
-function ThumbField(props: { id: string; current?: string; currentIcon?: string; fallback?: React.ReactNode; fallbackLabel?: string; value: IThumbState; onChange: (v: IThumbState) => void; errors: Errors; setErrors: React.Dispatch<React.SetStateAction<Errors>>; ratio: string }): JSX.Element {
+function ThumbField(props: { id: string; busy?: boolean; current?: string; currentIcon?: string; fallback?: React.ReactNode; fallbackLabel?: string; value: IThumbState; onChange: (v: IThumbState) => void; errors: Errors; setErrors: React.Dispatch<React.SetStateAction<Errors>>; ratio: string }): JSX.Element {
   const v = props.value;
   const bad = (m: string): void => props.setErrors(e => ({ ...e, thumb: m }));
   // 자르는 중인 원본, 마지막으로 고른 원본 (다시 자르기용)
@@ -566,7 +567,7 @@ function ThumbField(props: { id: string; current?: string; currentIcon?: string;
   // 새로 고르면 새 프로필, 아니면 지금 프로필
   const iconShown = v.file ? (v.icon ? v.icon.url : '') : (!v.drop && (props.currentIcon || '')) || '';
   return (
-    <Field k="thumb" label="썸네일 이미지 (선택)" hint={crop ? undefined : `Marketplace 카드와 상세 화면 프로필에 보여요. 가로가 긴 이미지(${props.ratio})가 잘 맞아요. 고르면 카드에 보일 부분과 프로필(정사각형)에 보일 부분을 차례로 맞춰요. 없으면 기본 그림이 나와요.`} errors={props.errors}>
+    <Field k="thumb" label={<>썸네일 이미지 (선택){v.auto ? <span className="lmax auto">{v.auto === 'shot' ? '결과 이미지로 자동 생성' : v.auto === 'capture' ? '첫 화면으로 자동 생성' : '이름으로 자동 생성'}</span> : null}{props.busy ? <span className="lmax">자동 썸네일 만드는 중…</span> : null}</>} hint={crop ? undefined : `Marketplace 카드와 상세 화면 프로필에 보여요. 가로가 긴 이미지(${props.ratio})가 잘 맞아요. 고르면 카드에 보일 부분과 프로필(정사각형)에 보일 부분을 차례로 맞춰요. 없으면 기본 그림이 나와요.`} errors={props.errors}>
       {crop ? <ThumbCropper file={crop.file} src={crop.src} onCancel={() => setCrop(undefined)} onError={bad}
         onDone={f => { props.setErrors(e => { const n = { ...e }; delete n.thumb; return n; }); props.onChange({ file: f.thumb, icon: f.icon, drop: false }); setCrop(undefined); }} /> : <>
       <div className="thumbpick">
@@ -625,7 +626,7 @@ function ShotsField(props: { id: string; current?: IImage[]; value: IThumbState[
     }, () => bad('이미지를 읽지 못했어요. 다시 골라 주세요.'));
   };
   return (
-    <Field k="shots" label={n > 1 ? `결과 이미지 (선택, 최대 ${n}장)` : '결과 이미지 (선택)'} hintTop={props.tiles} hint={props.hint || "상세 화면의 '제작자는 이렇게 썼어요' 아래에 같은 크기의 칸으로 보여요. 넣지 않으면 이미지 칸이 보이지 않아요."} errors={props.errors}>
+    <Field k="shots" label={n > 1 ? `결과 이미지 (선택, 최대 ${n}장)` : '결과 이미지 (선택)'} hintTop={props.tiles || !!props.hint} hint={props.hint || "상세 화면의 '제작자는 이렇게 썼어요' 아래에 같은 크기의 칸으로 보여요. 넣지 않으면 이미지 칸이 보이지 않아요."} errors={props.errors}>
       <div className={'shotgrid n' + n + (props.tiles || props.look ? ' tiles' : '') + (props.look ? ' look' : '')}>
         {props.value.map((v, i) => {
           const slot = i + 1;
@@ -789,14 +790,15 @@ function changedOf(pairs: [string, boolean][]): string[] { return pairs.filter(x
 const sameSet = (a: string[], b: string[]): boolean => a.slice().sort().join('\n') === b.slice().sort().join('\n');
 const sameLines = (a: string, b: string): boolean => splitLines(a).join('\n') === splitLines(b).join('\n');
 /** 올라가 있는 Skill · HTML 을 고칠 때 업데이트 기록을 알아서 남겨요.
-    - 무엇이든 바뀌었는데 버전을 그대로 두었으면 한 단계 올려요 (1.0 → 1.1)
+    - 새 파일을 올렸을 때만 버전을 한 단계 올려요 (1.0 → 1.1). 소개 · 설명 같은 내용만 바꾸면 버전은 그대로
     - 변경 내용을 비워 두면: 파일만 → '파일 변경', 내용만 → '내용 수정 (바뀐 항목)', 둘 다 → '파일 변경 · 내용 수정 (…)'
     - 아무것도 안 바뀌었으면 버전 · 기록은 그대로 (적은 변경 내용이 있으면 그것은 남겨요)
-    cur 가 없으면(새로 올리기 · 임시저장본) 적은 버전 · 변경 내용 그대로 */
+    cur 가 없으면(새로 올리기 · 임시저장본) 버전 1.0 · 변경 내용 '신규 등록' */
 function autoRelease(cur: { version: string; changeNote: string } | undefined, v: string, typed: string, fileChanged: boolean, changed: string[]): { v: string; note: string } {
-  if (!cur) { return { v, note: typed }; }
+  // 새로 등록(임시저장본을 처음 올릴 때 포함): 버전은 항상 1.0, 변경 내용은 '신규 등록'
+  if (!cur) { return { v: '1.0', note: '신규 등록' }; }
   const auto = [fileChanged ? '파일 변경' : '', changed.length ? `내용 수정 (${changed.join(', ')})` : ''].filter(x => !!x).join(' · ');
-  if ((auto || typed) && compareVersion(v, cur.version) === 0) { v = nextVersion(cur.version); }
+  if (fileChanged && compareVersion(v, cur.version) === 0) { v = nextVersion(cur.version); }
   const note = typed || (compareVersion(v, cur.version) !== 0 ? (auto || '정보 수정') : cur.changeNote);
   return { v, note };
 }
@@ -870,7 +872,8 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
   };
   const added = files.filter(x => !x.stored);
   const kept = files.filter(x => !!x.stored);
-  const filesChanged = !!cur && (added.length > 0 || kept.length !== cur.files.length);
+  // 버전은 새 파일을 올렸을 때만 올라가요
+  const uploaded = !!cur && added.length > 0;
   const secretIn = added.filter(x => !!x.text && looksLikeSecret(x.text)).map(x => x.name);
 
   /** 값 검사: 올리기 · 임시저장 모두 같은 검사 (필수: 파일 · 이름 · 한 줄 소개 · 카테고리 · 이럴 때 써요) */
@@ -882,14 +885,14 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
     if (!t) { e.name = '이름을 적어 주세요.'; } else if (props.existingTitles.indexOf(t) >= 0 && (!cur || cur.title !== t)) { e.name = `'${t}'은(는) 이미 등록된 이름이에요.`; }
     else { const m = checkText(t, { what: '이름', max: 24 }); if (m) { e.name = m; } }
     { const m = checkText(f.summary, { what: '한 줄 소개', max: 9999, req: true }); if (m) { e.desc = m; } }
-    if (!f.area) { e.area = '카테고리를 골라 주세요.'; }
-    { const l = splitLines(f.purpose); const m = checkLines(l, { what: '쓰는 상황', min: 1, max: PURPOSE_MAX, len: 80 }); if (m) { e.purpose = m; } else if (l.some(looksLikeSecret)) { e.purpose = SECRET_MSG; } }
+    if (!f.area) { e.area = '업무 카테고리를 골라 주세요.'; }
+    { const l = splitLines(f.purpose); const m = checkLines(l, { what: '이럴 때 써요', min: 1, max: PURPOSE_MAX, len: 80 }); if (m) { e.purpose = m; } else if (l.some(looksLikeSecret)) { e.purpose = SECRET_MSG; } }
     if (f.usage.trim().length > 1000) { e.usage = `1000자 이하로 적어 주세요. (지금 ${f.usage.trim().length}자)`; }
     else if (looksLikeSecret(f.usage)) { e.usage = SECRET_MSG; }
     { const m = checkText(f.changeNote, { what: '변경 내용', max: 120, req: pub }); if (m) { e.changeNote = m; } }
     const v = f.version.trim();
-    if (!isVersion(v)) { e.version = '버전은 1.0처럼 숫자와 점으로 적어 주세요.'; }
-    else if (pub && cur && compareVersion(v, cur.version) < 0) { e.version = `지금 버전(${cur.version})보다 낮게 적을 수 없어요.`; }
+    // 버전은 직접 고치지 않아요 (수정하면 저장할 때 한 단계 자동으로 올라가요)
+    if (!pub && !isVersion(v)) { e.version = '버전은 1.0처럼 숫자와 점으로 적어 주세요.'; }
     if (errors.shots) { e.shots = errors.shots; }
     return e;
   };
@@ -912,7 +915,7 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
       ['이름', t !== cur.title], ['한 줄 소개', f.summary.trim() !== cur.summary], ['카테고리', f.area !== (cur.areas[0] || '')], ['종류', f.kind !== cur.kind],
       ['이럴 때 써요', !sameLines(f.purpose, cur.purpose)], ['제작자는 이렇게 썼어요', f.usage.trim() !== cur.usage.trim()],
       ['결과 이미지', shots.some(x => !!x.file || x.drop)], ['사용 대상', !sameSet(scopes, cur.scopes)]]) : [];
-    const { v, note } = autoRelease(pub ? cur : undefined, f.version.trim(), f.changeNote.trim(), filesChanged, changed);
+    const { v, note } = autoRelease(pub ? cur : undefined, pub && cur ? cur.version : f.version.trim(), f.changeNote.trim(), uploaded, changed);
     setBusy(true);
     setFailure(undefined);
     try {
@@ -974,8 +977,8 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
         {/* 업데이트 기록: 고칠 때만, 필수 영역 맨 끝 (새로 등록하면 1.0 · 신규 등록) */}
         {pub ? <fieldset className="field upd-rec" style={{ border: 0, padding: 0, margin: '0 0 4px' }}><legend>업데이트 기록<Req /></legend>
           <div className="row2">
-            <Field id="hub-sk-ver" k="version" label="버전" hint={pub ? `지금 ${cur!.version} · 고치면 자동으로 올라가요` : '처음에는 1.0'} errors={errors}><input id="hub-sk-ver" placeholder="1.0" value={f.version} onChange={e => set('version', e.target.value)} {...inv(errors, 'version')} /></Field>
-            <Field id="hub-sk-chg" k="changeNote" label="변경 내용" req={true} hint="이번에 무엇을 고쳤는지 적어 주세요. 업데이트 기록 탭에 남아요" errors={errors}><input id="hub-sk-chg" maxLength={120} placeholder={pub ? '예: 오래된 문서 표시 규칙 추가' : '처음 공유'} value={f.changeNote} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
+            <Field id="hub-sk-ver" k="version" label="버전" hint={uploaded ? '파일 업데이트로 버전이 올라가요' : '파일을 새로 올릴 때만 버전이 올라가요'} errors={errors}><p id="hub-sk-ver" className="ver-auto">v{uploaded ? nextVersion(cur!.version) : cur!.version}</p></Field>
+            <Field id="hub-sk-chg" k="changeNote" label="변경 내용" req={true} hint="업데이트 기록에 남아요" errors={errors}><input id="hub-sk-chg" maxLength={120} placeholder={pub ? '예: 오래된 문서 표시 규칙 추가' : '처음 공유'} value={f.changeNote} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
           </div>
         </fieldset> : null}
         <Fold icon={MORE_IC} title="활용 방법" sub="제작자는 이렇게 썼어요 · 결과 이미지">
@@ -1018,7 +1021,6 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
   // 만든 도구(활용 도구)는 폼에서 뺐어요. 고칠 때는 예전에 고른 값을 그대로 저장해요
   const [made] = React.useState<string[]>(cur ? cur.tools.slice() : []);
   const [thumb, setThumb0] = useThumb();
-  const setThumb: React.Dispatch<React.SetStateAction<IThumbState>> = v => { setThumb0(v); dirty(); };
   const [shots, setShot0] = useShots(2);
   const setShot = (slot: number, v: IThumbState): void => { setShot0(slot, v); dirty(); };
   const [busy, setBusy] = React.useState(false);
@@ -1060,7 +1062,34 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
   };
   const added = files.filter(x => !x.stored);
   const kept = files.filter(x => !!x.stored);
-  const filesChanged = !!cur && (added.length > 0 || kept.length !== cur.files.length);
+  // 버전은 새 파일을 올렸을 때만 올라가요
+  const uploaded = !!cur && added.length > 0;
+  // 썸네일 자동 만들기: 새로 올린 첫 .html 의 첫 화면을 찍어 썸네일로 (스크립트 없이 그려서, 비어 보이면 이름 카드).
+  // 사용자가 썸네일을 직접 골랐거나 이미 썸네일이 있는 HTML 이면 만들지 않아요
+  const firstHtml = files.filter(x => !x.stored && (x.ext === 'html' || x.ext === 'htm') && x.text !== undefined)[0];
+  const ownThumb = (!!thumb.file && !thumb.auto) || (!!cur && !!cur.thumb && !thumb.drop);
+  // 결과 이미지 1번을 올리면, 썸네일을 직접 고르지 않은 경우 그 이미지를 잘라 썸네일(2:1) · 프로필(정사각형)로 써요.
+  // 우선순위: 결과 이미지 1번 > (지금 썸네일) > HTML 첫 화면 캡처 > 이름 카드. 썸네일을 직접 올리는 칸은 없어요
+  const shot1 = shots[0] && shots[0].file ? shots[0].file : undefined;
+  React.useEffect(() => {
+    // 썸네일 칸이 없어서, 결과 이미지 1번을 새로 올리면 지금 썸네일이 있어도 그걸로 바꿔요
+    if (!shot1) { return undefined; }
+    let live = true;
+    thumbFromImage(shot1.url).then(t => {
+      if (!live) { return; }
+      setThumb0({ file: t.thumb, icon: t.icon, drop: false, auto: 'shot' });
+    }, () => undefined);
+    return () => { live = false; };
+  }, [shot1 ? shot1.url : '']);
+  React.useEffect(() => {
+    if (!firstHtml || ownThumb) { return undefined; }
+    let live = true;
+    makeHtmlThumb(firstHtml.text || '', f.title.trim() || firstHtml.name.replace(/\.[^.]+$/, ''), f.summary.trim()).then(t => {
+      if (!live) { return; }
+      setThumb0(prev => prev.file && (!prev.auto || prev.auto === 'shot') ? prev : { file: { ext: t.ext, data: t.data, url: t.url, name: t.name, size: t.size }, drop: false, auto: t.how });
+    }, () => undefined);
+    return () => { live = false; };
+  }, [firstHtml ? firstHtml.key : '']);
   /** 값 검사: 올리기 · 임시저장 모두 같은 검사 */
   /** 값 검사. 올리기 · 임시저장 모두 같은 필수 기준: HTML 파일 · 이름 · 업무 카테고리 · 한 줄 소개 · 결과물 · 이런 일을 해요 */
   const check = (asDraft: boolean = false): Errors => {
@@ -1071,16 +1100,15 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
     if (!t) { e.name = '이름을 적어 주세요.'; } else if (props.existingTitles.indexOf(t) >= 0 && (!cur || cur.title !== t)) { e.name = `'${t}'은(는) 이미 등록된 이름이에요.`; }
     else { const m = checkText(t, { what: '이름', max: 24 }); if (m) { e.name = m; } }
     { const m = checkText(f.summary, { what: '한 줄 소개', max: 9999, req: true }); if (m) { e.desc = m; } }
-    { const l = splitLines(f.does); const m = checkLines(l, { what: '하는 일', min: 1, max: DOES_MAX, len: 80 }); if (m) { e.does = m; } else if (l.some(looksLikeSecret)) { e.does = SECRET_MSG; } }
+    { const l = splitLines(f.does); const m = checkLines(l, { what: '이런 일을 해요', min: 1, max: DOES_MAX, len: 80 }); if (m) { e.does = m; } else if (l.some(looksLikeSecret)) { e.does = SECRET_MSG; } }
     { const m = checkText(f.changeNote, { what: '변경 내용', max: 120, req: pub }); if (m) { e.changeNote = m; } }
     if (SHOW_HTML_KIND && !f.workType) { e.workType = '종류를 골라 주세요.'; }
     if (!f.output.trim()) { e.output = '결과물을 골라 주세요.'; }
-    if (!f.area) { e.area = '카테고리를 골라 주세요.'; }
+    if (!f.area) { e.area = '업무 카테고리를 골라 주세요.'; }
     if (f.makerNote.trim().length > 1000) { e.makerNote = `1000자 이하로 적어 주세요. (지금 ${f.makerNote.trim().length}자)`; }
     else if (looksLikeSecret(f.makerNote)) { e.makerNote = SECRET_MSG; }
     const v = f.version.trim();
-    if (!isVersion(v)) { e.version = '버전은 0.1처럼 숫자와 점으로 적어 주세요.'; }
-    else if (pub && cur && compareVersion(v, cur.version) < 0) { e.version = `지금 버전(${cur.version})보다 낮게 적을 수 없어요.`; }
+    if (!pub && !isVersion(v)) { e.version = '버전은 0.1처럼 숫자와 점으로 적어 주세요.'; }
     if (errors.thumb) { e.thumb = errors.thumb; }
     if (cropPending(ref.current)) { e.thumb = cropPending(ref.current); }
     if (errors.shots) { e.shots = errors.shots; }
@@ -1105,7 +1133,7 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
       ['종류', f.workType !== cur.workType], ['이런 일을 해요', !sameLines(f.does, cur.does.join('\n'))], ['만든 도구', !sameSet(made, cur.tools)],
       ['제작자는 이렇게 썼어요', f.makerNote.trim() !== cur.makerNote.trim()], ['썸네일', !!thumb.file || thumb.drop],
       ['결과 이미지', shots.some(x => !!x.file || x.drop)], ['사용 대상', !sameSet(scopes, cur.scopes)]]) : [];
-    const { v, note } = autoRelease(pub ? cur : undefined, f.version.trim(), f.changeNote.trim(), filesChanged, changed);
+    const { v, note } = autoRelease(pub ? cur : undefined, pub && cur ? cur.version : f.version.trim(), f.changeNote.trim(), uploaded, changed);
     setBusy(true);
     setFailure(undefined);
     try {
@@ -1143,14 +1171,15 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
           {/* 파일마다 한 줄: 파일 이름(길면 두 줄까지) · 형식 · 크기 + 열기(.html, 새 탭) · 삭제(✕) */}
           <div className="skfiles-wrap full"><SkillFiles list={files} onRemove={removeFile} onOpen={openFile} /></div>
         </Field>
-        <div className="row2">
-          <Field id="hub-ht-name" k="name" label="이름" req={true} errors={errors}><input id="hub-ht-name" maxLength={24} placeholder="예: 견적 계산기" value={f.title} onChange={e => set('title', e.target.value)} {...inv(errors, 'name')} /></Field>
-          <Field id="hub-ht-area" k="area" label="업무 카테고리" req={true} errors={errors}><select id="hub-ht-area" value={f.area} title={f.area ? IDEA_CAT_DESC[f.area] : undefined} onChange={e => set('area', e.target.value)} {...inv(errors, 'area')}><option value="">선택해 주세요</option>{SKILL_AREAS.map(x => <option key={x}>{x}</option>)}</select></Field>
-        </div>
+        {/* 이름 → 한 줄 소개 (한 줄 전체), 업무 카테고리 · 결과물은 나란히 */}
+        <Field id="hub-ht-name" k="name" label="이름" req={true} errors={errors}><input id="hub-ht-name" maxLength={24} placeholder="예: 견적 계산기" value={f.title} onChange={e => set('title', e.target.value)} {...inv(errors, 'name')} /></Field>
         <Field id="hub-ht-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-ht-desc" maxLength={SUMMARY_MAX} placeholder="예: 품목·수량만 넣으면 표준 단가로 견적표 작성" value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
-        <Field id="hub-ht-out" k="output" label="결과물" req={true} errors={errors}><select id="hub-ht-out" value={f.output} onChange={e => set('output', e.target.value)} {...inv(errors, 'output')}><option value="">선택해 주세요</option>{HTML_OUTPUTS.concat(f.output && HTML_OUTPUTS.indexOf(f.output) < 0 ? [f.output] : []).map(x => <option key={x}>{x}</option>)}</select></Field>
+        <div className="row2">
+          <Field id="hub-ht-area" k="area" label="업무 카테고리" req={true} errors={errors}><select id="hub-ht-area" value={f.area} title={f.area ? IDEA_CAT_DESC[f.area] : undefined} onChange={e => set('area', e.target.value)} {...inv(errors, 'area')}><option value="">선택해 주세요</option>{SKILL_AREAS.map(x => <option key={x}>{x}</option>)}</select></Field>
+          <Field id="hub-ht-out" k="output" label="결과물" req={true} errors={errors}><select id="hub-ht-out" value={f.output} onChange={e => set('output', e.target.value)} {...inv(errors, 'output')}><option value="">선택해 주세요</option>{HTML_OUTPUTS.concat(f.output && HTML_OUTPUTS.indexOf(f.output) < 0 ? [f.output] : []).map(x => <option key={x}>{x}</option>)}</select></Field>
+        </div>
         {SHOW_HTML_KIND ? <Field id="hub-ht-type" k="workType" label="종류" req={true} errors={errors}><select id="hub-ht-type" value={f.workType} onChange={e => set('workType', e.target.value)} {...inv(errors, 'workType')}><option value="">선택해 주세요</option>{HTML_KINDS.map(x => <option key={x}>{x}</option>)}</select></Field> : null}
-        <Field id="hub-ht-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} hint="항목마다 한 칸씩. Enter를 누르면 다음 항목이 생겨요" errors={errors}><LinesInput max={DOES_MAX} id="hub-ht-does" placeholder="예: 품목 · 수량만 넣으면 표준 단가로 견적표를 만들어요" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="내용 추가" /></Field>
+        <Field id="hub-ht-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} errors={errors}><LinesInput max={DOES_MAX} id="hub-ht-does" placeholder="예: 품목 · 수량만 넣으면 표준 단가로 견적표를 만들어요 (Enter로 다음 항목)" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="내용 추가" /></Field>
         {/* 사용 대상 · 등록 정보는 접는 칸 밖, 기본 흐름에 (선택 사항) */}
         <fieldset className="field" style={{ border: 0, padding: 0, margin: '0 0 20px' }} aria-describedby="hub-ht-scope-h"><legend>사용 대상</legend>
           <span className="scope-hint" id="hub-ht-scope-h">해당하는 대상을 모두 선택해 주세요.</span>
@@ -1165,16 +1194,13 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
         {/* 업데이트 기록: 고칠 때만, 필수 영역 맨 끝 (새로 등록하면 1.0 · 신규 등록) */}
         {pub ? <fieldset className="field upd-rec" style={{ border: 0, padding: 0, margin: '0 0 4px' }}><legend>업데이트 기록<Req /></legend>
           <div className="row2">
-            <Field id="hub-ht-ver" k="version" label="버전" hint={pub ? `지금 ${cur!.version}` : undefined} errors={errors}><input id="hub-ht-ver" value={f.version} onChange={e => set('version', e.target.value)} {...inv(errors, 'version')} /></Field>
-            <Field id="hub-ht-chg" k="changeNote" label="변경 내용" req={true} hint="이번에 무엇을 고쳤는지 적어 주세요. 업데이트 기록 탭에 남아요" errors={errors}><input id="hub-ht-chg" maxLength={120} value={f.changeNote} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
+            <Field id="hub-ht-ver" k="version" label="버전" hint={uploaded ? '파일 업데이트로 버전이 올라가요' : '파일을 새로 올릴 때만 버전이 올라가요'} errors={errors}><p id="hub-ht-ver" className="ver-auto">v{uploaded ? nextVersion(cur!.version) : cur!.version}</p></Field>
+            <Field id="hub-ht-chg" k="changeNote" label="변경 내용" req={true} hint="업데이트 기록에 남아요" errors={errors}><input id="hub-ht-chg" maxLength={120} value={f.changeNote} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
           </div>
         </fieldset> : null}
-        <Fold icon={MORE_IC} title="활용 방법" sub="썸네일 · 제작자는 이렇게 썼어요 · 결과 이미지">
-          {/* 아직 썸네일이 없으면, 도구 화면 캡처를 올렸을 때 카드에 어떻게 꽉 차는지 예시 그림을 보여 줍니다 */}
-          <ThumbField id="hub-ht-thumb" current={cur && cur.thumb ? cur.thumb.url : undefined} currentIcon={cur && cur.icon ? cur.icon.url : undefined} value={thumb}
-            fallback={<div className="htex" style={{ backgroundImage: `url("${HTML_THUMB_EXAMPLE}")` }} />} fallbackLabel="예시 · 이렇게 꽉 차요" onChange={setThumb} errors={errors} setErrors={setErrors} ratio="도구 화면 캡처, 가로 2:1 정도" />
+        <Fold icon={MORE_IC} title="활용 방법" sub="제작자는 이렇게 썼어요 · 결과 이미지">
           <Field id="hub-ht-note" k="makerNote" label="제작자는 이렇게 썼어요" errors={errors}><textarea id="hub-ht-note" rows={4} placeholder="예: 매주 월요일 고객 견적 요청이 오면 품목만 붙여 넣고 바로 견적표를 만들어 보내요." value={f.makerNote} onChange={e => set('makerNote', e.target.value)} {...inv(errors, 'makerNote')} /></Field>
-          <ShotsField id="hub-ht-shot" current={cur ? cur.images : undefined} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} look={true} />
+          <ShotsField id="hub-ht-shot" current={cur ? cur.images : undefined} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} look={true} hint="첫 번째로 올린 이미지는 Marketplace 카드 썸네일과 상세 화면 프로필로도 쓰여요." />
         </Fold>
         {/* 연결된 아이디어: 고칠 때만 (새로 등록할 때는 보이지 않아요) */}
         {pub ? <Fold icon={IDEA_IC} title="연결된 아이디어" sub="이 HTML로 완성한 아이디어를 골라요">
@@ -1212,9 +1238,9 @@ export function AgentForm(props: { agent: IAgent; libName: string; ideas: IIdea[
     const sum = f.summary.trim();
     if (!sum) { e.desc = '한 줄 소개를 적어 주세요.'; }
     const doesL = splitLines(f.does), promptL = splitLines(f.prompts), who = commaList(f.audience);
-    const dErr = checkLines(doesL, { what: '하는 일', min: 1, max: DOES_MAX, len: 80 });
+    const dErr = checkLines(doesL, { what: '이런 일을 해요', min: 1, max: DOES_MAX, len: 80 });
     if (dErr) { e.does = dErr; } else if (doesL.some(looksLikeSecret)) { e.does = SECRET_MSG; }
-    const pErr = checkLines(promptL, { what: '예시 질문', min: 1, max: PROMPTS_MAX, len: 150 });
+    const pErr = checkLines(promptL, { what: '이렇게 말해 보세요', min: 1, max: PROMPTS_MAX, len: 150 });
     if (pErr) { e.prompts = pErr; } else if (promptL.some(looksLikeSecret)) { e.prompts = SECRET_MSG; }
     if (f.makerNote.trim().length > 1000) { e.makerNote = `1000자 이하로 적어 주세요. (지금 ${f.makerNote.trim().length}자)`; }
     else if (looksLikeSecret(f.makerNote)) { e.makerNote = SECRET_MSG; }
@@ -1261,7 +1287,7 @@ export function AgentForm(props: { agent: IAgent; libName: string; ideas: IIdea[
         {/* 썸네일 · 프로필: 맨 위 */}
         <ThumbField id="hub-ag-thumb" current={cur.thumb ? cur.thumb.url : undefined} currentIcon={cur.icon ? cur.icon.url : undefined} fallback={<AgentThumbSvg name={cur.title} seed={cur.id} />} value={thumb} onChange={setThumb} errors={errors} setErrors={setErrors} ratio="2:1 정도" />
         <Field id="hub-ag-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-ag-desc" maxLength={SUMMARY_MAX} value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
-        <Field id="hub-ag-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} hint="항목마다 한 칸씩. Enter를 누르면 다음 항목이 생겨요" errors={errors}><LinesInput max={DOES_MAX} id="hub-ag-does" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="내용 추가" /></Field>
+        <Field id="hub-ag-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} errors={errors}><LinesInput placeholder="Enter로 다음 항목" max={DOES_MAX} id="hub-ag-does" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="내용 추가" /></Field>
         <Field id="hub-ag-pr" k="prompts" label={<>이렇게 말해 보세요<Req /><span className="lmax">최대 {PROMPTS_MAX}개</span></>} hint="한 칸에 '제목|프롬프트' 형식으로 써 주세요. 상세 화면에서 위에 제목, 아래에 프롬프트로 보여요" errors={errors}><LinesInput max={PROMPTS_MAX} id="hub-ag-pr" value={f.prompts} onChange={v => set('prompts', v)} invalid={!!errors.prompts} add="내용 추가" /></Field>
         <fieldset className={'field' + (errors.scope ? ' bad' : '')} data-f="scope" style={{ border: 0, padding: 0, margin: '0 0 20px' }} aria-describedby="hub-ag-scope-h"><legend>사용 대상<Req /></legend>
           <span className="scope-hint" id="hub-ag-scope-h">해당하는 대상을 모두 선택해 주세요.</span>
@@ -1275,7 +1301,7 @@ export function AgentForm(props: { agent: IAgent; libName: string; ideas: IIdea[
         </div>
         {/* 업데이트 기록: 필수 영역 맨 끝 (Agent 버전은 배포 흐름이 관리해서 변경 내용만 적어요) */}
         <fieldset className="field upd-rec" style={{ border: 0, padding: 0, margin: '0 0 4px' }}><legend>업데이트 기록<Req /></legend>
-          <Field id="hub-ag-chg" k="chg" label="변경 내용" req={true} hint="이번에 무엇을 고쳤는지 적어 주세요. 업데이트 기록 탭에 남아요" errors={errors}>
+          <Field id="hub-ag-chg" k="chg" label="변경 내용" req={true} hint="업데이트 기록에 남아요" errors={errors}>
             <input id="hub-ag-chg" maxLength={120} placeholder="예: 예시 질문에 경조금 신청 방법 추가" value={note} onChange={e => { setNote(e.target.value); setErrors(er => { const n = { ...er }; delete n.chg; return n; }); }} {...inv(errors, 'chg')} /></Field>
         </fieldset>
         <Fold icon={MORE_IC} title="활용 방법" sub="제작자는 이렇게 썼어요 · 결과 이미지 · 주요 사용자">
@@ -1534,8 +1560,8 @@ export function IdeaEditForm(props: { idea: IIdea; cats?: string[]; onCancel: ()
         <select id="hub-ie-cat" value={cat} onChange={e => setCat(e.target.value)}>{cat ? null : <option value="">카테고리 선택</option>}{(props.cats && props.cats.length ? props.cats : IDEA_CATS).map(x => <option key={x} value={x}>{x}</option>)}</select>
         {cat && IDEA_CAT_DESC[cat] ? <span className="hint ib4-hint">{IDEA_CAT_DESC[cat]}</span> : null}</div>
       <div className={'field' + (err ? ' bad' : '')}><label htmlFor="hub-ie-title">아이디어<Req /></label><input id="hub-ie-title" maxLength={60} value={title} onChange={e => { setTitle(e.target.value); setErr(''); }} aria-invalid={!!err} /><span className="err">{err}</span></div>
-      <div className="field"><label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}><input type="checkbox" checked={scrap} onChange={e => setScrap(e.target.checked)} /> 🔭 외부에서 스크랩했어요</label>
-        {scrap ? <input id="hub-ie-link" type="url" inputMode="url" aria-label="원문 링크 (선택)" placeholder="원문 링크 붙여 넣기 (선택)" value={link} onChange={e => setLink(e.target.value)} /> : null}</div>
+      <div className="field"><label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}><input type="checkbox" checked={scrap} onChange={e => setScrap(e.target.checked)} /> 🔭 참고한 원문 추가</label>
+        {scrap ? <><input id="hub-ie-link" type="url" inputMode="url" aria-label="원문 링크" placeholder="원문 링크 붙여 넣기" value={link} onChange={e => setLink(e.target.value)} /><span className="hint">기사·영상 등 참고한 페이지 주소를 붙여 넣어 주세요.</span></> : null}</div>
       <div className="mact"><button className="btn pri" type="submit" disabled={busy}>{busy ? '저장하는 중…' : '수정 저장'}</button><button type="button" className="btn" onClick={props.onCancel}>취소</button></div>
     </form>
   );

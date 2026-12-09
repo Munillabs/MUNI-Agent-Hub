@@ -8,11 +8,17 @@ export interface IIdeaPreset { cat?: string; caseRef?: ICaseRef }
 export interface IHubApi {
   data: IHubData;
   me: IMe;
+  /** 그 사람의 Microsoft 365 프로필 사진 주소 (사진이 없으면 이미지 로드가 실패해요) */
+  photoOf: (p: { email?: string }) => string;
   now: Date;
 
   /* 이동 */
   /** sub: 사례 상세의 솔루션 번호 */
   go(view: HubView, id?: number, sub?: number): void;
+  /** 지금 상세를 나의 작업공간에서 열었는지 (경로를 Home › 나의 작업공간 › ○○ 상세로) */
+  fromMe?: boolean;
+  /** 지금 상세를 Idea Board(결과물)에서 열었는지 (경로를 Home › Idea Board › ○○ 상세로) */
+  fromIdeas?: boolean;
   /** Idea Board를 열 때 미리 걸러 둘 조건 */
   ideaPreset?: IIdeaPreset;
   openIdeas(p?: IIdeaPreset): void;
@@ -41,6 +47,10 @@ export interface IHubApi {
   toggleMake(ideaId: number): void;
   /** 만들기 시작한 날 (HubIdeas 시작일. 누른 사람은 따로 남지 않음, 없으면 아직 시작 전) */
   started(ideaId: number): { who?: IPerson; date: string } | undefined;
+  /** 결과물 연결 · 완성을 할 수 있는지: 진행 책임자 본인, 책임자가 없으면(예전 아이디어) 함께 만드는 사람 */
+  canFinish(ideaId: number): boolean;
+  /** 진행 책임자 넘기기 */
+  setLead(ideaId: number, personId: number): Promise<boolean>;
   /** 만들기 시작하기 / 중지 (참여자만) */
   toggleStart(ideaId: number): void;
   /** 만들기 완료 (참여자만): 결과물은 Agent·Skill·HTML 이름 또는 https 주소, 비워도 됨 */

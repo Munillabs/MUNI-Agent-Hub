@@ -7,7 +7,7 @@ import { HubService, HubError, reviewText } from '../services/HubService';
 import {
   HubView, IAgent, IAgentEdit, IHtmlTool, IHubData, IIdea, IMe, INewCase, INewHtml, INewSkill, IPerson, IReaction, IReportTarget, ISkill, IVersion, ReactionKind, TargetType
 } from '../models/types';
-import { first, ideaStage, isHttpsUrl, mmdd, ratingOf } from '../models/rules';
+import { IDEA_CATS, IDEA_LIKE_GOAL, first, nextVersion, ideaStage, isHttpsUrl, mmdd, ratingOf } from '../models/rules';
 import { INotice, notices } from '../models/activity';
 import { IHubApi, IIdeaPreset } from './api';
 import { AgentForm, CaseForm, HtmlForm, IdeaEditForm, ReportForm, SkillForm } from './forms';
@@ -19,7 +19,7 @@ import { BadgesPage } from './pages/badges';
 import { HomeView } from './pages/home';
 import { AgentStore, HtmlStore, MarketView, SkillStore } from './pages/market';
 import { AgentPage, HtmlPage, SkillPage } from './pages/detail';
-import { IdeaBoard, IdeaPage } from './pages/ideas';
+import { IdeaBoard, IdeaPage, withEtc } from './pages/ideas';
 import { CaseLibrary, CasePage } from './pages/cases';
 import { MakerLab } from './pages/maker';
 import { MyWorkspace } from './pages/me';
@@ -68,7 +68,11 @@ type ModalState =
   | { kind: 'report'; target: IReportTarget }
   | undefined;
 /** sub: 사례 상세에서 고른 솔루션 번호 (#case-12-1) */
-interface IRoute { view: HubView; id?: number; sub?: number }
+/** from: 상세에 들어온 곳. 'me' = 나의 작업공간(주소 끝 @me), 'ideas' = Idea Board · 아이디어 상세의 결과물(@ideas).
+    경로 · 메뉴 표시 · 삭제 뒤 이동이 그곳 기준이 돼요 */
+type RouteFrom = 'me' | 'ideas';
+interface IRoute { view: HubView; id?: number; sub?: number; from?: RouteFrom }
+const FROM_ME_VIEWS: HubView[] = ['agent', 'skill', 'htool'];
 
 const LIST_VIEWS: HubView[] = ['home', 'market', 'agents', 'skills', 'htools', 'ideas', 'cases', 'maker', 'search', 'me', 'badges'];
 const ITEM_VIEWS: HubView[] = ['agent', 'skill', 'htool', 'idea', 'case'];
@@ -91,12 +95,12 @@ const TITLES: { [v: string]: string } = { search: '검색', case: '사례', skil
 
 function readHash(): IRoute {
   const h = (window.location.hash || '').replace(/^#/, '');
-  const m = /^(agent|skill|htool|idea|case)-(\d+)(?:-(\d+))?$/.exec(h);
-  if (m) { return { view: m[1] as HubView, id: Number(m[2]), sub: m[3] ? Number(m[3]) : undefined }; }
+  const m = /^(agent|skill|htool|idea|case)-(\d+)(?:-(\d+))?(?:@(me|ideas))?$/.exec(h);
+  if (m) { return { view: m[1] as HubView, id: Number(m[2]), sub: m[3] ? Number(m[3]) : undefined, from: m[4] && FROM_ME_VIEWS.indexOf(m[1] as HubView) >= 0 ? m[4] as RouteFrom : undefined }; }
   return { view: LIST_VIEWS.indexOf(h as HubView) >= 0 ? h as HubView : 'home' };
 }
 function hashOf(r: IRoute): string {
-  return '#' + r.view + (r.id && ITEM_VIEWS.indexOf(r.view) >= 0 ? '-' + r.id + (r.sub ? '-' + r.sub : '') : '');
+  return '#' + r.view + (r.id && ITEM_VIEWS.indexOf(r.view) >= 0 ? '-' + r.id + (r.sub ? '-' + r.sub : '') + (r.from ? '@' + r.from : '') : '');
 }
 /** 조회수: 올린 사람이 자기 게시물을 본 것도 셀지 (true = 셈) */
 const COUNT_OWN_VIEWS = true;
@@ -321,7 +325,11 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     return () => { window.removeEventListener('popstate', onHash); window.removeEventListener('hashchange', onHash); };
   }, []);
   const go = React.useCallback((view: HubView, id?: number, sub?: number): void => {
-    const r: IRoute = { view, id, sub };
+    // 나의 작업공간에서 Agent · Skill · HTML 상세로 가면(등록 · 수정 뒤 이동 포함) 출처를 이어 가요. 같은 상세 안에서 움직일 때도 유지
+    const cur = routeRef.current;
+    // Idea Board(카드 · 아이디어 상세)의 결과물에서 들어와도 같은 방식으로 출처를 이어 가요
+    const src: RouteFrom | undefined = cur.view === 'me' ? 'me' : cur.view === 'ideas' || cur.view === 'idea' ? 'ideas' : cur.view === view && cur.id === id ? cur.from : undefined;
+    const r: IRoute = { view, id, sub, from: FROM_ME_VIEWS.indexOf(view) >= 0 ? src : undefined };
     setModal(undefined);
     setMenu('');
     setRoute(r);
@@ -593,6 +601,9 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
 
   const api: IHubApi | undefined = me ? {
     data, me, now, searchQuery, go, search,
+    photoOf: p => p && p.email ? `${props.siteUrl.replace(/\/+$/, '')}/_layouts/15/userphoto.aspx?size=S&accountname=${encodeURIComponent(p.email)}` : '',
+    fromMe: route.from === 'me',
+    fromIdeas: route.from === 'ideas',
     ideaPreset,
     openIdeas: p => { setIdeaPreset(p); go('ideas'); },
     clearIdeaPreset: () => setIdeaPreset(undefined),
@@ -609,17 +620,31 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     addReview,
     editReview,
     makers: id => { const i = first(data.ideas, x => x.id === id); return i ? i.makers : []; },
-    started: id => { const i = first(data.ideas, x => x.id === id); return i && i.startedOn ? { date: i.startedOn } : undefined; },
+    started: id => { const i = first(data.ideas, x => x.id === id); return i && i.startedOn ? { who: i.lead, date: i.startedOn } : undefined; },
+    canFinish: id => { const i = first(data.ideas, x => x.id === id); if (!i) { return false; } return i.lead ? isMe(i.lead) : i.makers.some(isMe); },
+    setLead: async (id, personId) => {
+      const i = first(data.ideas, x => x.id === id);
+      const p = i ? first(i.makers, x => x.id === personId) : undefined;
+      try { await service.setLead(id, personId); patchIdea(id, x => ({ ...x, lead: p })); toast(p ? `${p.name}님이 진행 책임자가 되었어요` : '진행 책임자를 바꿨어요'); return true; }
+      catch (e) { toast('진행 책임자를 바꾸지 못했어요. 목록에 Lead 열이 있는지 확인해 주세요'); return false; }
+    },
     toggleStart: id => {
       const i = first(data.ideas, x => x.id === id);
       if (!i) { return; }
       const on = !i.startedOn;
-      service.setStarted(id, on).then(at => {
-        patchIdea(id, x => ({ ...x, startedOn: at, status: on ? '제작 중' : '모집 중' }));
+      // 만들기 중지도 진행 책임자만 (책임자가 없는 예전 아이디어는 함께 만드는 사람)
+      if (!on && i.lead && !isMe(i.lead)) { toast('진행 책임자만 만들기를 멈출 수 있어요'); return; }
+      service.setStarted(id, on, me ? me.id : undefined).then(at => {
+        patchIdea(id, x => ({ ...x, startedOn: at, status: on ? '제작 중' : '모집 중', lead: on && me ? first(x.makers, p => p.id === me.id) || { id: me.id, name: me.name, email: me.email } : undefined }));
         toast(on ? '만들기를 시작했어요. 다 만들면 \'만들기 완료\'를 눌러 주세요' : '만들기를 멈췄어요. 다시 시작할 수 있어요');
       }).catch(fail);
     },
     finishIdea: async (id, resultRef) => {
+      // 권한: 진행 책임자(없으면 함께 만드는 사람)만 결과물 연결 · 완성
+      const fi = first(data.ideas, x => x.id === id);
+      if (fi && !(fi.lead ? isMe(fi.lead) : fi.makers.some(isMe))) { toast('진행 책임자만 완성 처리할 수 있어요'); return false; }
+      // 완성에는 결과물이 꼭 있어야 해요 (결과물 없이 완성 없음)
+      if (!(resultRef || '').trim()) { toast('완성하려면 결과물을 연결해 주세요'); return false; }
       try {
         const at = await service.setDone(id, resultRef);
         patchIdea(id, x => ({ ...x, status: '완성', doneAt: at, resultRef }));
@@ -655,6 +680,9 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     toggleMake: id => {
       const i = first(data.ideas, x => x.id === id);
       const others = i ? i.makers.filter(p => !isMe(p)).length : 0;
+      const joinedNow = !!i && i.makers.some(isMe);
+      const likesNow = data.reactions.filter(r => r.targetType === 'Idea' && r.targetId === id && r.kind === '좋아요').length;
+      if (!joinedNow && likesNow < IDEA_LIKE_GOAL) { toast(`공감이 ${IDEA_LIKE_GOAL}개 모여야 시작할 수 있어요`); return; }
       togglePeople(id, 'makers').then(on => toast(!on ? '참여를 취소했어요' : others ? '만들래요에 참여했어요. 만드는 사람들과 Teams로 이야기해 보세요' : '손을 들었어요. 같이 할 사람을 기다려요')).catch(fail);
     },
     comments: id => data.reactions.filter(r => r.targetType === 'Idea' && r.targetId === id && r.kind === '댓글').sort((x, y) => (x.created || '').localeCompare(y.created || '')),
@@ -708,10 +736,10 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       } catch (e) { fail(e); return false; }
     },
     deleteSkill: async id => {
-      try { await service.deleteSkill(id); setData(d => ({ ...d, skills: d.skills.filter(x => x.id !== id), skillDrafts: (d.skillDrafts || []).filter(x => x.id !== id) })); go('skills'); toast('삭제되었습니다'); return true; } catch (e) { fail(e); return false; }
+      try { await service.deleteSkill(id); setData(d => ({ ...d, skills: d.skills.filter(x => x.id !== id), skillDrafts: (d.skillDrafts || []).filter(x => x.id !== id) })); go(routeRef.current.view === 'me' || routeRef.current.from === 'me' ? 'me' : routeRef.current.from === 'ideas' ? 'ideas' : 'skills'); toast('삭제되었습니다'); return true; } catch (e) { fail(e); return false; }
     },
     deleteHtml: async id => {
-      try { await service.deleteHtml(id); setData(d => ({ ...d, htmls: d.htmls.filter(x => x.id !== id), htmlDrafts: (d.htmlDrafts || []).filter(x => x.id !== id) })); go('htools'); toast('삭제되었습니다'); return true; } catch (e) { fail(e); return false; }
+      try { await service.deleteHtml(id); setData(d => ({ ...d, htmls: d.htmls.filter(x => x.id !== id), htmlDrafts: (d.htmlDrafts || []).filter(x => x.id !== id) })); go(routeRef.current.view === 'me' || routeRef.current.from === 'me' ? 'me' : routeRef.current.from === 'ideas' ? 'ideas' : 'htools'); toast('삭제되었습니다'); return true; } catch (e) { fail(e); return false; }
     },
     loadFileText: ref => service.getFileText(ref),
     loadVersions: (t, id): Promise<IVersion[]> => t === 'Agent' ? service.getAgentVersions(id) : t === 'Skill' ? service.getSkillVersions(id) : service.getHtmlVersions(id),
@@ -791,7 +819,9 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
   };
 
   /* ---------- 본문 ---------- */
-  const navOn = NAV_OF[route.view] || route.view;
+  // 나의 작업공간에서 들어온 상세: 상단 메뉴는 켜지 않고(프로필에 표시), Marketplace 종류 탭도 숨겨요
+  const navOn = route.from || NAV_OF[route.view] || route.view;
+  const mkOn = route.from ? '' : MK_OF[route.view];
   let body: React.ReactNode = null;
   if (api) {
     const id = route.id || 0;
@@ -839,7 +869,8 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       modalTitle = cur && !cur.draft ? 'Skill 수정하기' : '신규 Skill 등록하기';
       // 입력칸 한 줄(오른쪽 안내 칸 없음)이라 모달도 좁게
       modalWidth = 720;
-      modalSub = cur && !cur.draft ? '기존 Skill의 정보와 파일을 업데이트해요.' : cur ? `임시저장본 · ${cur.title}` : '동료와 함께 사용할 Skill을 공유해요.';
+      // 수정: 프로덕트명 · 지금 버전 · 새 버전 안내
+      modalSub = cur && !cur.draft ? `${cur.title} · 지금 v${(cur.version || '1.0').replace(/^v/i, '')} · 새 파일을 올리면 v${nextVersion(cur.version || '1.0')}로 자동으로 올라가요` : cur ? `임시저장본 · ${cur.title}` : '동료와 함께 사용할 Skill을 공유해요.';
       modalBody = <SkillForm key={modal.id || 0} skill={cur} existingTitles={data.skills.map(s => s.title)} libName={service.listName('contents')} ideas={myMaking} linked={cur && !cur.draft ? linkedIdeas('skill', cur.id, cur.title) : undefined} onCancel={requestClose} onDirty={markDirty} ask={setAsk} onSubmit={(s, ideaId) => submitSkill(s, cur ? cur.id : undefined, ideaId)} />;
     } else if (modal.kind === 'html') {
       const cur = modal.id ? first(data.htmls, x => x.id === modal.id) || first(data.htmlDrafts || [], x => x.id === modal.id) : undefined;
@@ -856,7 +887,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       const cur = first(data.ideas, x => x.id === modal.id);
       modalTitle = '아이디어 고치기';
       modalWidth = 560;
-      modalBody = cur ? <IdeaEditForm idea={cur} cats={data.ideaCats} onCancel={closeModal} onSubmit={async idea => { const ok = await api.updateIdea(cur.id, idea); if (ok) { closeModal(); } return ok; }} /> : null;
+      modalBody = cur ? <IdeaEditForm idea={cur} cats={withEtc(data.ideaCats && data.ideaCats.length ? data.ideaCats : IDEA_CATS)} onCancel={closeModal} onSubmit={async idea => { const ok = await api.updateIdea(cur.id, idea); if (ok) { closeModal(); } return ok; }} /> : null;
     } else {
       const t = modal.target;
       modalTitle = '오류 신고';
@@ -891,8 +922,9 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
                 onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setMenu('market'); } }}
                 onClick={e => { e.preventDefault(); go('market'); }}><IconMarket />Marketplace<i className="caret" aria-hidden="true" /></a>
               {nav('ideas', <IconIdeas />, 'Idea Board')}
-              {nav('cases', <IconCases />, 'Case Library')}
-              {nav('maker', <IconMaker />, 'Maker Lab', 'mk')}
+              {/* 순서: Marketplace · Idea Board · Maker Lab · Case Library (테두리 상자 강조는 Case Library) */}
+              {nav('maker', <IconMaker />, 'Maker Lab')}
+              {nav('cases', <IconCases />, 'Case Library', 'mk')}
             </nav>
             <div className="util">
               <a role="button" tabIndex={0} href="#search" aria-haspopup="dialog" aria-label="Hub 검색" onClick={e => { e.preventDefault(); search(''); }}
@@ -904,7 +936,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
                   onClick={e => { e.preventDefault(); setMenu(menu === 'notif' ? '' : 'notif'); }}><IconBell /><span className="sr">알림</span>{unread.length ? <span className="nbadge" aria-hidden="true">{unread.length}</span> : null}</a>
               </span>
               <div className="umenu menu-host">
-                <button type="button" className="avbtn" aria-haspopup="dialog" aria-expanded={menu === 'account'} aria-controls="mv-meDrawer" onClick={() => setMenu(menu === 'account' ? '' : 'account')}>
+                <button type="button" className={'avbtn' + (navOn === 'me' ? ' on' : '')} aria-haspopup="dialog" aria-expanded={menu === 'account'} aria-controls="mv-meDrawer" onClick={() => setMenu(menu === 'account' ? '' : 'account')}>
                   {avFace('av', 30)}<span className="sr">내 프로필 열기</span></button>
               </div>
             </div>
@@ -919,12 +951,12 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
             </div></div>
           </div>
           {/* Marketplace 아래 화면에서만 보이는 종류 탭 (시안 mkSub) */}
-          {MK_OF[route.view] ? (
+          {mkOn ? (
             <nav className="mksub" aria-label="Marketplace 종류"><div className="wrap">
-              <Go go={go} view="market" className="mks-home" current={MK_OF[route.view] === 'm'}><IconGrid />전체</Go>
-              <Go go={go} view="agents" current={MK_OF[route.view] === 'a'}><IconAgent />Agent</Go>
-              <Go go={go} view="skills" current={MK_OF[route.view] === 's'}><IconSkill />Skill</Go>
-              <Go go={go} view="htools" current={MK_OF[route.view] === 'h'}><IconHtml />HTML</Go>
+              <Go go={go} view="market" className="mks-home" current={mkOn === 'm'}><IconGrid />전체</Go>
+              <Go go={go} view="agents" current={mkOn === 'a'}><IconAgent />Agent</Go>
+              <Go go={go} view="skills" current={mkOn === 's'}><IconSkill />Skill</Go>
+              <Go go={go} view="htools" current={mkOn === 'h'}><IconHtml />HTML</Go>
             </div></nav>
           ) : null}
         </header>
@@ -959,11 +991,11 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
           <div className="smap-r">
             <div className="smap-grid">
               {([
-                ['둘러보기', [['home', 'Home'], ['market', 'Marketplace'], ['agents', 'Agent'], ['skills', 'Skill'], ['htools', 'HTML']]],
+                ['Marketplace', [['agents', 'Agent'], ['skills', 'Skill'], ['htools', 'HTML']]],
                 ['함께 만들기', [['ideas', 'Idea Board'], ['cases', 'Case Library'], ['maker', 'Maker Lab']]],
                 ['내 공간', [['me', '나의 작업공간'], ['badges', '배지 모음']]]
               ] as [string, [HubView, string][]][]).map(([h, links]) => (
-                <nav key={h} className="smap-col" aria-label={h}><h2>{h}</h2><ul>
+                <nav key={h} className="smap-col" aria-label={h}><h2>{h === 'Marketplace' ? <a className="smap-h" href="#market" onClick={e => { e.preventDefault(); go('market'); }}>{h}</a> : h}</h2><ul>
                   {links.map(([v, label]) => <li key={v}><a href={'#' + v} onClick={e => { e.preventDefault(); if (v === 'home') { goHome(); } else { go(v); } }}>{label}</a></li>)}
                 </ul></nav>
               ))}

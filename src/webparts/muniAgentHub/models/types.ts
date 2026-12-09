@@ -110,6 +110,9 @@ export interface IIdea {
   makers: IPerson[];
   /** 만들기 시작한 날 (StartedOn) */
   startedOn: string;
+  /** 진행 책임자 (HubIdeas Lead 사람 열): '만들기 시작'을 누른 사람, 또는 그 사람이 넘겨준 사람. 결과물 연결 · 완성은 이 사람만 해요.
+      열이 없거나 비어 있으면(예전 아이디어) 함께 만드는 사람 누구나 */
+  lead?: IPerson;
   /** 완성일 (DoneAt) */
   doneAt: string;
   /** 결과물: 주소 또는 Agent·Skill·HTML 이름 (ResultRef) */

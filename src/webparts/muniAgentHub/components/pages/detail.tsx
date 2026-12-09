@@ -1,6 +1,6 @@
 /* 상세 화면 (시안 그대로): Agent · Skill · HTML — 머리말, 요약 지표, 탭(개요 · 상세 정보 · 리뷰 · 업데이트 기록) */
 import * as React from 'react';
-import { IAgent, IHtmlTool, IImage, IPerson, ISkill, IVersion, TargetType } from '../../models/types';
+import { HubView, IAgent, IHtmlTool, IImage, IPerson, ISkill, IVersion, TargetType } from '../../models/types';
 import { extLabel, first, isEmail, isHttpsUrl, mmdd, splitLines, ymd } from '../../models/rules';
 import { IHubApi } from '../api';
 import { Clamp, Crumb, DetailTabs, Empty, Go, OwnerActs, RatingSummary, useViewportPin } from '../ui';
@@ -10,6 +10,11 @@ import { thumbBg } from './market';
 import { SharpImg, SharpLayer } from '../sharp';
 
 /** '이럴 때 써요': 한 줄에 하나씩. 줄 앞에 붙인 -, •, ·, 1. 같은 표시는 뗍니다 */
+/** 나의 작업공간에서 들어온 상세의 경로: Home › 나의 작업공간 › 게시물 이름 */
+const meCrumb = (title: string): { label: string; view?: HubView }[] => [{ label: 'Home', view: 'home' }, { label: '나의 작업공간', view: 'me' }, { label: title }];
+/** Idea Board(결과물)에서 들어온 상세의 경로: Home › Idea Board › 게시물 이름 */
+const ideasCrumb = (title: string): { label: string; view?: HubView }[] => [{ label: 'Home', view: 'home' }, { label: 'Idea Board', view: 'ideas' }, { label: title }];
+
 function whenList(v: string): string[] {
   return splitLines(v).map(x => x.replace(/^([-*•·]|\d+[.)])\s*/, '')).filter(x => !!x);
 }
@@ -223,7 +228,7 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
   const ib = `hub-a${a.id}`;
   return (
     <div className="wrap mh">
-      <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Marketplace', view: 'market' }, { label: 'Agent', view: 'agents' }, { label: a.title }]}
+      <Crumb go={api.go} items={api.fromMe ? meCrumb(a.title) : api.fromIdeas ? ideasCrumb(a.title) : [{ label: 'Home', view: 'home' }, { label: 'Marketplace', view: 'market' }, { label: 'Agent', view: 'agents' }, { label: a.title }]}
         acts={mine ? <OwnerActs what="Agent" onEdit={() => api.openAgentForm(a.id)} /> : undefined} />
       <header className="dp-head">
         {/* 썸네일: AgentList 항목 첨부 파일 thumb.png (없으면 이름 첫 글자) */}
@@ -344,7 +349,7 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
   const ib = `hub-s${k.id}`;
   return (
     <div id="mv-skillOut" className="wrap mh skillOut">
-      <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Skill Store', view: 'skills' }, { label: k.title }]}
+      <Crumb go={api.go} items={api.fromMe ? meCrumb(k.title) : api.fromIdeas ? ideasCrumb(k.title) : [{ label: 'Home', view: 'home' }, { label: 'Marketplace', view: 'market' }, { label: 'Skill', view: 'skills' }, { label: k.title }]}
         acts={mine ? <OwnerActs what="Skill" confirm={api.confirm} name={k.title} onEdit={() => api.openSkillForm(k.id)} onDelete={() => api.deleteSkill(k.id)} /> : undefined} />
       <header className="dp-head">
         {/* Skill 머리는 썸네일 대신 늘 Skill 아이콘 */}
@@ -434,7 +439,7 @@ export function HtmlPage(props: { api: IHubApi; tool?: IHtmlTool }): JSX.Element
   const ib = `hub-h${h.id}`;
   return (
     <div className="wrap mh">
-      <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Marketplace', view: 'market' }, { label: 'HTML', view: 'htools' }, { label: h.title }]}
+      <Crumb go={api.go} items={api.fromMe ? meCrumb(h.title) : api.fromIdeas ? ideasCrumb(h.title) : [{ label: 'Home', view: 'home' }, { label: 'Marketplace', view: 'market' }, { label: 'HTML', view: 'htools' }, { label: h.title }]}
         acts={mine ? <OwnerActs what="HTML" confirm={api.confirm} name={h.title} onEdit={() => api.openHtmlForm(h.id)} onDelete={() => api.deleteHtml(h.id)} /> : undefined} />
       <header className="dp-head">
         {h.icon ? <span className="ad-icon dthumb hth icn sharp-host" aria-hidden="true" style={thumbBg(h.icon.url, h.modified)}><SharpLayer src={`${h.icon.url}?v=${encodeURIComponent(h.modified)}`} fit="cover" /></span>
