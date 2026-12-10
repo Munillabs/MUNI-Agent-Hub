@@ -1538,3 +1538,17 @@ body .c35-who .cown,body .c16-list .c35-who .cown{background:#e6f1fb!important;b
 
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-join[aria-pressed=false]{background:#1f74a8;border-color:#1f74a8}
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-me{color:#cfe6f7;background:rgba(90,169,221,.2)}
+
+/* ===== Idea Board: 보드 위치 · 포스트잇 크기 통일 · 제목 3줄 말줄임 ===== */
+/* 단계 안내와 보드 사이를 줄여 보드를 위로 */
+#ideas .ib-main>.composer.ibn-guide,#ideas .ib-main>.composer.ibn-guide:is(#_a,div){margin-bottom:28px!important}
+@media(max-width:600px){#ideas .ib-main>.composer.ibn-guide:is(#_a,div){margin-bottom:20px!important}}
+#ideas .composer.ibn-guide .iflow{margin-bottom:0!important}
+/* 모든 칸(쓰기 포스트잇 · + 칸 · 아이디어 포스트잇)을 같은 크기로: 줄마다 같은 높이, 최소 높이는 쓰기 포스트잇만큼 */
+#ideas .wall{align-items:stretch!important;grid-auto-rows:1fr}
+#ideas .wall>.ib3-sh,#ideas .wall>.ibn-slot,#ideas .wall>.ib3-csh{height:100%;min-height:250px;display:flex;flex-direction:column}
+#ideas .wall>.ib3-sh>.pn{flex:1 1 auto;min-height:250px!important;height:100%;box-sizing:border-box}
+#ideas .wall>.ibn-slot>.ibn-plus{flex:1 1 auto;min-height:250px}
+#ideas .wall>.ib3-csh>.note-new{flex:1 1 auto;min-height:250px!important}
+/* 제목은 3줄까지, 넘치면 … */
+#ideas .wall .pn a.open b{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-height:none}
