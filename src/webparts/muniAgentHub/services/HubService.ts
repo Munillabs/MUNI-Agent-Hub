@@ -855,6 +855,9 @@ export class HubService {
     const url = `${this.site}/_api/Microsoft.Office.Server.ReputationModel.Reputation.${op}(listID=@a1,itemID=@a2,${arg}=@a3)`
       + `?@a1='${encodeURIComponent('{' + lid + '}')}'&@a2='${itemId}'&@a3=${value}`;
     try { await this.send(url, undefined, undefined, title); } catch (e) {
+      // 좋아요가 이미 그 상태면(이미 취소됐는데 또 취소 · 이미 눌렀는데 또 누름) SharePoint 가 오류를 내요. 결과는 같으니 성공으로 봐요
+      const msg = e instanceof Error ? e.message : '';
+      if (op === 'SetLike' && (value === false ? /찾을 수 없|not found|cannot find|does not exist/i : /이미|already/i).test(msg)) { return; }
       if (e instanceof HubError && e.status === 404) { throw e; }
       this.ratingFail(e, title, op === 'SetRating' ? '별 등급' : '좋아요');
     }

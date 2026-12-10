@@ -428,7 +428,34 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       return on;
     } catch (e) { setData(d => withIdeas(d, before)); throw e; }
   };
-  const toggleIdeaLike = (id: number): Promise<boolean> => togglePeople(id, 'likers');
+  /** 공감 켜기·끄기. 빠르게 여러 번 눌러도 SharePoint 요청은 한 번에 하나씩, 마지막으로 누른 상태에 맞춰 보내요
+      (동시에 보내면 순서가 뒤바뀌어 '취소'가 먼저 가면서 오류가 났어요) */
+  const likeSync = React.useRef<{ [id: number]: { want: boolean; server: boolean; running: boolean } }>({});
+  const toggleIdeaLike = async (id: number): Promise<boolean> => {
+    const cur = first(data.ideas, i => i.id === id);
+    if (!cur || !me) { return false; }
+    const was = cur.likers.some(p => isMe(p));
+    const on = !was;
+    const s = likeSync.current[id] || (likeSync.current[id] = { want: was, server: was, running: false });
+    s.want = on;
+    patchIdea(id, i => ({ ...i, likers: on ? i.likers.filter(p => !isMe(p)).concat([meAsPerson()]) : i.likers.filter(p => !isMe(p)) }));
+    if (s.running) { return on; }
+    s.running = true;
+    try {
+      while (s.server !== s.want) {
+        const target = s.want;
+        await service.setLike(id, target);
+        s.server = target;
+      }
+      return on;
+    } catch (e) {
+      // 실패하면 서버에 실제로 남은 상태로 화면을 되돌려요
+      const keep = s.server;
+      s.want = keep;
+      patchIdea(id, i => ({ ...i, likers: keep ? i.likers.filter(p => !isMe(p)).concat([meAsPerson()]) : i.likers.filter(p => !isMe(p)) }));
+      throw e;
+    } finally { s.running = false; }
+  };
   const addIdeaComment = async (id: number, text: string): Promise<IReaction> => {
     const saved = await service.addComment('Idea', id, text);
     const r: IReaction = { ...saved, author: saved.author && saved.author.id ? saved.author : meAsPerson(), created: saved.created || new Date().toISOString() };
