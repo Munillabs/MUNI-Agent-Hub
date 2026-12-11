@@ -572,7 +572,6 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
           </article></div>
         </div>
         <section className="dsec idcmt" aria-labelledby="hub-cmt-h"><h2 id="hub-cmt-h">댓글 {comments.length}</h2>
-          <p className="ids-cmthint">궁금한 점이나 필요한 이유를 남겨 보세요. 아이디어가 더 구체화돼요.</p>
           <form className="cform" id="mv-cmtForm" onSubmit={e => { submit(e).catch(() => undefined); }}>
             <label className="sr" htmlFor="mv-cmtIn">댓글 쓰기</label>
             <textarea id="mv-cmtIn" className="cmtIn" rows={1} maxLength={500} placeholder="예: 저희 팀은 이런 상황에서 필요해요" autoComplete="off" value={text}

@@ -1562,3 +1562,6 @@ body .c35-who .cown,body .c16-list .c35-who .cown{background:#e6f1fb!important;b
  header.hd>.wrap,.mksub>.wrap{max-width:none!important;padding-left:clamp(24px,2.6vw,48px)!important;padding-right:clamp(24px,2.6vw,48px)!important}
  main.page>.wrap,.sfoot>.wrap{max-width:1320px!important}
 }
+
+/* Idea Board: 포스트잇 너비 넓힘 (한 칸 최소 200→250px, 넓은 화면에서 한 줄 4장) */
+#ideas .wall:is(#_a,div){grid-template-columns:repeat(auto-fill,minmax(250px,1fr))!important}
