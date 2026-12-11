@@ -7,7 +7,6 @@ import { Avatar, Crumb, Empty, Go, ListError, Modal, OwnerActs } from '../ui';
 import { Person } from '../persona';
 import { BadgeMedal } from '../badge';
 
-const HAND = <svg className="ihd" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 10.5V4.5a1.5 1.5 0 0 1 3 0v6M14 10.5V5.5a1.5 1.5 0 0 1 3 0V12M17 11.5V9a1.5 1.5 0 0 1 3 0v5c0 4.2-2.8 7-6.6 7-2.6 0-4.3-1.1-5.7-3.1L4.2 14a1.5 1.5 0 0 1 2.4-1.8L8 14" /></svg>;
 /** 댓글·리뷰 좋아요 (시안 c37: 엄지 + 숫자, 누르면 남색) */
 const THUMB = <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3zM7 10l4.2-7.2A2 2 0 0 1 15 4v5h4.6a2 2 0 0 1 2 2.3l-1.3 8A2 2 0 0 1 18.3 21H7" /></svg>;
 const Heart = (props: { on: boolean }): JSX.Element => <svg viewBox="0 0 24 24" width="15" height="15" fill={props.on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>;
@@ -176,7 +175,7 @@ function FinishModal(props: { api: IHubApi; idea: IIdea; onClose: () => void; on
 /** 포스트잇 한 장 (Main.dc 시안의 단계별 카드 구성 + 기존 포스트잇 · 버튼 디자인)
     - 참여 모으는 중: 공감 진행 바 + 자물쇠 안내 + 공감 버튼 / 공감 3개가 되면 '함께해요 열림' 안내 (함께해요는 상세 화면에서)
     - 제작 중: 제작자 얼굴 + 'N명이 함께 만들고 있어요' · 제작 완료: 완성일 + 결과물 박스 + 참고한 원문 · 보관됨: 보관 사유
-    - SCRAP 도장 없음 */
+    - 참고한 원문이 있으면 줄 노트 종이 + Scrap 도장 (오른쪽 아래) */
 const CMT = <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>;
 const IC = {
   lock: <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>,
@@ -196,6 +195,14 @@ const TAB_IC: { [v: string]: JSX.Element } = {
   done: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>,
   arch: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1z" /><path d="M10 12h4" /></svg>
 };
+/** '아이디어가 실현될 때까지' 4단계 (동그라미 아이콘: 전구 · 하트 · 손 · 깃발) */
+const GSVG = (d: JSX.Element): JSX.Element => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
+const GUIDE_STEPS: { ic: JSX.Element; title: React.ReactNode; desc: React.ReactNode }[] = [
+  { ic: GSVG(<><path d="M9 18h6" /><path d="M10 22h4" /><path d="M15 14c.2-1 .7-1.7 1.5-2.5A5.5 5.5 0 1 0 7.5 11.5c.8.8 1.3 1.5 1.5 2.5" /></>), title: '아이디어 올리기', desc: '직접 만들기 어려운 AI 도구 아이디어를 자유롭게 작성해요.' },
+  { ic: GSVG(<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />), title: '공감 모으기', desc: <>필요한 아이디어에 ♡를 눌러 공감해요.<br />공감 {IDEA_LIKE_GOAL}개가 모이면 &lsquo;함께 만들기&rsquo;가 열려요.</> },
+  { ic: GSVG(<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 10.5V4.5a1.5 1.5 0 0 1 3 0v6M14 10.5V5.5a1.5 1.5 0 0 1 3 0V12M17 11.5V9a1.5 1.5 0 0 1 3 0v5c0 4.2-2.8 7-6.6 7-2.6 0-4.3-1.1-5.7-3.1L4.2 14a1.5 1.5 0 0 1 2.4-1.8L8 14" />), title: '함께 만들기', desc: <>&lsquo;함께해요&rsquo;를 눌러 제작에 참여해요.<br />여러 명이 함께 만들 수 있어요.</> },
+  { ic: GSVG(<><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></>), title: '완성하고 공유하기', desc: '실제 AI 도구를 제작하고 완성된 결과물을 동료들과 공유해요.' }
+];
 /** 제작자 얼굴 하나: MUNIVERSE 프로필과 같게 (고른 배지 → 프로필 사진 → 이름 첫 글자) */
 function Face(props: { p: IPerson; me: number; badge?: string; src: string }): JSX.Element {
   const [bad, setBad] = React.useState(false);
@@ -223,8 +230,9 @@ function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
   const kindLabel = kind === 'agent' ? 'Agent' : kind === 'skill' ? 'Skill' : kind === 'html' ? 'HTML' : '결과물';
   const mine = !!(i.author && i.author.id === api.me.id);
   const srcLink = src ? <a className={'pn-srcln' + (st === 'done' ? ' dash' : '')} href={src} target="_blank" rel="noopener noreferrer" title={src}>{IC.out}<span>참고한 원문{host ? ' · ' + host : ''}</span></a> : null;
+  const scrap = !!i.source; // 참고한 원문을 붙인 아이디어: 줄 노트 종이 + Scrap 도장
   return (
-    <div className="ib3-sh"><article style={catVars(i.category, ideaCats(api))} className={`pn ib3 t-etc ibx ibx-${st}${soon ? ' soon' : ''}${st === 'archived' ? ' archived' : ''}`}>
+    <div className="ib3-sh"><article style={catVars(i.category, ideaCats(api))} className={`pn ib3 t-etc ibx ibx-${st}${scrap ? ' ib3-ext ib3-paper' : ''}${soon ? ' soon' : ''}${st === 'archived' ? ' archived' : ''}`}>
       <div className="pn-row"><span className="pn-ty">{catLabel(i)}</span>
         {st === 'done' && i.doneAt ? <time className="pn-old ibx-date" dateTime={(i.doneAt || '').slice(0, 10)} title="제작 완료일">{ymd(i.doneAt)}</time>
           : soon ? <span className="pn-old" title="3개월 동안 만들 사람이 없으면 보관함으로 옮겨져요">{left}일 뒤 보관</span> : null}</div>
@@ -258,6 +266,7 @@ function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
         <span className="pn-cmt" aria-label={`댓글 ${comments}개`} title={`댓글 ${comments}개`}>{CMT}{comments}</span>
         {st === 'archived' && mine ? <button type="button" className="pn-pill" onClick={() => { api.reviveIdea(i.id).catch(() => undefined); }}>보관 해제</button> : null}
       </div>
+      {scrap ? <><span className="ib3-st" aria-hidden="true" /><span className="sr">외부에서 스크랩한 아이디어</span></> : null}
     </article></div>
   );
 }
@@ -387,13 +396,15 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
       <div className="ib"><div className="ib-main">
         {/* 아이디어가 실현될 때까지 (단계 안내): 전체 폭 */}
         <div className="composer ibn-guide">
-          <div className="c20-fw"><p className="c20-ft" id="hub-c20ft">아이디어가 실현될 때까지</p>
-            <ol className="iflow xf" aria-labelledby="hub-c20ft">
-              <li><b>아이디어 올리기</b><span>직접 만들기 어려운 AI 도구 아이디어를 자유롭게 작성해요.</span></li>
-              <li><b><i className="lkq">♡공감</i> 모으기</b><span>필요한 아이디어에 ♡를 눌러<br />공감을 표현해요.</span></li>
-              <li><b>{HAND}함께 만들기</b><span>&lsquo;함께해요&rsquo;를 눌러 제작에 참여해요.<br />여러 명이 함께 만들어도 돼요.</span></li>
-              <li><b>완성하고 공유하기</b><span>실제 AI 도구를 제작하고<br />완성된 결과물을 동료들과 공유해요.</span></li>
-            </ol></div>
+          <section className="ibg" aria-labelledby="hub-c20ft"><p className="ibg-t" id="hub-c20ft">아이디어가 실현될 때까지</p>
+            <ol className="ibg-steps">
+              {GUIDE_STEPS.map((s, k) => (
+                <li key={k} className="ibg-step">
+                  <span className="ibg-ic">{s.ic}</span>
+                  <span className="ibg-tx"><small>STEP {k + 1}</small><b>{s.title}</b><span>{s.desc}</span></span>
+                </li>
+              ))}
+            </ol></section>
         </div>
         <h2 className="sr">아이디어</h2>
         <div className="sec-h" style={{ marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
