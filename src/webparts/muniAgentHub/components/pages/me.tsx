@@ -79,12 +79,12 @@ export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
     // 삭제 후 목록 화면으로 넘어가는 동작이 있어 작업공간으로 돌아옵니다
     if (ok && (r.k === 'a' || r.k === 's' || r.k === 'h')) { api.go('me'); }
   };
-  /** 삭제 확인 창 (다른 서비스에서 흔한 문구: '○○을 삭제할까요? / 삭제한 뒤에는 복구할 수 없어요.') */
+  /** 삭제 확인 창 (다른 서비스에서 흔한 문구: '○○을 삭제할까요? / 삭제한 내용은 복구할 수 없어요.') */
   const DEL_WHAT: { [k: string]: string } = { s: 'Skill을', h: 'HTML을', c: '고객 사례를', i: '아이디어를' };
   const askDelete = (r: IRow): void => {
     api.confirm({
       title: `이 ${r.draft ? '임시저장본을' : DEL_WHAT[r.k] || '항목을'} 삭제할까요?`,
-      body: <>&lsquo;{r.title}&rsquo;<br />삭제한 뒤에는 복구할 수 없어요.</>,
+      body: '삭제한 내용은 복구할 수 없어요.',
       ok: '삭제', cancel: '취소',
       onOk: () => { remove(r).catch(() => undefined); }
     });

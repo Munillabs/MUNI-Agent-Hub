@@ -648,7 +648,8 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     editReview,
     makers: id => { const i = first(data.ideas, x => x.id === id); return i ? i.makers : []; },
     started: id => { const i = first(data.ideas, x => x.id === id); return i && i.startedOn ? { who: i.lead, date: i.startedOn } : undefined; },
-    canFinish: id => { const i = first(data.ideas, x => x.id === id); if (!i) { return false; } return i.lead ? isMe(i.lead) : i.makers.some(isMe); },
+    // 진행 책임자 구분 없이, 함께 만드는 사람이면 누구나 완성 · 중지할 수 있어요
+    canFinish: id => { const i = first(data.ideas, x => x.id === id); return !!i && i.makers.some(isMe); },
     setLead: async (id, personId) => {
       const i = first(data.ideas, x => x.id === id);
       const p = i ? first(i.makers, x => x.id === personId) : undefined;
@@ -659,17 +660,15 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       const i = first(data.ideas, x => x.id === id);
       if (!i) { return; }
       const on = !i.startedOn;
-      // 만들기 중지도 진행 책임자만 (책임자가 없는 예전 아이디어는 함께 만드는 사람)
-      if (!on && i.lead && !isMe(i.lead)) { toast('진행 책임자만 만들기를 멈출 수 있어요'); return; }
       service.setStarted(id, on, me ? me.id : undefined).then(at => {
         patchIdea(id, x => ({ ...x, startedOn: at, status: on ? '제작 중' : '모집 중', lead: on && me ? first(x.makers, p => p.id === me.id) || { id: me.id, name: me.name, email: me.email } : undefined }));
         toast(on ? '만들기를 시작했어요. 다 만들면 \'만들기 완료\'를 눌러 주세요' : '만들기를 멈췄어요. 다시 시작할 수 있어요');
       }).catch(fail);
     },
     finishIdea: async (id, resultRef) => {
-      // 권한: 진행 책임자(없으면 함께 만드는 사람)만 결과물 연결 · 완성
+      // 권한: 함께 만드는 사람만 결과물 연결 · 완성
       const fi = first(data.ideas, x => x.id === id);
-      if (fi && !(fi.lead ? isMe(fi.lead) : fi.makers.some(isMe))) { toast('진행 책임자만 완성 처리할 수 있어요'); return false; }
+      if (fi && !fi.makers.some(isMe)) { toast('함께 만드는 사람만 완성할 수 있어요'); return false; }
       // 완성에는 결과물이 꼭 있어야 해요 (결과물 없이 완성 없음)
       if (!(resultRef || '').trim()) { toast('완성하려면 결과물을 연결해 주세요'); return false; }
       try {

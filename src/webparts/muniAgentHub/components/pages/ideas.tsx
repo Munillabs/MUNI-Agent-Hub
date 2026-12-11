@@ -84,7 +84,7 @@ function ResultLink(props: { api: IHubApi; r: Result; className: string; prefix?
 }
 
 /** 만들기 완료: 결과물 연결 모달 (검색 · 유형 필터 → 고르기 → 유형 · 이름 확인 → 완료).
-    진행 책임자만 열 수 있어요. 완성하려면 결과물을 꼭 하나 연결해야 해요 (결과물 없이 완성 없음).
+    함께 만드는 사람만 열 수 있어요. 완성하려면 결과물을 꼭 하나 연결해야 해요 (결과물 없이 완성 없음).
     목록에는 이 아이디어를 '함께해요'한 사람(제작자)이 올린 Agent · Skill · HTML 만 보여요 */
 type PickKind = 'all' | 'agent' | 'skill' | 'html' | 'link';
 const PICK_LABEL: { [k: string]: string } = { agent: 'Agent', skill: 'Skill', html: 'HTML', link: '링크' };
@@ -533,7 +533,7 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   // Teams 딥 링크: 메일은 쉼표로 이어 붙이고(쉼표는 인코딩하지 않음), 여러 명이면 아이디어 제목을 채팅방 이름으로
   const chatUrl = chat.length ? `https://teams.microsoft.com/l/chat/0/0?users=${chat.map(encodeURIComponent).join(',')}${chat.length > 1 ? '&topicName=' + encodeURIComponent(i.title.slice(0, 60)) : ''}` : '';
   // 시작한 사람은 따로 남지 않아서, 함께 만드는 사람이면 누구나 멈출 수 있습니다
-  // 결과물 연결 · 완성 · 중지는 진행 책임자만 (책임자가 없는 예전 아이디어는 함께 만드는 사람)
+  // 결과물 연결 · 완성 · 중지는 함께 만드는 사람이면 누구나
   const canFinish = !!started && api.canFinish(i.id);
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
@@ -612,7 +612,6 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
               <span>{makers.slice(0, 3).map(p => p.name + (p.id === api.me.id ? ' (나)' : '')).join(' · ')}{makers.length > 3 ? ` 외 ${makers.length - 3}명` : ''}</span></div> : null}
             {pstage === 'making' && started ? <>
               <p className="idp-small">함께 만들 사람이 모여 {mmdd(started.date)}에 제작이 시작됐어요</p>
-              {/* 진행 책임자: 결과물 연결 · 완성은 이 사람만. 책임자는 함께 만드는 다른 사람에게 넘길 수 있어요 */}
             </> : null}
             {joined && (pstage === 'open' || pstage === 'making') ? <button type="button" className="idp-line" title={chatUrl ? undefined : '올린 사람 · 함께하는 사람이 나뿐이라 아직 채팅할 사람이 없어요'} onClick={() => { if (chatUrl) { window.open(chatUrl, '_blank', 'noopener'); } else { api.toast('아직 함께 채팅할 사람이 없어요. 함께하는 사람이 생기면 채팅할 수 있어요'); } }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg><span>Teams 채팅으로 함께하기</span></button> : null}
             {pstage === 'open' && joined ? <button type="button" className="idp-main" title="만들기 시작했으면 눌러 주세요. 다음 단계로 넘어가요" onClick={() => api.toggleStart(i.id)}>만들기 시작하기</button> : null}
@@ -620,14 +619,7 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
               <>
                 <button type="button" className="idp-main" onClick={() => setDoneAsk(true)}>만들기 완료</button>
                 <button type="button" className="idp-stop" onClick={() => api.toggleStart(i.id)}>만들기 중지</button>
-                {started && started.who && started.who.id === api.me.id && makers.filter(p => p.id !== api.me.id).length ? (
-                  <label className="imlead-pass"><span>책임자 넘기기</span>
-                    <select value="" onChange={e => { const v = Number(e.target.value); if (v) { api.setLead(i.id, v).catch(() => undefined); } }}>
-                      <option value="">함께 만드는 사람 고르기</option>
-                      {makers.filter(p => p.id !== api.me.id).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                    </select></label>
-                ) : null}
-              </>) : <p className="idp-small">결과물 연결과 완성은 진행 책임자가 해요.</p>) : null}
+              </>) : null) : null}
             {pstage === 'done' ? (result && rkind ? (
               <ResultLink api={api} r={result} className={'idp-prod k-' + rkind}>
                 <span className="idp-tile" aria-hidden="true">{IC[rkind as 'agent' | 'skill' | 'html']}</span>

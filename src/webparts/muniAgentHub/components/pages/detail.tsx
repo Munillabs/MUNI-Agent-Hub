@@ -276,7 +276,7 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
               <tr><th>Owner</th><td><Person p={a.owner} /></td></tr>
               <tr><th>Sponsor</th><td>{a.sponsor ? <Person p={a.sponsor} /> : '—'}</td></tr>
               <tr><th>처음 등록</th><td>{ymd(a.created)}</td></tr>
-              <tr><th>사용 범위</th><td>{a.scopes.length ? a.scopes.map(s => s.replace(/\s*(업무용|용)$/, '')).join(' · ') : '—'}</td></tr>
+              <tr><th>사용 대상</th><td>{a.scopes.length ? a.scopes.map(s => s.replace(/\s*(업무용|용)$/, '')).join(' · ') : '—'}</td></tr>
               <LinkedIdeaRow api={api} kind="agent" id={a.id} title={a.title} />
             </tbody></table>
             <AskBtn api={api} who={[a.owner, a.sponsor]} label="담당자에게 Teams로 문의하기" tip={a.sponsor ? 'Owner, Sponsor에게 Teams 채팅을 열어요' : 'Owner에게 Teams 채팅을 열어요'} /></div></aside>
@@ -393,7 +393,7 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
           <table className="kv"><tbody>
             <tr><th>등록자</th><td><Person p={k.author} /></td></tr>
             <tr><th>처음 등록</th><td>{ymd(k.created)}</td></tr>
-            <tr><th>사용 범위</th><td>{k.scope || '—'}</td></tr>
+            <tr><th>사용 대상</th><td>{k.scope || '—'}</td></tr>
             {/* 활용 도구는 이제 입력받지 않아요. 예전에 고른 값이 있을 때만 보여요 */}
             {k.tools.length ? <tr><th>활용 도구</th><td>{k.tools.map((t, i) => <React.Fragment key={t}>{i ? <br /> : null}{t}</React.Fragment>)}</td></tr> : null}
             <LinkedIdeaRow api={api} kind="skill" id={k.id} title={k.title} />
@@ -483,7 +483,7 @@ export function HtmlPage(props: { api: IHubApi; tool?: IHtmlTool }): JSX.Element
           <table className="kv"><tbody>
             <tr><th>등록자</th><td><Person p={h.author} /></td></tr>
             <tr><th>처음 등록</th><td>{ymd(h.created)}</td></tr>
-            <tr><th>사용 범위</th><td>{h.scopes.length ? h.scopes.map(s => s.replace(/\s*(업무용|용)$/, '')).join(' · ') : '—'}</td></tr>
+            <tr><th>사용 대상</th><td>{h.scopes.length ? h.scopes.map(s => s.replace(/\s*(업무용|용)$/, '')).join(' · ') : '—'}</td></tr>
             {/* 제작 도구는 이제 입력받지 않아요. 예전에 고른 값이 있을 때만 보여요 */}
             {h.madeWith ? <tr><th>제작 도구</th><td>{h.madeWith}</td></tr> : null}
             <LinkedIdeaRow api={api} kind="html" id={h.id} title={h.title} />

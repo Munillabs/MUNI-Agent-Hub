@@ -1414,7 +1414,7 @@ body .c35-who .cown,body .c16-list .c35-who .cown{background:#e6f1fb!important;b
 #ideas .c20-fw .iflow.xf li:nth-child(2),.ids-steps li:nth-child(2){--sc:#0B4A70}
 #ideas .c20-fw .iflow.xf li:nth-child(3),.ids-steps li:nth-child(3){--sc:#6B4BD0}
 #ideas .c20-fw .iflow.xf li:nth-child(4),.ids-steps li:nth-child(4){--sc:#9340D6}
-#ideas .c20-fw .iflow.xf li::before{background:var(--sc,#004772)!important;width:10px!important;height:10px!important;top:-6px!important}
+#ideas .c20-fw .iflow.xf li::before{background:#2F6FD6!important;width:10px!important;height:10px!important;top:-6px!important}
 #ideas .c20-fw .iflow.xf li b::before{color:var(--sc,#004772)!important}
 /* 진행 단계 (1안): 지금 단계만 진하게 · 지난 단계는 옅은 바탕 + 같은 색 ✓ · 남은 단계는 회색 테두리 */
 .ids-steps li.done .pdot{background:color-mix(in srgb,var(--sc,#004772) 13%,#fff)!important;border-color:transparent!important;color:var(--sc,#004772)!important;font-weight:900}
@@ -1552,3 +1552,13 @@ body .c35-who .cown,body .c16-list .c35-who .cown{background:#e6f1fb!important;b
 #ideas .wall>.ib3-csh>.note-new{flex:1 1 auto;min-height:250px!important}
 /* 제목은 3줄까지, 넘치면 … */
 #ideas .wall .pn a.open b{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-height:none}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .c20-fw .iflow.xf li::before{background:#5aa9dd!important}
+
+/* 확인 창: 버튼이 하나(확인)뿐이면 조금 좁게 */
+.cfm-act .cfm-ok:only-child{flex:0 0 auto;min-width:120px;max-width:120px!important}
+
+/* 12/11 시안 반영: 맨 위 메뉴만 전체 폭, 본문은 1180→1320px로 조금만 넓힘 */
+@media(min-width:1025px){
+ header.hd>.wrap,.mksub>.wrap{max-width:none!important;padding-left:clamp(24px,2.6vw,48px)!important;padding-right:clamp(24px,2.6vw,48px)!important}
+ main.page>.wrap,.sfoot>.wrap{max-width:1320px!important}
+}

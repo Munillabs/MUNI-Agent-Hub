@@ -161,17 +161,12 @@ function Drop(props: { id: string; accept: string; has: boolean; title: React.Re
     </label>
   );
 }
-/** 목록 칸 검사: 최소 · 최대 개수, 항목 길이, 같은 항목. 문제가 없으면 '' */
+/** 목록 칸 검사: 최소 · 최대 개수, 항목 길이. 문제가 없으면 '' (중복은 이름만 검사해요) */
 function checkLines(lines: string[], o: { what: string; min?: number; max: number; len: number }): string {
   if (o.min && lines.length < o.min) { return `${josa(o.what, '을를')} ${o.min}개 이상 적어 주세요.`; }
   if (lines.length > o.max) { return `${josa(o.what, '은는')} 최대 ${o.max}개예요. ${lines.length - o.max}개를 지워 주세요.`; }
   const long = lines.map(x => x.length > o.len).indexOf(true);
   if (long >= 0) { return `${long + 1}번째 항목이 너무 길어요. ${o.len}자 이하로 줄여 주세요. (지금 ${lines[long].length}자)`; }
-  const low = lines.map(x => x.replace(/\s+/g, ' ').trim().toLowerCase());
-  const dup = low.map((x, i) => low.indexOf(x) !== i).indexOf(true);
-  if (dup >= 0) {
-    return `'${lines[dup]}' 항목이 중복돼요.`;
-  }
   return '';
 }
 const SECRET_MSG = 'API 키나 비밀번호로 보이는 내용이 있어요. 지우고 저장해 주세요.';
@@ -298,8 +293,8 @@ function UploadError(props: { f?: IUploadFailure }): JSX.Element {
 }
 
 /** 올리기 버튼 바로 위 빨간 안내: 비어 있는 필수 항목 수 (긴 폼에서 맨 위 요약이 안 보여도 알 수 있게) */
-/** 오류 중에 '중복값' 안내가 있는지 */
-const hasDup = (e: Errors): boolean => Object.keys(e).some(k => /중복|이미 등록된/.test(e[k] || ''));
+/** 이름이 이미 등록된 이름과 겹치는지 (중복은 이름만 검사해요) */
+const hasDup = (e: Errors): boolean => /이미 등록된/.test(e.name || '');
 function MissingNote(props: { errors: Errors; draft?: boolean }): JSX.Element {
   const n = Object.keys(props.errors).filter(k => !!props.errors[k]).length;
   if (!n) { return <></>; }
@@ -308,7 +303,7 @@ function MissingNote(props: { errors: Errors; draft?: boolean }): JSX.Element {
   if (props.draft) { return <></>; }
   return <p className="mact-err" role="alert">{props.draft
     ? <>임시저장하려면 필수 항목을 먼저 입력해 주세요. 빨간색으로 표시한 칸 {n}개를 채워 주세요.</>
-    : hasDup(props.errors) ? <>중복된 값이 있어 저장하지 못했어요. 빨간색으로 표시한 칸 {n}개를 확인해 주세요.</>
+    : hasDup(props.errors) ? <>이미 사용중인 이름이에요. 다른 이름으로 변경해 주세요.</>
     : <>작성하지 않은 필수 항목이 {n}개 있어요. 빨간색으로 표시한 칸을 채워 주세요.</>}</p>;
 }
 /** onDraft 가 있으면 왼쪽에 '임시저장' 버튼이 생겨요. draftNote: 마지막으로 누른 게 임시저장이었는지 (안내 문구용) */
@@ -802,10 +797,10 @@ function autoRelease(cur: { version: string; changeNote: string } | undefined, v
   const note = typed || (compareVersion(v, cur.version) !== 0 ? (auto || '정보 수정') : cur.changeNote);
   return { v, note };
 }
-/** 임시저장할 때 필수 항목이 비어 있으면 띄우는 창 (버튼 하나) */
-const draftMissAsk = (n: number, dup?: boolean): { title: string; body: React.ReactNode; ok: string } => dup
-  ? { title: '중복된 값이 있어요', body: <>중복값으로는 저장할 수 없어요.<br />빨간색으로 표시한 칸을 확인해 주세요.</>, ok: '확인' }
-  : ({ title: '필수 항목을 먼저 입력해 주세요', body: <>임시저장하려면 필수 항목을 모두 입력해야 해요.<br />빨간색으로 표시한 칸 {n}개를 채워 주세요.</>, ok: '확인' });
+/** 임시저장할 때 이름이 겹치거나 필수 항목이 비어 있으면 띄우는 창 (버튼 하나) */
+const draftMissAsk = (nameDup: boolean): { title: string; body: string; ok: string } => nameDup
+  ? { title: '이미 사용중인 이름이에요.', body: '다른 이름으로 변경해 주세요.', ok: '확인' }
+  : { title: '아직 입력하지 않은 필수 항목이 있어요', body: '임시저장에 필요한 항목을 모두 입력해 주세요.', ok: '확인' };
 /** 임시저장 확인 창 */
 const DRAFT_ASK = { title: '임시저장할까요?', body: '나의 작업공간에서 언제든 이어서 쓸 수 있어요.', ok: '임시저장', cancel: '취소' };
 
@@ -903,7 +898,7 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
     setErrors(e);
     if (Object.keys(e).length) {
       // 임시저장인데 필수 항목이 비었으면 확인 창으로 알리고, '확인'을 누르면 첫 빈 칸으로 옮겨요
-      if (asDraft && props.ask) { props.ask({ ...draftMissAsk(Object.keys(e).length, hasDup(e)), onOk: () => focusFirstError(ref.current) }); } else { focusFirstError(ref.current); }
+      if (asDraft && props.ask) { props.ask({ ...draftMissAsk(hasDup(e)), onOk: () => focusFirstError(ref.current) }); } else { focusFirstError(ref.current); }
       return false;
     }
     return true;
@@ -969,11 +964,6 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
           <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
             <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x))} /> {scopeLabel(x)}</label>
           ))}</div></fieldset>
-        {pub && cur ? <div className="aglock" aria-label="고칠 수 없는 정보">
-          {[['등록자', cur.author ? cur.author.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
-            <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
-          ))}
-        </div> : null}
         {/* 업데이트 기록: 고칠 때만, 필수 영역 맨 끝 (새로 등록하면 1.0 · 신규 등록) */}
         {pub ? <fieldset className="field upd-rec" style={{ border: 0, padding: 0, margin: '0 0 4px' }}><legend>업데이트 기록<Req /></legend>
           <div className="row2">
@@ -1107,7 +1097,7 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
     setErrors(e);
     if (Object.keys(e).length) {
       // 임시저장인데 필수 항목이 비었으면 확인 창으로 알리고, '확인'을 누르면 첫 빈 칸으로 옮겨요
-      if (asDraft && props.ask) { props.ask({ ...draftMissAsk(Object.keys(e).length, hasDup(e)), onOk: () => focusFirstError(ref.current) }); } else { focusFirstError(ref.current); }
+      if (asDraft && props.ask) { props.ask({ ...draftMissAsk(hasDup(e)), onOk: () => focusFirstError(ref.current) }); } else { focusFirstError(ref.current); }
       return false;
     }
     return true;
@@ -1173,11 +1163,6 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
           <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
             <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x))} /> {scopeLabel(x)}</label>
           ))}</div></fieldset>
-        {pub && cur ? <div className="aglock" aria-label="고칠 수 없는 정보">
-          {[['등록자', cur.author ? cur.author.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
-            <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
-          ))}
-        </div> : null}
         {/* 업데이트 기록: 고칠 때만, 필수 영역 맨 끝 (새로 등록하면 1.0 · 신규 등록) */}
         {pub ? <fieldset className="field upd-rec" style={{ border: 0, padding: 0, margin: '0 0 4px' }}><legend>업데이트 기록<Req /></legend>
           <div className="row2">
@@ -1221,7 +1206,7 @@ export function AgentForm(props: { agent: IAgent; libName: string; ideas: IIdea[
   const submit = async (ev: React.FormEvent): Promise<void> => {
     ev.preventDefault();
     const e: Errors = {};
-    // 값 검사: 필수 · 개수 · 길이 · 같은 항목 · 비밀 정보
+    // 값 검사: 필수 · 개수 · 길이 · 비밀 정보
     const sum = f.summary.trim();
     if (!sum) { e.desc = '한 줄 소개를 적어 주세요.'; }
     const doesL = splitLines(f.does), promptL = splitLines(f.prompts), who = commaList(f.audience);
