@@ -1533,7 +1533,7 @@ export function IdeaEditForm(props: { idea: IIdea; cats?: string[]; onCancel: ()
         {cat && IDEA_CAT_DESC[cat] ? <span className="hint ib4-hint">{IDEA_CAT_DESC[cat]}</span> : null}</div>
       <div className={'field' + (err ? ' bad' : '')}><label htmlFor="hub-ie-title">아이디어<Req /></label><input id="hub-ie-title" maxLength={60} value={title} onChange={e => { setTitle(e.target.value); setErr(''); }} aria-invalid={!!err} /><span className="err">{err}</span></div>
       <div className="field"><label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}><input type="checkbox" checked={scrap} onChange={e => setScrap(e.target.checked)} /> 🔭 참고한 원문 추가</label>
-        {scrap ? <><input id="hub-ie-link" type="url" inputMode="url" aria-label="원문 링크" placeholder="원문 링크 붙여 넣기" value={link} onChange={e => setLink(e.target.value)} /><span className="hint">기사·영상 등 참고한 페이지 주소를 붙여 넣어 주세요.</span></> : null}</div>
+        {scrap ? <><input id="hub-ie-link" type="url" inputMode="url" aria-label="링크" placeholder="링크 붙여 넣기" value={link} onChange={e => setLink(e.target.value)} /><span className="hint">기사·영상 등 참고한 페이지 주소를 붙여 넣어 주세요.</span></> : null}</div>
       <div className="mact"><button className="btn pri" type="submit" disabled={busy}>{busy ? '저장하는 중…' : '수정 저장'}</button><button type="button" className="btn" onClick={props.onCancel}>취소</button></div>
     </form>
   );

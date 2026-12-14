@@ -4,7 +4,7 @@ import { IAward, IRankRow, awards } from '../../models/activity';
 import { daysSince, newestFirst } from '../../models/rules';
 import { HubView, IPerson } from '../../models/types';
 import { IHubApi } from '../api';
-import { Go } from '../ui';
+import { Go, KindIco } from '../ui';
 import { BadgeMedal } from '../badge';
 import { catLabel, catVars, ideaCats } from './ideas';
 import { ArrowMore, CountUp, Globe, IGlobePin, reducedMotion, useScrollTick, useTypingPlaceholder } from '../mv';
@@ -197,14 +197,14 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
               <Go go={api.go} view="market" className="btn pri b6-more b6-home">Marketplace 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}>
               <ul className="zfacts">
-                <li className="rv"><span className="kchip t-a">Agent</span><span>반복되는 업무를<br />빠르게 해결해 보세요</span></li>
-                <li className="rv" style={{ '--d': '140ms' } as React.CSSProperties}><span className="kchip t-s">Skill</span><span>원하는 결과를 쉽고 정확하게 받아 보세요</span></li>
-                <li className="rv" style={{ '--d': '280ms' } as React.CSSProperties}><span className="kchip t-h">HTML</span><span>복잡한 정보를 한눈에 확인하세요</span></li>
+                <li className="rv"><span className="kchip t-a has-kico"><KindIco k="a" />Agent</span><span>반복되는 업무를<br />빠르게 해결해 보세요</span></li>
+                <li className="rv" style={{ '--d': '140ms' } as React.CSSProperties}><span className="kchip t-s has-kico"><KindIco k="s" />Skill</span><span>원하는 결과를 쉽고 정확하게 받아 보세요</span></li>
+                <li className="rv" style={{ '--d': '280ms' } as React.CSSProperties}><span className="kchip t-h has-kico"><KindIco k="h" />HTML</span><span>복잡한 정보를 한눈에 확인하세요</span></li>
               </ul>
               {fresh.length ? <div className="znew"><p className="znew-h rv">새로 올라왔어요</p>
                 {fresh.map((x, k) => (
                   <Go key={x.k + x.id} go={api.go} view={x.view} id={x.id} className="znew-r rv" style={{ '--d': (k + 1) * 140 + 'ms' } as React.CSSProperties}>
-                    <span className={'zk ' + KIND[x.k][0]}>{KIND[x.k][1]}</span><b>{x.title}</b><em>{ymd(x.created)}</em></Go>
+                    <span className={'zk has-kico ' + KIND[x.k][0]}><KindIco k={x.k} />{KIND[x.k][1]}</span><b>{x.title}</b><em>{ymd(x.created)}</em></Go>
                 ))}</div> : null}
             </div>
           </div>

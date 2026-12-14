@@ -1,7 +1,7 @@
 /* Idea Board (시안 그대로): 포스트잇 붙이기(한 줄 + 자세한 내용), 모집 중 · 제작 중 · 완성 · 보관함 / 아이디어 상세 */
 import * as React from 'react';
 import { IIdea, IPerson, IReaction } from '../../models/types';
-import { IDEA_ARCHIVE_DAYS, IDEA_CATS, IDEA_CAT_DESC, IDEA_CAT_PAL, IDEA_LIKE_GOAL, IDEA_SCRAP, daysSince, daysToArchive, first, ideaStart, isEmail, mmdd } from '../../models/rules';
+import { IDEA_ARCHIVE_DAYS, IDEA_CATS, IDEA_CAT_DESC, IDEA_CAT_PAL, IDEA_SCRAP, daysSince, daysToArchive, first, ideaStart, isEmail, mmdd } from '../../models/rules';
 import { IHubApi } from '../api';
 import { Avatar, Crumb, Empty, Go, ListError, Modal, OwnerActs } from '../ui';
 import { Person } from '../persona';
@@ -173,9 +173,10 @@ function FinishModal(props: { api: IHubApi; idea: IIdea; onClose: () => void; on
 }
 
 /** 포스트잇 한 장 (Main.dc 시안의 단계별 카드 구성 + 기존 포스트잇 · 버튼 디자인)
-    - 참여 모으는 중: 공감 진행 바 + 자물쇠 안내 + 공감 버튼 / 공감 3개가 되면 '함께해요 열림' 안내 (함께해요는 상세 화면에서)
-    - 제작 중: 제작자 얼굴 + 'N명이 함께 만들고 있어요' · 제작 완료: 완성일 + 결과물 박스 + 참고한 원문 · 보관됨: 보관 사유
-    - 참고한 원문이 있으면 줄 노트 종이 + Scrap 도장 (오른쪽 아래) */
+    - 참여 모으는 중: '함께 만들 사람 모집 중' 안내 (함께하기는 상세 화면에서)
+    - 공감은 아이디어 응원용이라 단계와 관계없이 언제든 누르고 취소할 수 있어요 (제작자 모집과 상관없음)
+    - 제작 중: 제작자 얼굴 + 'N명이 함께 만들고 있어요' · 제작 완료: 완성일 + 결과물 박스 + 링크 · 보관됨: 보관 사유
+    - 링크가 있으면 '링크 · 사이트 주소' 줄이 보여요 (포스트잇 모양은 그대로) */
 const CMT = <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>;
 const IC = {
   lock: <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>,
@@ -184,9 +185,9 @@ const IC = {
   arch: <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1z" /><path d="M10 12h4" /></svg>,
   out: <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><path d="M15 3h6v6" /><path d="M10 14L21 3" /></svg>,
   go: <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="M13 6l6 6-6 6" /></svg>,
-  agent: <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 8V4H8" /><rect x="4" y="8" width="16" height="12" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" /></svg>,
-  skill: <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z" /></svg>,
-  html: <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M10 9l-3 3 3 3" /><path d="M14 9l3 3-3 3" /></svg>
+  agent: <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="8" width="16" height="12" rx="3" /><path d="M12 4v4M9 13v1M15 13v1M10 17h4" /><circle cx="12" cy="3.5" r="1" /></svg>,
+  skill: <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M10 4a2 2 0 1 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 1 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 1 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 1 0 0-4H5V7a1 1 0 0 1 1-1h4z" /></svg>,
+  html: <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 13l-2 2 2 2M15 13l2 2-2 2" /></svg>
 };
 /** 탭 앞 아이콘 (시안: 전구 · 렌치 · 체크 · 보관함) */
 const TAB_IC: { [v: string]: JSX.Element } = {
@@ -195,11 +196,10 @@ const TAB_IC: { [v: string]: JSX.Element } = {
   done: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>,
   arch: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1z" /><path d="M10 12h4" /></svg>
 };
-/** '아이디어가 실현될 때까지' 4단계 (동그라미 아이콘: 전구 · 하트 · 손 · 깃발) */
+/** '아이디어가 실현될 때까지' 3단계 (동그라미 아이콘: 전구 · 손 · 깃발) */
 const GSVG = (d: JSX.Element): JSX.Element => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
 const GUIDE_STEPS: { ic: JSX.Element; title: React.ReactNode; desc: React.ReactNode }[] = [
   { ic: GSVG(<><path d="M9 18h6" /><path d="M10 22h4" /><path d="M15 14c.2-1 .7-1.7 1.5-2.5A5.5 5.5 0 1 0 7.5 11.5c.8.8 1.3 1.5 1.5 2.5" /></>), title: '아이디어 올리기', desc: '직접 만들기 어려운 AI 도구 아이디어를 자유롭게 작성해요.' },
-  { ic: GSVG(<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />), title: '공감 모으기', desc: <>필요한 아이디어에 ♡를 눌러 공감해요.<br />공감 {IDEA_LIKE_GOAL}개가 모이면 &lsquo;함께 만들기&rsquo;가 열려요.</> },
   { ic: GSVG(<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 10.5V4.5a1.5 1.5 0 0 1 3 0v6M14 10.5V5.5a1.5 1.5 0 0 1 3 0V12M17 11.5V9a1.5 1.5 0 0 1 3 0v5c0 4.2-2.8 7-6.6 7-2.6 0-4.3-1.1-5.7-3.1L4.2 14a1.5 1.5 0 0 1 2.4-1.8L8 14" />), title: '함께 만들기', desc: <>&lsquo;함께해요&rsquo;를 눌러 제작에 참여해요.<br />여러 명이 함께 만들 수 있어요.</> },
   { ic: GSVG(<><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></>), title: '완성하고 공유하기', desc: '실제 AI 도구를 제작하고 완성된 결과물을 동료들과 공유해요.' }
 ];
@@ -211,6 +211,10 @@ function Face(props: { p: IPerson; me: number; badge?: string; src: string }): J
   if (props.src && !bad) { return <i title={p.name} style={{ overflow: 'hidden', padding: 0 }}><img src={props.src} alt="" onError={() => setBad(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: '50%' }} /></i>; }
   return <i title={p.name} className={p.id === props.me ? 'me' : undefined}>{(p.name || '?').trim().charAt(0)}</i>;
 }
+/** 제작 완료일을 'N일 전'으로 보여 주는 기간(일). 이보다 오래되면 MM/DD, 해가 바뀌었으면 YYYY/MM */
+const DONE_REL_DAYS = 7;
+/** 포스트잇 공감 버튼 하트 (프로토타입과 같은 모양, 누르면 채워짐) */
+const LIKE_HEART = (on: boolean): JSX.Element => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>;
 function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
   const { api, idea: i } = props;
   const makers = api.makers(i.id);
@@ -222,28 +226,30 @@ function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
   const n = api.likeCount('Idea', i.id);
   const comments = api.comments(i.id).length;
   const result = resultOf(api, i.resultRef);
-  const open = n >= IDEA_LIKE_GOAL; // '함께해요'가 열렸는지: 공감 수로만
   const src = st !== 'archived' ? srcUrl(i) : '';
   const host = ((): string => { try { return new URL(src).hostname.replace(/^www\./, ''); } catch (e) { return ''; } })();
   const ymd = (s?: string): string => { const d = s ? new Date(s) : undefined; return d && !isNaN(d.getTime()) ? `${d.getFullYear()}/${('0' + (d.getMonth() + 1)).slice(-2)}/${('0' + d.getDate()).slice(-2)}` : ''; };
+  /** 제작 완료일 표시: 최근(DONE_REL_DAYS일 이내)은 'N일 전' · 올해는 MM/DD · 해가 바뀐 건 YYYY/MM */
+  const doneLabel = (s?: string): string => {
+    const d = s ? new Date(s) : undefined;
+    if (!d || isNaN(d.getTime())) { return ''; }
+    const p2 = (x: number): string => ('0' + x).slice(-2);
+    const days = Math.floor((new Date(api.now.getFullYear(), api.now.getMonth(), api.now.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+    if (days >= 0 && days < DONE_REL_DAYS) { return days === 0 ? '오늘' : `${days}일 전`; }
+    return d.getFullYear() === api.now.getFullYear() ? `${p2(d.getMonth() + 1)}/${p2(d.getDate())}` : `${d.getFullYear()}/${p2(d.getMonth() + 1)}`;
+  };
   const kind = result && result.view === 'agent' ? 'agent' : result && result.view === 'skill' ? 'skill' : result && result.view === 'htool' ? 'html' : '';
   const kindLabel = kind === 'agent' ? 'Agent' : kind === 'skill' ? 'Skill' : kind === 'html' ? 'HTML' : '결과물';
   const mine = !!(i.author && i.author.id === api.me.id);
-  const srcLink = src ? <a className={'pn-srcln' + (st === 'done' ? ' dash' : '')} href={src} target="_blank" rel="noopener noreferrer" title={src}>{IC.out}<span>참고한 원문{host ? ' · ' + host : ''}</span></a> : null;
-  const scrap = !!i.source; // 참고한 원문을 붙인 아이디어: 줄 노트 종이 + Scrap 도장
+  const srcLink = src ? <a className={'pn-srcln' + (st === 'done' ? ' dash' : '')} href={src} target="_blank" rel="noopener noreferrer" title={src}>{IC.out}<span>링크{host ? ' · ' + host : ''}</span></a> : null;
   return (
-    <div className="ib3-sh"><article style={catVars(i.category, ideaCats(api))} className={`pn ib3 t-etc ibx ibx-${st}${scrap ? ' ib3-ext ib3-paper' : ''}${soon ? ' soon' : ''}${st === 'archived' ? ' archived' : ''}`}>
+    <div className="ib3-sh"><article style={catVars(i.category, ideaCats(api))} className={`pn ib3 t-etc ibx ibx-${st}${soon ? ' soon' : ''}${st === 'archived' ? ' archived' : ''}`}>
       <div className="pn-row"><span className="pn-ty">{catLabel(i)}</span>
-        {st === 'done' && i.doneAt ? <time className="pn-old ibx-date" dateTime={(i.doneAt || '').slice(0, 10)} title="제작 완료일">{ymd(i.doneAt)}</time>
+        {st === 'done' && i.doneAt ? <time className="pn-old ibx-date" dateTime={(i.doneAt || '').slice(0, 10)} title={`제작 완료일 ${ymd(i.doneAt)}`}>{doneLabel(i.doneAt)}</time>
           : soon ? <span className="pn-old" title="3개월 동안 만들 사람이 없으면 보관함으로 옮겨져요">{left}일 뒤 보관</span> : null}</div>
       <Go go={api.go} view="idea" id={i.id} className="open"><b>{i.title}</b></Go>
       {st !== 'done' ? srcLink : null}
-      {st === 'live' ? (!open ? (
-        <div className="ibx-gate">
-          <div className="ibx-bar" role="progressbar" aria-label={`공감 ${n}/${IDEA_LIKE_GOAL}`} aria-valuemin={0} aria-valuemax={IDEA_LIKE_GOAL} aria-valuenow={n}><i style={{ width: Math.min(100, Math.round(n / IDEA_LIKE_GOAL * 100)) + '%' }} /></div>
-          <p className="ibx-msg">{IC.lock}<span><strong>공감 {n}/{IDEA_LIKE_GOAL}</strong> · {IDEA_LIKE_GOAL - n}개 더 받으면 함께 만들 수 있어요</span></p>
-        </div>
-      ) : <Go go={api.go} view="idea" id={i.id} className="ibx-msg ibx-open" label="함께해요 열림, 상세 화면에서 함께하기">{IC.check}<span><strong>함께해요 열림</strong> · 제작자를 모으고 있어요</span>{IC.chev}</Go>) : null}
+      {st === 'live' ? <Go go={api.go} view="idea" id={i.id} className="ibx-msg ibx-open" label="함께 만들 사람 모집 중, 상세 화면에서 함께하기">{IC.check}<span><strong>함께 만들 사람 모집 중</strong>{c ? ` · ${c}명 참여` : ''}</span>{IC.chev}</Go> : null}
       {st === 'making' ? (
         <div className="ibx-rise-w"><div className="ibx-rise">
           <span className="avs" role="img" aria-label={`제작자 ${c}명`}>{makers.slice(0, 3).map(p => <Face key={p.id} p={p} me={api.me.id} badge={api.avatarOf(p)} src={api.photoOf(p)} />)}</span>
@@ -253,20 +259,17 @@ function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
       {st === 'done' ? (result && kind ? (
         <ResultLink api={api} r={result} className={'ibx-prod k-' + kind}>
           <span className="ibx-pic" aria-hidden="true">{IC[kind as 'agent' | 'skill' | 'html']}</span>
-          <span className="ibx-pt"><span className="ibx-pk">{IC.check}<span>{kindLabel} 완성</span></span><span className="ibx-pn">{result.label}</span></span>
+          <span className="ibx-pt"><span className="ibx-pk">{IC.check}<span>{kindLabel} 완성</span></span><span className="ibx-pn" title={result.label}>{result.label}</span></span>
           <span className="ibx-pgo" aria-hidden="true">{IC.go}</span>
         </ResultLink>
       ) : <p className="ibx-msg">{IC.check}<span><strong>완성</strong> · 결과물은 상세 화면에서 확인해요</span></p>) : null}
       {st === 'done' ? srcLink : null}
       {st === 'archived' ? <p className="ibx-msg ibx-why">{IC.arch}<span>{i.archivedOn || i.status === '보관' ? '보관된 아이디어예요' : <><strong>{IDEA_ARCHIVE_DAYS}일이 지나</strong> 자동으로 보관됐어요</>}</span></p> : null}
       <div className="acts">
-        {st === 'live'
-          ? <button type="button" className={'pn-pill' + (liked ? ' on' : '')} aria-pressed={liked} aria-label={`공감 ${n}`} title={liked ? '공감 취소하기' : '이 아이디어에 공감하기'} onClick={() => api.toggleLike('Idea', i.id)}>{liked ? '♥' : '♡'} 공감 <span className="n">{n}</span></button>
-          : <span className="pn-likes" aria-label={`공감 ${n}개`}>♥ 공감 <span className="n">{n}</span></span>}
+        <button type="button" className={'pn-pill pn-like' + (liked ? ' on' : '')} aria-pressed={liked} aria-label={`공감 ${n}`} title={liked ? '공감 취소하기' : '이 아이디어 응원하기 (공감)'} onClick={() => api.toggleLike('Idea', i.id)}>{LIKE_HEART(liked)}<span>공감 <span className="n">{n}</span></span></button>
         <span className="pn-cmt" aria-label={`댓글 ${comments}개`} title={`댓글 ${comments}개`}>{CMT}{comments}</span>
         {st === 'archived' && mine ? <button type="button" className="pn-pill" onClick={() => { api.reviveIdea(i.id).catch(() => undefined); }}>보관 해제</button> : null}
       </div>
-      {scrap ? <><span className="ib3-st" aria-hidden="true" /><span className="sr">외부에서 스크랩한 아이디어</span></> : null}
     </article></div>
   );
 }
@@ -337,7 +340,15 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
   const [link, setLink] = React.useState('');
   const [err, setErr] = React.useState('');
   const [busy, setBusy] = React.useState(false);
-  const [view, setView] = React.useState<View>('live');
+  // 고른 탭은 브라우저 기록(history.state)에 적어 둬요: 결과물·아이디어를 열었다가 '뒤로'를 누르면 그 탭으로 돌아와요
+  const [view, setViewRaw] = React.useState<View>(() => {
+    const t = (window.history.state || {}).ideaTab;
+    return t === 'make' || t === 'done' || t === 'arch' ? t : 'live';
+  });
+  const setView = (v: View): void => {
+    setViewRaw(v);
+    try { window.history.replaceState({ ...(window.history.state || {}), ideaTab: v }, ''); } catch (e) { /* 무시 */ }
+  };
   // 시안: 보드 첫 칸 '+ 새 아이디어 올리기'를 누르면 그 자리에서 쓰기 포스트잇이 열려요
   const [composing, setComposing] = React.useState(false);
   const openCompose = (): void => { setComposing(true); setTimeout(() => { const t = document.getElementById('mv-noteText'); if (t) { t.focus(); } }, 0); };
@@ -376,6 +387,7 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
     // 시안 ib3: 카테고리는 꼭 골라요
     if (!cat) { setErr('카테고리를 골라 주세요'); const b = document.querySelector('.ib3-ddb') as HTMLElement | null; if (b) { b.focus(); } return; }
     const l = link.trim();
+    // 참고한 원문: 카테고리와 상관없이 체크하면 링크를 적을 수 있어요 (체크만 하고 비우면 '외부'로 남아요). 포스트잇 모양은 바뀌지 않아요
     const source = scrap ? (l ? (/^https?:\/\//i.test(l) ? l : 'https://' + l) : IDEA_SCRAP) : '';
     setBusy(true);
     const ok = await api.addIdea({ title: t, category: cat, source, detail: '', pain: '', frequency: '', minutes: undefined });
@@ -385,7 +397,7 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
   const tint = palOf(cat, ideaCats(api));
   const formStyle = { ...(tint ? { '--ib3-tint': tint[0] } : {}), ...(colW ? { '--ib3-colw': colW + 'px' } : {}) } as React.CSSProperties;
   const tab = (v: View, label: string, tip: string): JSX.Element => (
-    <button type="button" role="tab" aria-selected={view === v} aria-controls="mv-wall" data-tip={tip} onClick={() => setView(v)}><span className="itab-ic">{TAB_IC[v]}</span>{label} <span>{by[v].length}</span></button>
+    <button type="button" role="tab" aria-selected={view === v} aria-controls="mv-wall" data-iv={v} data-tip={tip} onClick={() => setView(v)}><span className="itab-ic">{TAB_IC[v]}</span>{label} <span>{by[v].length}</span></button>
   );
   // 시안 문구 그대로
   const empty = fcase ? '이 사례에서 나온 아이디어가 이 탭에는 없어요.' : fcat ? '이 카테고리의 아이디어가 아직 없어요.'
@@ -409,7 +421,7 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
         <h2 className="sr">아이디어</h2>
         <div className="sec-h" style={{ marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
           <div className="itabs" role="tablist" aria-label="아이디어 보기">
-            {tab('live', '참여 모으는 중', '공감과 같이 만들 사람을 모으고 있어요')}
+            {tab('live', '참여 모으는 중', '함께 만들 사람을 모으고 있어요')}
             {tab('make', '제작 중', '동료들이 함께 만들고 있어요')}
             {tab('done', '제작 완료', '동료들이 제작까지 끝낸 아이디어예요')}
             {tab('arch', '보관됨', `게시된 지 ${IDEA_ARCHIVE_DAYS / 30}개월이 지나 보관된 아이디어예요`)}
@@ -422,10 +434,10 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
               {ideaCats(api).map(k => <option key={k} value={k}>{k}</option>)}</select>
           </div>
         </div>
-        {api.data.ideasError ? <ListError what="Idea Board" message={api.data.ideasError} /> : <div className="wall" id="mv-wall" role="tabpanel" ref={wallRef}>
+        {api.data.ideasError ? <ListError what="Idea Board" message={api.data.ideasError} /> : <div className="wall" id="mv-wall" role="tabpanel" data-view={view} ref={wallRef}>
           {view === 'live' ? (composing ? (
             <div className="ib3-csh ibn-open">
-            <form className={'note-new ib3f' + (scrap ? ' ib3-paper' : '')} id="mv-noteForm" aria-label="새 아이디어 포스트잇" noValidate={true} style={formStyle} onSubmit={e => { post(e).catch(() => undefined); }}>
+            <form className="note-new ib3f" id="mv-noteForm" aria-label="새 아이디어 포스트잇" noValidate={true} style={formStyle} onSubmit={e => { post(e).catch(() => undefined); }}>
               <div className="ibn-head">{picker.button(!!err && !cat && !!text.trim())}<button type="button" className="ibn-x" aria-label="입력 닫기" title="닫기" onClick={closeCompose}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18" /><path d="M6 6l12 12" /></svg></button></div>
               <label className="sr" htmlFor="mv-noteText">아이디어 한 줄</label>
               <textarea id="mv-noteText" className="noteText" maxLength={60} rows={2} placeholder={'이런 AI 도구가 있으면 좋겠다!\n자유롭게 아이디어를 적어 보세요.'} aria-describedby="mv-noteErr" aria-invalid={!!err && !text.trim()} value={text}
@@ -435,13 +447,11 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
               <label className="ib3-ck"><input type="checkbox" id="mv-noteExt" checked={scrap} onChange={e => { setScrap(e.target.checked); if (e.target.checked) { setTimeout(() => { if (linkRef.current) { linkRef.current.focus(); } }, 0); } }} /><i aria-hidden="true" />🔭 참고한 원문 추가</label>
               <div className="ib3-ln" hidden={!scrap}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8c8c8c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" /><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" /></svg>
-                <label className="sr" htmlFor="mv-noteLink">원문 링크 (선택)</label>
-                <input ref={linkRef} id="mv-noteLink" type="url" inputMode="url" placeholder="원문 링크 붙여 넣기" autoComplete="off" value={link} onChange={e => setLink(e.target.value)}
+                <label className="sr" htmlFor="mv-noteLink">링크 (선택)</label>
+                <input ref={linkRef} id="mv-noteLink" type="url" inputMode="url" placeholder="링크 붙여 넣기" autoComplete="off" value={link} onChange={e => setLink(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); post(e).catch(() => undefined); } }} />
                 <button type="button" className="x" aria-label="링크 지우기" hidden={!link} onClick={() => { setLink(''); if (linkRef.current) { linkRef.current.focus(); } }}><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#8c8c8c" strokeWidth="2.6" strokeLinecap="round" /></svg></button>
               </div>
-              {/* 안내: 무엇을 붙여 넣는지, 어디에 보이는지 */}
-              <p className="ib3-guide" hidden={!scrap}>기사·영상 등 참고한 페이지 주소를 붙여 넣어 주세요.</p>
               <div className="ib3-ft"><span className="ib2-cnt" id="mv-noteCnt" aria-live="polite">{text.length} / 60</span><button className="btn sm pri" type="submit" disabled={busy || !text.trim()}>게시</button></div>
             </form>
             {picker.list}
@@ -461,10 +471,9 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
 
 /* ---------- 아이디어 상세 ---------- */
 /** 상세 진행 단계: 보드 위 단계 안내와 같은 이름 · 색 */
-const STEP_C = ['#2F6FD6', '#0B4A70', '#6B4BD0', '#9340D6'];
+const STEP_C = ['#2F6FD6', '#6B4BD0', '#9340D6'];
 const STEPS: { t: string; icon?: JSX.Element }[] = [
   { t: '아이디어 올리기' },
-  { t: '공감 모으기', icon: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg> },
   { t: '함께 만들기', icon: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0" /><path d="M14 10V4a2 2 0 0 0-4 0v2" /><path d="M10 10.5V6a2 2 0 0 0-4 0v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg> },
   { t: '완성하고 공유하기' }
 ];
@@ -499,6 +508,13 @@ function CommentItem(props: { api: IHubApi; c: IReaction; authorId?: number }): 
   );
 }
 
+/* 상세: 제작 완료된 아이디어의 '언제 올렸는지 / 언제 완료했는지' 줄 */
+const toDate = (s?: string): Date | undefined => { const d = s ? new Date(s) : undefined; return d && !isNaN(d.getTime()) ? d : undefined; };
+const slashYmd = (s?: string): string => { const d = toDate(s); return d ? `${d.getFullYear()}/${('0' + (d.getMonth() + 1)).slice(-2)}/${('0' + d.getDate()).slice(-2)}` : ''; };
+const korYmd = (s?: string): string => { const d = toDate(s); return d ? `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일` : ''; };
+const CLOCK = <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
+const DONE_IC = <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.7 2.7L16 9.8" /></svg>;
+
 export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   const { api } = props;
   const i = props.idea;
@@ -508,7 +524,11 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   const [editing, setEditing] = React.useState(false);
   const [eTitle, setETitle] = React.useState('');
   const [eCat, setECat] = React.useState('');
+  const [eLink, setELink] = React.useState('');
   const [eBusy, setEBusy] = React.useState(false);
+  const eLinkRef = React.useRef<HTMLInputElement>(null);
+  // 수정 중 카테고리 고르기: 보드의 새 아이디어 포스트잇과 같은 드롭다운 (훅이라 아래 '없는 아이디어' return 보다 먼저)
+  const ePicker = useCatPicker(ideaCats(api), eCat, setECat);
   if (!i) {
     return <div className="wrap"><Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Idea Board', view: 'ideas' }, { label: '아이디어' }]} />
       <Empty title="이 아이디어를 찾을 수 없어요." actions={<Go go={api.go} view="ideas" className="btn">Idea Board로</Go>} /></div>;
@@ -522,18 +542,25 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   const comments = api.comments(i.id);
   const mine = !!(i.author && i.author.id === api.me.id);
   const result = resultOf(api, i.resultRef);
-  // 진행 단계: 아이디어 게시 → 공감 모으기(IDEA_LIKE_GOAL개) → 제작자 모으기 → 만들기
   const days = daysSince(i.created, api.now);
-  const open = likes >= IDEA_LIKE_GOAL; // 모집이 열렸는지: 공감 수로만
-  // 오른쪽 상태: 공감 모으는 중 → 공감 3개 달성(함께 만들 사람 모집) → 제작 중 → 제작 완료
-  const pstage: 'collect' | 'open' | 'making' | 'done' = st === 'done' ? 'done' : started ? 'making' : open ? 'open' : 'collect';
-  const pcur = pstage === 'collect' ? 1 : pstage === 'done' ? 3 : 2;
+  // 오른쪽 상태: 함께 만들 사람 모집(올리자마자) → 제작 중 → 제작 완료
+  // 공감은 응원용이라 단계와 상관없어요 (공감 수로 모집이 열리거나 닫히지 않아요)
+  const pstage: 'open' | 'making' | 'done' = st === 'done' ? 'done' : started ? 'making' : 'open';
+  const pcur = pstage === 'done' ? 2 : 1;
   const rkind = result && result.view === 'agent' ? 'agent' : result && result.view === 'skill' ? 'skill' : result && result.view === 'htool' ? 'html' : '';
+  /** 메모장 안에서 바로 고치기 (카테고리 · 아이디어 · 참고 링크). focusLink: '참고 링크 추가'로 열면 링크 칸에 바로 커서 */
+  const startEdit = (focusLink?: boolean): void => {
+    setETitle(i.title); setECat(i.category || ''); setELink(srcUrl(i)); setEditing(true);
+    if (focusLink) { setTimeout(() => { if (eLinkRef.current) { eLinkRef.current.focus(); } }, 0); }
+  };
   const saveEdit = async (): Promise<void> => {
     const t = eTitle.replace(/\s+/g, ' ').trim();
     if (!t) { api.toast('아이디어를 한 줄 적어 주세요'); return; }
+    const l = eLink.trim();
+    // 링크를 비우면 참고 링크가 지워져요 (사례에서 온 아이디어는 사례 연결이 그대로 남아요)
+    const source = l ? (/^https?:\/\//i.test(l) ? l : 'https://' + l) : '';
     setEBusy(true);
-    const ok = await api.updateIdea(i.id, { title: t, category: eCat, detail: i.detail, pain: i.pain, frequency: i.frequency, minutes: i.minutes });
+    const ok = await api.updateIdea(i.id, { title: t, category: eCat, source, caseRef: i.caseRef, detail: i.detail, pain: i.pain, frequency: i.frequency, minutes: i.minutes });
     setEBusy(false);
     if (ok) { setEditing(false); }
   };
@@ -557,15 +584,15 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   };
   return (
     <div className="wrap">
-      <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Idea Board', view: 'ideas' }, { label: '아이디어' }]}
-        acts={mine ? <OwnerActs what="아이디어" confirm={api.confirm} name={i.title} onEdit={() => api.openIdeaForm(i.id)} onDelete={() => api.deleteIdea(i.id).then(ok => { if (ok) { api.go('ideas'); } return ok; })} /> : undefined} />
+      <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Idea Board', view: 'ideas' }, { label: '아이디어' }]} />
       <div className="idw"><div>
         <div className="idboard">
-          {/* 시안 c31: 보드 포스트잇과 같은 모양. 수정은 포스트잇에서 바로 (c42). 시안 ib3: 카테고리 색, 스크랩은 줄 공책 + 도장 */}
-          <div className="ib3-sh c31-pn"><article style={catVars(editing ? eCat : i.category, ideaCats(api))} className={`pn ib3 ib3d t-etc${i.source ? ' ib3-ext ib3-paper' : ''}${editing ? ' c42-on' : ''}`}>
+          {/* 시안 c31: 보드 포스트잇과 같은 모양. 수정 · 삭제는 메모장 안 오른쪽 위, 수정은 메모장에서 바로 (c42) */}
+          <div className="ib3-sh c31-pn"><article style={catVars(editing ? eCat : i.category, ideaCats(api))} className={`pn ib3 ib3d t-etc${editing ? ' c42-on' : ''}`}>
+            {mine && !editing ? <span className="ids-acts"><OwnerActs what="아이디어" confirm={api.confirm} name={i.title} onEdit={() => startEdit()} onDelete={() => api.deleteIdea(i.id).then(ok => { if (ok) { api.go('ideas'); } return ok; })} /></span> : null}
             {/* 왼쪽은 아이디어 자체만 (카테고리 · 제목 · 올린 사람 · 본문 · 참고 링크). 함께하는 사람 · 보관 일정 같은 상태는 오른쪽 */}
             <div className="pn-row">
-              {editing ? <select className="c42-ty" aria-label="카테고리" value={eCat} onChange={e => setECat(e.target.value)}>{eCat ? null : <option value="">카테고리 선택</option>}{ideaCats(api).map(x => <option key={x} value={x}>{x}</option>)}</select>
+              {editing ? ePicker.button(false)
                 : <span className="pn-ty ib3-k">{catLabel(i)}</span>}
             </div>
             {editing ? (
@@ -573,14 +600,26 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
                 onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); saveEdit().catch(() => undefined); } else if (e.key === 'Escape') { setEditing(false); } }} />
             ) : <h1 className="c31-t ids-title" title={i.title}><b>{i.title}</b></h1>}
             {!editing && i.detail && i.detail.trim() ? <p className="ids-body">{i.detail}</p> : null}
-            {!editing ? <span className="who"><Av p={i.author} me={api.me.id} badge={api.avatarOf(i.author)} /><b><Person p={i.author} fallback="" /></b><span>{days ? `${days}일 전 올림` : '오늘 올림'}</span></span> : null}
+            {!editing && st === 'done' ? <>
+              <span className="who"><Av p={i.author} me={api.me.id} badge={api.avatarOf(i.author)} /><b><Person p={i.author} fallback="" /></b><span>님이 올렸어요</span></span>
+              <span className="ids-dates">
+                <span className="ids-dt">{CLOCK}<span>{days ? `${days}일 전 올림` : '오늘 올림'}{slashYmd(i.created) ? ` · ${slashYmd(i.created)}` : ''}</span></span>
+                {korYmd(i.doneAt) ? <span className="ids-dt ids-dt-done">{DONE_IC}<span><b>{korYmd(i.doneAt)}</b> 제작 완료</span></span> : null}
+              </span>
+            </> : !editing ? <span className="who"><Av p={i.author} me={api.me.id} badge={api.avatarOf(i.author)} /><b><Person p={i.author} fallback="" /></b><span>{days ? `${days}일 전 올림` : '오늘 올림'}</span></span> : null}
             {!editing && i.caseRef ? <span className="ib3-srcw ci-srcw">📚 Case Library · {(() => { const ref = i.caseRef!; const c = first(api.data.cases, x => x.id === ref.caseId); const k = c ? c.solutions.map(x => x.name).indexOf(ref.sol) : -1;
               return c ? <Go go={api.go} view="case" id={c.id} sub={k > 0 ? k : undefined}>{ref.sol} →</Go> : <span>{ref.sol}</span>; })()}</span> : null}
-            {!editing && i.source ? <span className="ib3-srcw">{srcUrl(i) ? <><span className="ids-reflab">참고 링크</span><a className="ib3-src" href={srcUrl(i)} target="_blank" rel="noopener noreferrer">{LINK}원문 보기</a></> : '🔭 외부에서 스크랩한 아이디어'}</span> : null}
+            {!editing && srcUrl(i) ? <span className="ib3-srcw"><span className="ids-reflab">참고 링크</span><a className="ib3-src" href={srcUrl(i)} target="_blank" rel="noopener noreferrer">{LINK}원문 보기</a></span> : null}
+            {!editing && mine && !srcUrl(i) ? <button type="button" className="ids-addlink" onClick={() => startEdit(true)}>{LINK}참고한 원문 추가</button> : null}
+            {editing ? (
+              <label className="ids-elink">{LINK}<span className="sr">참고 링크 (선택)</span>
+                <input ref={eLinkRef} type="url" inputMode="url" placeholder="링크 (선택)" autoComplete="off" value={eLink} onChange={e => setELink(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); saveEdit().catch(() => undefined); } else if (e.key === 'Escape') { setEditing(false); } }} /></label>
+            ) : null}
             {editing ? (
               <div className="c42-bar"><button type="button" className="c42-x" onClick={() => setEditing(false)}>취소</button><button type="button" className="c42-ok" disabled={eBusy} onClick={() => { saveEdit().catch(() => undefined); }}>{eBusy ? '저장 중…' : '저장'}</button></div>
             ) : null}
-          </article></div>
+          </article>{editing ? ePicker.list : null}</div>
         </div>
         <section className="dsec idcmt" aria-labelledby="hub-cmt-h"><h2 id="hub-cmt-h">댓글 {comments.length}</h2>
           <form className="cform" id="mv-cmtForm" onSubmit={e => { submit(e).catch(() => undefined); }}>
@@ -598,32 +637,28 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
             <div className="ids-arch"><p>{i.archivedOn || i.status === '보관' ? '보관된 아이디어예요.' : `만드는 사람 없이 ${IDEA_ARCHIVE_DAYS / 30}개월이 지나 보관됐어요.`}{mine ? '' : ' 올린 사람이 보관을 해제할 수 있어요.'}</p>
               {mine ? <button type="button" className="btn imteams" onClick={() => { api.reviveIdea(i.id).catch(() => undefined); }}>보관 해제</button> : null}</div>
           ) : null}
-          {/* 공감: 숫자 · (모으는 중) 막대와 안내 · 공감 버튼 / 제작 완료면 더 받지 않아요 */}
-          <p className="idp-count"><span className="idp-num">{likes}</span><span>{pstage === 'collect' ? ` / ${IDEA_LIKE_GOAL}명 공감` : '명이 공감했어요'}</span></p>
-          {pstage === 'collect' ? <div className="idp-in">
-            <div className="idp-bar" role="progressbar" aria-label="공감 진행률" aria-valuemin={0} aria-valuemax={IDEA_LIKE_GOAL} aria-valuenow={Math.min(likes, IDEA_LIKE_GOAL)}><i style={{ width: Math.min(100, Math.round(likes / IDEA_LIKE_GOAL * 100)) + '%' }} /></div>
-            <p className="idp-hint"><strong>{IDEA_LIKE_GOAL - likes}명</strong>이 더 공감하면 함께 만들 사람을 모아요</p>
-          </div> : null}
-          {pstage !== 'done' ? <div className="idp-in">
-            <button type="button" className="idp-like" aria-pressed={liked} onClick={() => api.toggleLike('Idea', i.id)}><Heart on={liked} /><span>{liked ? '공감했어요' : '공감하기'}</span></button>
-            <p className="idp-note">{liked ? '다시 누르면 공감이 취소돼요' : pstage === 'collect' ? `공감 ${IDEA_LIKE_GOAL}개가 모이면 함께 만들 사람을 모아요` : '공감은 제작이 끝날 때까지 받아요'}</p>
-          </div> : <p className="idp-locked">{IC.lock}<span>제작이 끝나서 공감은 더 받지 않아요</span></p>}
-          {/* 함께 만들 사람: 공감 3개가 모이면 열려요 (이미 함께하는 사람이 있으면 계속 보여요) */}
-          {pstage !== 'collect' || makers.length ? <div className="idp-in idp-mk">
+          {/* 공감: 아이디어 응원용. 단계와 관계없이 언제든 누르고 취소할 수 있어요 (제작자 모집과는 따로) */}
+          {/* 프로토타입처럼 한 줄: 왼쪽 'N명이 공감했어요' · 오른쪽 공감 버튼 */}
+          <div className="idp-lrow">
+            <p className="idp-count"><span className="idp-num">{likes}</span><span>명이 공감했어요</span></p>
+            <button type="button" className="idp-like" aria-pressed={liked} title={liked ? '다시 누르면 공감이 취소돼요' : '공감으로 이 아이디어를 응원해 주세요'} onClick={() => api.toggleLike('Idea', i.id)}><Heart on={liked} /><span>{liked ? '공감했어요' : '공감하기'}</span></button>
+          </div>
+          {/* 함께 만들 사람: 공감 수와 상관없이 처음부터 참여할 수 있어요 */}
+          <div className="idp-in idp-mk">
             <hr className="idp-hr" />
-            <h3 className="idp-h">{pstage === 'making' ? '함께 만드는 사람' : pstage === 'done' ? '함께 만든 사람' : '함께 만들 사람'} {makers.length}명</h3>
-            {pstage === 'open' || pstage === 'collect' ? <>
-              <p className="idp-sub">{pstage === 'collect' ? `공감 ${IDEA_LIKE_GOAL}개가 모이면 새로 참여할 수 있어요` : '만들고 싶다면 함께해 주세요. 여럿도 좋아요'}</p>
+            {/* 제목 줄 오른쪽: Teams 채팅 (밑줄 텍스트, 함께하는 사람에게만) */}
+            <div className="idp-hrow"><h3 className="idp-h">{pstage === 'making' ? '함께 만드는 사람' : pstage === 'done' ? '함께 만든 사람' : '함께 만들 사람'} {makers.length}명</h3>
+              {joined && (pstage === 'open' || pstage === 'making') ? <button type="button" className="idp-tlink" title={chatUrl ? undefined : '올린 사람 · 함께하는 사람이 나뿐이라 아직 채팅할 사람이 없어요'} onClick={() => { if (chatUrl) { window.open(chatUrl, '_blank', 'noopener'); } else { api.toast('아직 함께 채팅할 사람이 없어요. 함께하는 사람이 생기면 채팅할 수 있어요'); } }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg><span>Teams 채팅으로 함께하기</span></button> : null}</div>
+            {pstage === 'open' ? <>
+              <p className="idp-sub">만들고 싶다면 함께해 주세요. 여럿도 좋아요</p>
               {st === 'live' && !makers.length ? <p className="idp-small" title="3개월 동안 만들 사람이 없으면 보관함으로 옮겨져요">제작자가 없으면 {daysToArchive(i, api.now)}일 뒤({archiveDate(i, api.now)}) 보관돼요</p> : null}
-              {/* '함께 만들게요'는 공감 3개가 모여야 보여요 */}
-              {open ? <button type="button" className="idp-join" aria-pressed={joined} onClick={() => api.toggleMake(i.id)}>{STEPS[2].icon}<span>{joined ? '함께하고 있어요' : '함께 만들게요'}</span></button> : null}
+              <button type="button" className="idp-join" aria-pressed={joined} onClick={() => api.toggleMake(i.id)}>{STEPS[1].icon}<span>{joined ? '함께하고 있어요' : '함께 만들게요'}</span></button>
               {makers.length ? <ul className="idp-plist" aria-label="함께하는 사람">{makers.map(p => <li key={p.id}><Av p={p} me={api.me.id} badge={api.avatarOf(p)} /><span className="idp-pn"><Person p={p} /></span>{p.id === api.me.id ? <span className="idp-me">나</span> : null}</li>)}</ul> : null}
             </> : makers.length ? <div className="idp-people"><span className="avs" role="img" aria-label={`제작자 ${makers.length}명`}>{makers.slice(0, 3).map(p => <Face key={p.id} p={p} me={api.me.id} badge={api.avatarOf(p)} src={api.photoOf(p)} />)}</span>
               <span>{makers.slice(0, 3).map(p => p.name + (p.id === api.me.id ? ' (나)' : '')).join(' · ')}{makers.length > 3 ? ` 외 ${makers.length - 3}명` : ''}</span></div> : null}
             {pstage === 'making' && started ? <>
               <p className="idp-small">함께 만들 사람이 모여 {mmdd(started.date)}에 제작이 시작됐어요</p>
             </> : null}
-            {joined && (pstage === 'open' || pstage === 'making') ? <button type="button" className="idp-line" title={chatUrl ? undefined : '올린 사람 · 함께하는 사람이 나뿐이라 아직 채팅할 사람이 없어요'} onClick={() => { if (chatUrl) { window.open(chatUrl, '_blank', 'noopener'); } else { api.toast('아직 함께 채팅할 사람이 없어요. 함께하는 사람이 생기면 채팅할 수 있어요'); } }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg><span>Teams 채팅으로 함께하기</span></button> : null}
             {pstage === 'open' && joined ? <button type="button" className="idp-main" title="만들기 시작했으면 눌러 주세요. 다음 단계로 넘어가요" onClick={() => api.toggleStart(i.id)}>만들기 시작하기</button> : null}
             {pstage === 'making' ? (canFinish ? (
               <>
@@ -637,15 +672,15 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
                 <span className="idp-go" aria-hidden="true">{IC.go}</span>
               </ResultLink>
             ) : <p className="idp-small">{i.doneAt ? `${mmdd(i.doneAt)}에 완성했어요` : '완성했어요'}{result ? ` · ${result.label}` : ''}</p>) : null}
-          </div> : null}
+          </div>
           {/* 진행 단계 (세로, 메인 STEP 색) */}
           {st !== 'archived' ? <>
             <hr className="idp-hr" />
             <ol className="idp-steps" aria-label="진행 단계">{STEPS.map((x, k) => {
               const state = k < pcur || (pstage === 'done' && k === pcur) ? 'done' : k === pcur ? 'now' : 'future';
               return (
-                <li key={k} data-state={state} data-i={k} data-fill={state === 'done' && k < 3 ? '1' : '0'} aria-current={state === 'now' ? 'step' : undefined} style={{ ['--c' as string]: STEP_C[k] } as React.CSSProperties}>
-                  {k < 3 ? <span className="idp-seg" aria-hidden="true"><i style={{ background: `linear-gradient(180deg,${STEP_C[k]},${STEP_C[k + 1]})` }} /><b className="idp-flow" /></span> : null}
+                <li key={k} data-state={state} data-i={k} data-fill={state === 'done' && k < STEPS.length - 1 ? '1' : '0'} aria-current={state === 'now' ? 'step' : undefined} style={{ ['--c' as string]: STEP_C[k] } as React.CSSProperties}>
+                  {k < STEPS.length - 1 ? <span className="idp-seg" aria-hidden="true"><i style={{ background: `linear-gradient(180deg,${STEP_C[k]},${STEP_C[k + 1]})` }} /><b className="idp-flow" /></span> : null}
                   <span className="idp-dotc"><span className="idp-dot" /></span>
                   <span className="idp-row"><span className="idp-step">STEP {k + 1}</span><span className="idp-t">{x.icon}<span>{x.t}</span><span className="sr">{state === 'done' ? '완료' : state === 'now' ? (pstage === 'making' ? '제작 중' : '진행 중') : '예정'}</span></span></span>
                 </li>

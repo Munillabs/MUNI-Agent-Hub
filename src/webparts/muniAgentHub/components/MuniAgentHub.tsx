@@ -7,11 +7,11 @@ import { HubService, HubError, reviewText } from '../services/HubService';
 import {
   HubView, IAgent, IAgentEdit, IHtmlTool, IHubData, IIdea, IMe, INewCase, INewHtml, INewSkill, IPerson, IReaction, IReportTarget, ISkill, IVersion, ReactionKind, TargetType
 } from '../models/types';
-import { IDEA_CATS, IDEA_LIKE_GOAL, first, nextVersion, ideaStage, isHttpsUrl, mmdd, ratingOf } from '../models/rules';
+import { IDEA_CATS, first, nextVersion, ideaStage, isHttpsUrl, mmdd, ratingOf } from '../models/rules';
 import { INotice, notices } from '../models/activity';
 import { IHubApi, IIdeaPreset } from './api';
 import { AgentForm, CaseForm, HtmlForm, IdeaEditForm, ReportForm, SkillForm } from './forms';
-import { Go, IconAgent, IconBell, IconGrid, IconCases, IconHtml, IconIdeas, IconMaker, IconMarket, IconSearch, IconSkill, ConfirmBox, ConfirmLayer, IAsk, Modal, Toast } from './ui';
+import { Go, IconAgent, IconBell, IconGrid, IconCases, IconHtml, IconIdeas, IconMarket, IconSearch, IconSkill, ConfirmBox, ConfirmLayer, IAsk, Modal, Toast } from './ui';
 import { BadgeMedal } from './badge';
 import { BadgeArt } from './badgeArt';
 import { badgeSeries, profileArt, ratioOf } from '../models/badges';
@@ -330,10 +330,20 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     // Idea Board(카드 · 아이디어 상세)의 결과물에서 들어와도 같은 방식으로 출처를 이어 가요
     const src: RouteFrom | undefined = cur.view === 'me' ? 'me' : cur.view === 'ideas' || cur.view === 'idea' ? 'ideas' : cur.view === view && cur.id === id ? cur.from : undefined;
     const r: IRoute = { view, id, sub, from: FROM_ME_VIEWS.indexOf(view) >= 0 ? src : undefined };
+    // Idea Board 탭(ideaTab)은 그 기록에만 남겨요: 메뉴 등으로 새로 여는 Idea Board는 첫 탭부터.
+    // 보드에서 아이디어·결과물로 들어간 길에는 보던 탭(ideaTabBack)을 들고 다니다가, 경로의 'Idea Board'로 돌아갈 때 다시 열어요
+    const prev = window.history.state || {};
+    const st = { ...prev }; delete st.ideaTab; delete st.ideaTabBack;
+    const back = cur.view === 'ideas' ? prev.ideaTab : prev.ideaTabBack;
+    if (back) {
+      if (view === 'ideas') { if (cur.view === 'idea' || cur.from === 'ideas') { st.ideaTab = back; } }
+      else if (view === 'idea' || r.from === 'ideas') { st.ideaTabBack = back; }
+    }
+    try { window.history.pushState(st, '', hashOf(r)); } catch (e) { /* 무시 */ }
+    // 기록을 먼저 바꾼 뒤 화면을 바꿔요 (Idea Board가 열릴 때 기록의 탭을 읽어요)
     setModal(undefined);
     setMenu('');
     setRoute(r);
-    try { window.history.pushState(window.history.state, '', hashOf(r)); } catch (e) { /* 무시 */ }
     const el = rootRef.current;
     if (el && el.getBoundingClientRect().top < 0) { el.scrollIntoView({ block: 'start' }); }
   }, []);
@@ -706,9 +716,6 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     toggleMake: id => {
       const i = first(data.ideas, x => x.id === id);
       const others = i ? i.makers.filter(p => !isMe(p)).length : 0;
-      const joinedNow = !!i && i.makers.some(isMe);
-      const likesNow = data.reactions.filter(r => r.targetType === 'Idea' && r.targetId === id && r.kind === '좋아요').length;
-      if (!joinedNow && likesNow < IDEA_LIKE_GOAL) { toast(`공감이 ${IDEA_LIKE_GOAL}개 모여야 시작할 수 있어요`); return; }
       togglePeople(id, 'makers').then(on => toast(!on ? '참여를 취소했어요' : others ? '만들래요에 참여했어요. 만드는 사람들과 Teams로 이야기해 보세요' : '손을 들었어요. 같이 할 사람을 기다려요')).catch(fail);
     },
     comments: id => data.reactions.filter(r => r.targetType === 'Idea' && r.targetId === id && r.kind === '댓글').sort((x, y) => (x.created || '').localeCompare(y.created || '')),
@@ -948,9 +955,8 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
                 onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setMenu('market'); } }}
                 onClick={e => { e.preventDefault(); go('market'); }}><IconMarket />Marketplace<i className="caret" aria-hidden="true" /></a>
               {nav('ideas', <IconIdeas />, 'Idea Board')}
-              {/* 순서: Marketplace · Idea Board · Maker Lab · Case Library (테두리 상자 강조는 Case Library) */}
-              {nav('maker', <IconMaker />, 'Maker Lab')}
-              {nav('cases', <IconCases />, 'Case Library', 'mk')}
+              {/* 순서: Marketplace · Idea Board · Case Library (Maker Lab은 상단 메뉴에서 뺌) */}
+              {nav('cases', <IconCases />, 'Case Library')}
             </nav>
             <div className="util">
               <a role="button" tabIndex={0} href="#search" aria-haspopup="dialog" aria-label="Hub 검색" onClick={e => { e.preventDefault(); search(''); }}

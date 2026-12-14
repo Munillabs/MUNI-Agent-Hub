@@ -37,7 +37,7 @@ export function MarketView(props: { api: IHubApi }): JSX.Element {
           <div className="fb-cols" aria-hidden="true"><span>순위</span><span>구분</span><span>이름</span><span>평점</span><span>댓글</span></div>
           <ul className="fb-list">{hot.map((h, k) => (
             <li key={h.kind + h.id}><Go go={api.go} view={h.view} id={h.id}>
-              <span className="fb-rk">{(k < 9 ? '0' : '') + (k + 1)}</span><KindTag className="fb-k" k={h.kind} />
+              <span className="fb-rk">{(k < 9 ? '0' : '') + (k + 1)}</span><KindTag icon className="fb-k" k={h.kind} />
               <b className="fb-n"><span className="fb-t">{h.title}</span>{h.heat ? <span className="fb-up" aria-label="상승">▲</span> : null}</b>
               <span className="fb-c3">{h.n ? `★ ${h.avg.toFixed(1)}` : '—'}</span><span className="fb-c4">{commentCount(api, tOf(h.kind), h.id)}</span>
             </Go></li>))}</ul>
@@ -47,7 +47,7 @@ export function MarketView(props: { api: IHubApi }): JSX.Element {
           <div className="fb-cols" aria-hidden="true"><span>게시 날짜</span><span>구분</span><span>이름</span><span>등록자</span></div>
           <ul className="fb-list">{news.map(n => (
             <li key={n.kind + n.id}><Go go={api.go} view={n.view} id={n.id}>
-              <span className="fb-rk">{mmdd(n.date)}</span><KindTag className="fb-k" k={n.kind} />
+              <span className="fb-rk">{mmdd(n.date)}</span><KindTag icon className="fb-k" k={n.kind} />
               <b className="fb-n"><span className="fb-t">{n.title}</span>{isNew(n.date) ? <span className="fb-newtag">new!</span> : null}</b>
               <span className="fb-c3">{n.who}</span>
             </Go></li>))}</ul>
@@ -131,7 +131,7 @@ export function AgentCard(props: { api: IHubApi; agent: IAgent; q?: string }): J
   const thumb = a.thumb;
   return (
     <article className="card bc bc-a cl">
-      <div className="bcov"><KindTag className="btag" k="Agent"><IconAgent size={14} />Agent</KindTag>
+      <div className="bcov"><KindTag icon className="btag" k="Agent">Agent</KindTag>
         {/* 썸네일을 바꾸면 이름이 같아 예전 그림이 남지 않게 수정 시각을 주소 끝에 붙입니다 */}
         {thumb ? <div className="bthumb sharp-host" aria-hidden="true" style={{ ...thumbBg(thumb.url, a.modified), backgroundSize: 'cover', backgroundPosition: 'center' }}><SharpLayer src={`${thumb.url}?v=${encodeURIComponent(a.modified)}`} fit="cover" /></div>
           : <div className="bthumb c14-th" aria-hidden="true"><AgentThumbSvg name={a.title} seed={a.id} /></div>}</div>
@@ -218,7 +218,7 @@ export function SkillCard(props: { api: IHubApi; skill: ISkill; q?: string }): J
   const preview = useSkillPreview(api, k);
   return (
     <article className="card bc bc-s skcard cl">
-      <div className="bcov"><KindTag className="btag" k="Skill"><IconSkill size={14} />Skill</KindTag><span className="bdate">{mmdd(k.modified)} 업데이트</span>
+      <div className="bcov"><KindTag icon className="btag" k="Skill">Skill</KindTag><span className="bdate">{mmdd(k.modified)} 업데이트</span>
         {/* 카드에는 썸네일 대신 늘 지침 본문 앞부분을 보여 줍니다 (썸네일은 상세 머리에만) */}
         <div className="bpaper"><span className="skql">지침 미리보기</span><p>{preview}</p></div></div>
       <div className="bbd">
@@ -279,7 +279,7 @@ export function HtmlCard(props: { api: IHubApi; tool: IHtmlTool; q?: string }): 
   const r = api.rating('Html', h.id);
   return (
     <article className={'card bc bc-h cl' + (h.thumb ? ' hfull' : '')}>
-      <div className="bcov"><KindTag className="btag" k="HTML"><IconHtml size={14} />HTML</KindTag><span className="bdate">{mmdd(h.modified)} 업데이트</span>
+      <div className="bcov"><KindTag icon className="btag" k="HTML">HTML</KindTag><span className="bdate">{mmdd(h.modified)} 업데이트</span>
         {/* 썸네일이 있으면 Agent 카드처럼 그림이 위쪽을 꽉 채우고, 없으면 브라우저 창 모양 */}
         {h.thumb ? <div className="bthumb hthumb sharp-host" aria-hidden="true" style={thumbBg(h.thumb.url, h.modified)}><SharpLayer src={`${h.thumb.url}?v=${encodeURIComponent(h.modified)}`} fit="contain" bg="#fff" /></div>
           : <div className="bshot" aria-hidden="true"><div className="bsbar"><i /><i /><i /><span>{h.title}</span></div><div className="aprev"><i /><i /><i /></div></div>}</div>

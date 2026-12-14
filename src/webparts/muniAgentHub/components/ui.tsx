@@ -51,10 +51,22 @@ export function kindKey(k: string): string | undefined {
   const t = (k || '').trim().toUpperCase();
   return t === 'AGENT' ? 'a' : t === 'SKILL' ? 's' : t === 'HTML' ? 'h' : undefined;
 }
-/** 색 점이 붙는 종류 글자 (fb-k, pn-ty, sx-ty, btag, kchip …) */
-export function KindTag(props: { k: string; className: string; children?: React.ReactNode }): JSX.Element {
+/** 종류 동그라미 아이콘 (나의 콘텐츠·아이디어보드 결과물 카드와 같은 모양·그라데이션). 색은 CSS .kico.ki-a/s/h */
+const KICO_D: { [k: string]: React.ReactNode } = {
+  a: <><rect x="4" y="8" width="16" height="12" rx="3" /><path d="M12 4v4M9 13v1M15 13v1M10 17h4" /><circle cx="12" cy="3.5" r="1" /></>,
+  s: <path d="M10 4a2 2 0 1 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 1 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 1 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 1 0 0-4H5V7a1 1 0 0 1 1-1h4z" />,
+  h: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 13l-2 2 2 2M15 13l2 2-2 2" /></>,
+  c: <><path d="M12 6.5C10.3 5.2 7.8 4.5 4 4.5v13c3.8 0 6.3.7 8 2 1.7-1.3 4.2-2 8-2v-13c-3.8 0-6.3.7-8 2z" /><path d="M12 6.5v13" /></>,
+  i: <><path d="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v9l-6 6H5a1 1 0 0 1-1-1z" /><path d="M14 20v-5a1 1 0 0 1 1-1h5M8 9h8M8 12h4" /></>
+};
+export function KindIco(props: { k: string }): JSX.Element | null {
+  const key = props.k.length === 1 ? props.k : kindKey(props.k);
+  return key && KICO_D[key] ? <span className={'kico ki-' + key} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">{KICO_D[key]}</svg></span> : null;
+}
+/** 색 점이 붙는 종류 글자 (fb-k, pn-ty, sx-ty, btag, kchip …). icon 이면 점 대신 동그라미 아이콘 */
+export function KindTag(props: { k: string; className: string; children?: React.ReactNode; icon?: boolean }): JSX.Element {
   const key = kindKey(props.k);
-  return <span className={props.className + (key ? ' c14-k' : '')} data-c14k={key}>{props.children || props.k}</span>;
+  return <span className={props.className + (key ? ' c14-k' : '') + (key && props.icon ? ' has-kico' : '')} data-c14k={key}>{key && props.icon ? <KindIco k={key} /> : null}{props.children || props.k}</span>;
 }
 
 /** 해시 링크 (화면 이동)
