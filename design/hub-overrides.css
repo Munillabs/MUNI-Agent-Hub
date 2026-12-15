@@ -1937,3 +1937,8 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 /* ===== 경로(Home › ○○)의 링크 밑줄 없애기: 올리면 글자색만 진하게 ===== */
 .crumb:is(#_a,nav) a{text-decoration:none!important}
 .crumb:is(#_a,nav) a:is(:hover,:focus-visible){color:var(--ink)!important}
+
+/* ===== Marketplace 카드 태그의 종류 아이콘: 100% 배율에서도 모양이 보이게 (동그라미 24px · 아이콘 16px, 태그 높이 30px) ===== */
+.btag .kico:is(#_a,#_b,span){width:24px!important;height:24px!important}
+.btag .kico:is(#_a,#_b,span) svg{width:16px!important;height:16px!important;stroke-width:2.1!important}
+.btag.c14-k.has-kico:is(#_a,#_b,span){padding:3px 12px 3px 4px!important;gap:7px}

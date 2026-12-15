@@ -53,9 +53,10 @@ export function kindKey(k: string): string | undefined {
 }
 /** 종류 동그라미 아이콘 (나의 콘텐츠·아이디어보드 결과물 카드와 같은 모양·그라데이션). 색은 CSS .kico.ki-a/s/h */
 const KICO_D: { [k: string]: React.ReactNode } = {
-  a: <><rect x="4" y="8" width="16" height="12" rx="3" /><path d="M12 4v4M9 13v1M15 13v1M10 17h4" /><circle cx="12" cy="3.5" r="1" /></>,
+  // 로봇: 작게 봐도 보이도록 입은 빼고 눈을 크게
+  a: <><rect x="3" y="7.5" width="18" height="13" rx="3.5" /><path d="M12 3v4.5" /><g fill="currentColor" stroke="none"><circle cx="8.6" cy="14" r="1.8" /><circle cx="15.4" cy="14" r="1.8" /></g></>,
   s: <path d="M10 4a2 2 0 1 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 1 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 1 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 1 0 0-4H5V7a1 1 0 0 1 1-1h4z" />,
-  h: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 13l-2 2 2 2M15 13l2 2-2 2" /></>,
+  h: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 8.5h18M9.8 11.8l-2.6 2.6 2.6 2.6M14.2 11.8l2.6 2.6-2.6 2.6" /></>,
   c: <><path d="M12 6.5C10.3 5.2 7.8 4.5 4 4.5v13c3.8 0 6.3.7 8 2 1.7-1.3 4.2-2 8-2v-13c-3.8 0-6.3.7-8 2z" /><path d="M12 6.5v13" /></>,
   i: <><path d="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v9l-6 6H5a1 1 0 0 1-1-1z" /><path d="M14 20v-5a1 1 0 0 1 1-1h5M8 9h8M8 12h4" /></>
 };
