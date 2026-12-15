@@ -5,7 +5,7 @@ import { notices } from '../../models/activity';
 import { HubView } from '../../models/types';
 import { contains, mmdd } from '../../models/rules';
 import { IHubApi } from '../api';
-import { Crumb, Go, KindIco } from '../ui';
+import { Crumb, Go, KICO_D, KindIco } from '../ui';
 import { Mag } from '../mv';
 
 function relDay(iso: string, now: Date): string {
@@ -15,12 +15,7 @@ function relDay(iso: string, now: Date): string {
 }
 const I = (d: React.ReactNode): JSX.Element => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const ICON: { [k: string]: JSX.Element } = {
-  n: I(<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4" />),
-  a: I(<><rect x="4" y="8" width="16" height="12" rx="3" /><path d="M12 4v4M9 13v1M15 13v1M10 17h4" /><circle cx="12" cy="3.5" r="1" /></>),
-  s: I(<path d="M10 4a2 2 0 1 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 1 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 1 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 1 0 0-4H5V7a1 1 0 0 1 1-1h4z" />),
-  h: I(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 13l-2 2 2 2M15 13l2 2-2 2" /></>),
-  c: I(<><path d="M12 6.5C10.3 5.2 7.8 4.5 4 4.5v13c3.8 0 6.3.7 8 2 1.7-1.3 4.2-2 8-2v-13c-3.8 0-6.3.7-8 2z" /><path d="M12 6.5v13" /></>),
-  i: I(<><path d="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v9l-6 6H5a1 1 0 0 1-1-1z" /><path d="M14 20v-5a1 1 0 0 1 1-1h5M8 9h8M8 12h4" /></>)
+  n: I(<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4" />)
 };
 type K = 'a' | 's' | 'h' | 'c' | 'i';
 const KL: { [k: string]: string } = { a: 'Agent', s: 'Skill', h: 'HTML', c: '고객 사례', i: '아이디어' };
@@ -122,7 +117,7 @@ export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
               <Go go={api.go} view="ideas">아이디어</Go>
             </div></div></div>
         <div className="dstats" aria-label="나의 콘텐츠 수">
-          {(['a', 's', 'h', 'c', 'i'] as K[]).map(k => <button key={k} type="button" className="dstat" aria-pressed={tab === k} onClick={() => choose(k)}><span className={'dic t-' + k}>{ICON[k]}</span><span className="dl">{KL[k]}</span><b>{cnt(k)}</b></button>)}
+          {(['a', 's', 'h', 'c', 'i'] as K[]).map(k => <button key={k} type="button" className="dstat" aria-pressed={tab === k} onClick={() => choose(k)}><span className={'dic t-' + k} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">{KICO_D[k]}</svg></span><span className="dl">{KL[k]}</span><b>{cnt(k)}</b></button>)}
         </div>
         <div className="c55-row">
           <div className="mc-tabs" role="tablist" aria-label="콘텐츠 종류" id="mv-myTabs">

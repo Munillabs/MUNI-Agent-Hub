@@ -52,7 +52,7 @@ export function kindKey(k: string): string | undefined {
   return t === 'AGENT' ? 'a' : t === 'SKILL' ? 's' : t === 'HTML' ? 'h' : undefined;
 }
 /** 종류 동그라미 아이콘 (나의 콘텐츠·아이디어보드 결과물 카드와 같은 모양·그라데이션). 색은 CSS .kico.ki-a/s/h */
-const KICO_D: { [k: string]: React.ReactNode } = {
+export const KICO_D: { [k: string]: React.ReactNode } = {
   // 로봇: 작게 봐도 보이도록 입은 빼고 눈을 크게
   a: <><rect x="3" y="7.5" width="18" height="13" rx="3.5" /><path d="M12 3v4.5" /><g fill="currentColor" stroke="none"><circle cx="8.6" cy="14" r="1.8" /><circle cx="15.4" cy="14" r="1.8" /></g></>,
   s: <path d="M10 4a2 2 0 1 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 1 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 1 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 1 0 0-4H5V7a1 1 0 0 1 1-1h4z" />,
@@ -90,6 +90,9 @@ export function Go(props: { go: (v: HubView, id?: number, sub?: number) => void;
       onClick={e => { e.preventDefault(); props.go(props.view, props.id, props.sub); }}>{kids}</a>
   );
 }
+
+/** 댓글 · 리뷰 좋아요(따봉). .kn = 손마디 선: 눌렀을 때만 흰색으로 보여요 */
+export const THUMB = <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3zM7 10l4.2-7.2A2 2 0 0 1 15 4v5h4.6a2 2 0 0 1 2 2.3l-1.3 8A2 2 0 0 1 18.3 21H7" /><path className="kn" d="M7.4 10.8v9.4M16.6 13h4.6M16.2 16.8h4.3" /></svg>;
 
 /** 경로 사이에 넣는 아이디어 한 칸 (긴 제목은 줄여요) */
 export const ideaStep = (idea?: { id: number; title: string }): { label: string; view: HubView; id: number }[] => idea ? [{ label: idea.title.length > 24 ? idea.title.slice(0, 24) + '…' : idea.title, view: 'idea', id: idea.id }] : [];

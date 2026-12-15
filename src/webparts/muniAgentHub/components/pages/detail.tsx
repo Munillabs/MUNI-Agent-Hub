@@ -3,7 +3,7 @@ import * as React from 'react';
 import { HubView, IAgent, IHtmlTool, IIdea, IImage, IPerson, ISkill, IVersion, TargetType } from '../../models/types';
 import { extLabel, first, isEmail, isHttpsUrl, mmdd, splitLines, ymd } from '../../models/rules';
 import { IHubApi } from '../api';
-import { Clamp, Crumb, DetailTabs, Empty, Go, OwnerActs, RatingSummary, ideaStep, meCrumb, useViewportPin } from '../ui';
+import { Clamp, Crumb, DetailTabs, Empty, Go, OwnerActs, RatingSummary, ideaStep, meCrumb, useViewportPin, THUMB } from '../ui';
 import { Person } from '../persona';
 import { BadgeMedal } from '../badge';
 import { thumbBg } from './market';
@@ -114,7 +114,6 @@ function LinkedIdeaRow(props: { api: IHubApi; kind: 'agent' | 'skill' | 'html'; 
 const ALLOW_SELF_REVIEW = true;
 const STAR_PATH = 'M12 2.8l2.75 5.6 6.15.9-4.45 4.33 1.05 6.12L12 16.87l-5.5 2.88 1.05-6.12L3.1 9.3l6.15-.9z';
 const STAR_LAB = ['', '별로예요', '아쉬워요', '보통이에요', '좋아요', '최고예요'];
-const THUMB = <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3zM7 10l4.2-7.2A2 2 0 0 1 15 4v5h4.6a2 2 0 0 1 2 2.3l-1.3 8A2 2 0 0 1 18.3 21H7" /></svg>;
 /** 리뷰 (MUNIVERSE 시안 c16·c35·c37): 별점 + 한 칸 쓰기 → 별점 · 내용 · 좋아요 · 작성자 · 날짜 */
 function Reviews(props: { api: IHubApi; t: TargetType; id: number; mine: boolean }): JSX.Element {
   const { api } = props;

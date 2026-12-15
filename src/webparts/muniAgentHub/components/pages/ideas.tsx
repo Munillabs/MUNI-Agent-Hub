@@ -3,12 +3,11 @@ import * as React from 'react';
 import { IIdea, IPerson, IReaction } from '../../models/types';
 import { IDEA_ARCHIVE_DAYS, IDEA_CATS, IDEA_CAT_DESC, IDEA_CAT_PAL, IDEA_SCRAP, daysSince, daysToArchive, first, ideaStart, isEmail, mmdd } from '../../models/rules';
 import { IHubApi } from '../api';
-import { Avatar, Crumb, Empty, Go, ListError, Modal, OwnerActs, meCrumb } from '../ui';
+import { Avatar, Crumb, Empty, Go, ListError, Modal, OwnerActs, meCrumb, THUMB } from '../ui';
 import { Person } from '../persona';
 import { BadgeMedal } from '../badge';
 
 /** 댓글·리뷰 좋아요 (시안 c37: 엄지 + 숫자, 누르면 남색) */
-const THUMB = <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3zM7 10l4.2-7.2A2 2 0 0 1 15 4v5h4.6a2 2 0 0 1 2 2.3l-1.3 8A2 2 0 0 1 18.3 21H7" /></svg>;
 const Heart = (props: { on: boolean }): JSX.Element => <svg viewBox="0 0 24 24" width="15" height="15" fill={props.on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>;
 
 /* ---------- 시안 11/25 ib3: 카테고리 색 · 외부 스크랩 ---------- */
@@ -585,7 +584,7 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   const teamsRow = joined ? (
     <button type="button" className="idp-teams" title={chatUrl ? undefined : NO_CHAT} onClick={openChat}>
       <span className="idp-tav" aria-hidden="true">{makers.slice(0, 3).map(p => <Av key={p.id} p={p} me={api.me.id} badge={api.avatarOf(p)} />)}</span>
-      <span className="idp-ttx"><b>Teams에서 대화하기</b><small>함께할 동료들과 의견을 나눠 보세요.</small></span>
+      <span className="idp-ttx"><b>Teams에서 대화하기</b><small>동료들과 의견을 나눠보세요.</small></span>
       <span className="idp-tgo" aria-hidden="true">{IC.go}</span></button>
   ) : null;
   // 시작한 사람은 따로 남지 않아서, 함께 만드는 사람이면 누구나 멈출 수 있습니다
