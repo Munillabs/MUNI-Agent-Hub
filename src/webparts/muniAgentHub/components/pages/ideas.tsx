@@ -241,7 +241,7 @@ function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
   const kind = result && result.view === 'agent' ? 'agent' : result && result.view === 'skill' ? 'skill' : result && result.view === 'htool' ? 'html' : '';
   const kindLabel = kind === 'agent' ? 'Agent' : kind === 'skill' ? 'Skill' : kind === 'html' ? 'HTML' : '결과물';
   const mine = !!(i.author && i.author.id === api.me.id);
-  const srcLink = src ? <a className={'pn-srcln' + (st === 'done' ? ' dash' : '')} href={src} target="_blank" rel="noopener noreferrer" title={src}>{IC.out}<span>링크{host ? ' · ' + host : ''}</span></a> : null;
+  const srcLink = src ? <a className={'pn-srcln' + (st === 'done' ? ' pn-srcln-done' : '')} href={src} target="_blank" rel="noopener noreferrer" title={src}>{IC.out}<span>링크{host ? ' · ' + host : ''}</span></a> : null;
   return (
     <div className="ib3-sh"><article style={catVars(i.category, ideaCats(api))} className={`pn ib3 t-etc ibx ibx-${st}${soon ? ' soon' : ''}${st === 'archived' ? ' archived' : ''}`}>
       <div className="pn-row"><span className="pn-ty">{catLabel(i)}</span>
@@ -256,6 +256,8 @@ function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
           <span><strong>{c}명</strong>이 함께 만들고 있어요</span>
         </div></div>
       ) : null}
+      {/* 제작 완료: 참고한 원문 링크는 결과물 카드 바로 위 (둘이 함께 공감·댓글 줄 위에 붙어요) */}
+      {st === 'done' ? srcLink : null}
       {st === 'done' ? (result && kind ? (
         <ResultLink api={api} r={result} className={'ibx-prod k-' + kind}>
           <span className="ibx-pic" aria-hidden="true">{IC[kind as 'agent' | 'skill' | 'html']}</span>
@@ -263,7 +265,6 @@ function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
           <span className="ibx-pgo" aria-hidden="true">{IC.go}</span>
         </ResultLink>
       ) : <p className="ibx-msg">{IC.check}<span><strong>완성</strong> · 결과물은 상세 화면에서 확인해요</span></p>) : null}
-      {st === 'done' ? srcLink : null}
       {st === 'archived' ? <p className="ibx-msg ibx-why">{IC.arch}<span>{i.archivedOn || i.status === '보관' ? '보관된 아이디어예요' : <><strong>{IDEA_ARCHIVE_DAYS}일이 지나</strong> 자동으로 보관됐어요</>}</span></p> : null}
       <div className="acts">
         <button type="button" className={'pn-pill pn-like' + (liked ? ' on' : '')} aria-pressed={liked} aria-label={`공감 ${n}`} title={liked ? '공감 취소하기' : '이 아이디어 응원하기 (공감)'} onClick={() => api.toggleLike('Idea', i.id)}>{LIKE_HEART(liked)}<span>공감 <span className="n">{n}</span></span></button>
@@ -358,6 +359,7 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
   const [fcat, setFcat] = React.useState(preset && preset.cat ? preset.cat : '');
   const [fcase, setFcase] = React.useState(preset ? preset.caseRef : undefined);
   React.useEffect(() => { if (api.ideaPreset) { api.clearIdeaPreset(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [sort, setSort] = React.useState<'new' | 'likes' | 'makers'>('new');
   const [colW, setColW] = React.useState(0);
   const wallRef = React.useRef<HTMLDivElement>(null);
   const linkRef = React.useRef<HTMLInputElement>(null);
@@ -379,7 +381,11 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
   const match = (i: IIdea): boolean => fcase ? !!i.caseRef && i.caseRef.caseId === fcase.caseId && i.caseRef.sol === fcase.sol : !fcat || i.category === fcat;
   // 순서: 최근에 올린 아이디어가 맨 앞 (올린 때가 같으면 번호가 큰 것 = 나중에 올린 것)
   const order = (x: IIdea, y: IIdea): number => (y.created || '').localeCompare(x.created || '') || y.id - x.id;
-  const rows = (view === 'arch' ? by.arch.slice().sort((x, y) => archivedOn(y).localeCompare(archivedOn(x))) : by[view].slice().sort(order)).filter(match);
+  // 정렬: 최신순(기본, 보관함은 보관된 때 순) · 공감순(공감 많은 것) · 제작자순(함께 만드는 사람 많은 것). 같으면 최신순
+  const newest = view === 'arch' ? (x: IIdea, y: IIdea): number => archivedOn(y).localeCompare(archivedOn(x)) || order(x, y) : order;
+  const sorter = sort === 'likes' ? (x: IIdea, y: IIdea): number => api.likeCount('Idea', y.id) - api.likeCount('Idea', x.id) || newest(x, y)
+    : sort === 'makers' ? (x: IIdea, y: IIdea): number => api.makers(y.id).length - api.makers(x.id).length || newest(x, y) : newest;
+  const rows = by[view].slice().sort(sorter).filter(match);
   const post = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     const t = text.trim();
@@ -408,7 +414,7 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
       <div className="ib"><div className="ib-main">
         {/* 아이디어가 실현될 때까지 (단계 안내): 전체 폭 */}
         <div className="composer ibn-guide">
-          <section className="ibg" aria-labelledby="hub-c20ft"><p className="ibg-t" id="hub-c20ft">아이디어가 실현될 때까지</p>
+          <section className="ibg" aria-labelledby="hub-c20ft"><p className="ibg-t" id="hub-c20ft">아이디어가<br />실현될 때까지</p>
             <ol className="ibg-steps">
               {GUIDE_STEPS.map((s, k) => (
                 <li key={k} className="ibg-step">
@@ -432,6 +438,10 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
               <option value="">카테고리 전체</option>
               {fcase ? <option value="__case">📚 {fcase.sol} 사례</option> : null}
               {ideaCats(api).map(k => <option key={k} value={k}>{k}</option>)}</select>
+            <select className="ib3-fsel ib3-sort" aria-label="정렬" value={sort} onChange={e => setSort(e.target.value as 'new' | 'likes' | 'makers')}>
+              <option value="new">최신순</option>
+              <option value="likes">공감순</option>
+              <option value="makers">제작자순</option></select>
           </div>
         </div>
         {api.data.ideasError ? <ListError what="Idea Board" message={api.data.ideasError} /> : <div className="wall" id="mv-wall" role="tabpanel" data-view={view} ref={wallRef}>
@@ -648,7 +658,7 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
             <hr className="idp-hr" />
             {/* 제목 줄 오른쪽: Teams 채팅 (밑줄 텍스트, 함께하는 사람에게만) */}
             <div className="idp-hrow"><h3 className="idp-h">{pstage === 'making' ? '함께 만드는 사람' : pstage === 'done' ? '함께 만든 사람' : '함께 만들 사람'} {makers.length}명</h3>
-              {joined && (pstage === 'open' || pstage === 'making') ? <button type="button" className="idp-tlink" title={chatUrl ? undefined : '올린 사람 · 함께하는 사람이 나뿐이라 아직 채팅할 사람이 없어요'} onClick={() => { if (chatUrl) { window.open(chatUrl, '_blank', 'noopener'); } else { api.toast('아직 함께 채팅할 사람이 없어요. 함께하는 사람이 생기면 채팅할 수 있어요'); } }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg><span>Teams 채팅으로 함께하기</span></button> : null}</div>
+              {joined && (pstage === 'open' || pstage === 'making') ? <button type="button" className="idp-tlink" title={chatUrl ? undefined : '올린 사람 · 함께하는 사람이 나뿐이라 아직 채팅할 사람이 없어요'} onClick={() => { if (chatUrl) { window.open(chatUrl, '_blank', 'noopener'); } else { api.toast('아직 함께 채팅할 사람이 없어요. 함께하는 사람이 생기면 채팅할 수 있어요'); } }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg><span>Teams로 함께하기</span></button> : null}</div>
             {pstage === 'open' ? <>
               <p className="idp-sub">만들고 싶다면 함께해 주세요. 여럿도 좋아요</p>
               {st === 'live' && !makers.length ? <p className="idp-small" title="3개월 동안 만들 사람이 없으면 보관함으로 옮겨져요">제작자가 없으면 {daysToArchive(i, api.now)}일 뒤({archiveDate(i, api.now)}) 보관돼요</p> : null}

@@ -1770,3 +1770,42 @@ body #me .dstats .dstat:has(.t-i):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 .idp .idp-tlink:is(#_a,button) svg{width:14px;height:14px;flex:none}
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-tlink:is(#_a,button){color:#9fd0f0}
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-tlink:is(#_a,button):hover{color:#cfe6f7}
+
+/* Idea Board 안내 박스 12/15 시안: 왼쪽 제목 + 세로 구분선 | 오른쪽 3단계 가로 (사이 › ) */
+#ideas .ibn-guide .ibg:is(#_a,section){display:flex;align-items:center;gap:0;padding:26px 32px}
+#ideas .ibn-guide .ibg-t:is(#_a,p){flex:none;align-self:stretch;display:flex;align-items:center;width:150px;margin:0 36px 0 0;padding:0 24px 0 0;border-right:1px solid #d9e2e9;font-size:16px;font-weight:800;line-height:1.5;color:#004772}
+#ideas .ibn-guide .ibg-steps:is(#_a,ol){flex:1;min-width:0;gap:16px 64px}
+#ideas .ibn-guide .ibg-step:is(#_a,li){gap:16px}
+#ideas .ibn-guide .ibg-step+.ibg-step:is(#_a,li)::before{left:-38px;top:24px;width:8px;height:8px}
+#ideas .ibn-guide .ibg-ic:is(#_a,span){width:46px;height:46px}
+#ideas .ibn-guide .ibg-ic:is(#_a,span) svg{width:20px;height:20px}
+#ideas .ibn-guide .ibg-tx:is(#_a,span){gap:4px;padding-top:2px}
+#ideas .ibn-guide .ibg-tx:is(#_a,span) small{font-size:12px}
+#ideas .ibn-guide .ibg-tx:is(#_a,span) b{font-size:16px;margin-bottom:8px}
+#ideas .ibn-guide .ibg-tx:is(#_a,span)>span{font-size:14px;line-height:1.7}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibn-guide .ibg-t:is(#_a,p){border-right-color:rgba(255,255,255,.14)}
+/* 좁은 화면에서도 한 줄 유지: 간격만 줄여요 (세로로 쌓이는 건 700px 이하에서만) */
+@media(max-width:1100px){#ideas .ibn-guide .ibg:is(#_a,section){padding:22px 22px}#ideas .ibn-guide .ibg-t:is(#_a,p){width:118px;margin-right:24px;padding-right:18px;font-size:15px}#ideas .ibn-guide .ibg-steps:is(#_a,ol){gap:16px 40px}#ideas .ibn-guide .ibg-step:is(#_a,li){gap:12px}#ideas .ibn-guide .ibg-step+.ibg-step:is(#_a,li)::before{left:-25px}#ideas .ibn-guide .ibg-ic:is(#_a,span){width:40px;height:40px}}
+@media(max-width:700px){#ideas .ibn-guide .ibg:is(#_a,section){flex-direction:column;align-items:stretch}#ideas .ibn-guide .ibg-t:is(#_a,p){width:auto;margin:0 0 16px;padding:0 0 12px;border-right:0;border-bottom:1px solid #d9e2e9}#ideas .ibn-guide .ibg-t:is(#_a,p) br{display:none}}
+@media(max-width:700px){#ideas .ibn-guide .ibg-steps:is(#_a,ol){grid-template-columns:1fr}#ideas .ibn-guide .ibg-step+.ibg-step:is(#_a,li)::before{content:none!important}}
+
+/* 제작 완료 포스트잇: 결과물 카드를 공감·댓글 줄 바로 위에 붙여, 한 줄의 포스트잇끼리 카드 높이가 같은 선에 오게 */
+#ideas .wall .pn.ibx .ibx-prod:is(#_a,a,button,span,div){margin-top:auto!important;margin-bottom:0!important;flex:none}
+#ideas .wall .pn.ibx:has(.ibx-prod) .acts:is(#_a,div){margin-top:12px!important}
+#ideas .wall .pn.ibx:has(.ibx-prod) .ibx-prod~.pn-srcln:is(#_a,a,span,p){margin-top:8px!important;margin-bottom:0!important}
+/* 제작 완료 포스트잇: 원문 링크를 결과물 카드 위로, 구분선 없이. 링크+카드 묶음이 공감·댓글 줄 위에 붙어요 */
+#ideas .wall .pn.ibx .pn-srcln.pn-srcln-done:is(#_a,a){margin-top:auto!important;margin-bottom:6px!important;padding-top:0!important;border-top:0!important;border:0!important;background:none!important}
+#ideas .wall .pn.ibx .pn-srcln.pn-srcln-done:is(#_a,a)::before{content:none!important;display:none!important}
+#ideas .wall .pn.ibx .pn-srcln-done~.ibx-prod:is(#_a,a,button,span,div){margin-top:0!important}
+
+/* 나의 콘텐츠 다섯 칸: 동그라미 아이콘 살짝 키움 (14→18px, 아이콘 8→10px) */
+#me .dstat .dic:is(.t-a,.t-s,.t-h,.t-c,.t-i):is(#_a,span),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #me .dstat .dic:is(.t-a,.t-s,.t-h,.t-c,.t-i):is(#_a,span){width:18px!important;height:18px!important}
+#me .dstat .dic:is(.t-a,.t-s,.t-h,.t-c,.t-i):is(#_a,span) svg,:root[data-theme=dark]:is(#_d,html):is(#_e,html) #me .dstat .dic:is(.t-a,.t-s,.t-h,.t-c,.t-i):is(#_a,span) svg{width:10px!important;height:10px!important;stroke-width:2.4!important}
+
+/* 아이디어 상세: '참고 링크'와 '원문 보기'를 같은 선에 (원문 보기가 살짝 떠 보이던 것) */
+#idea .idboard .ib3-srcw:is(#_a,span){display:inline-flex!important;align-items:center!important;gap:8px;line-height:1.4}
+#idea .idboard .ib3-srcw .ids-reflab:is(#_a,span),#idea .idboard .ib3-srcw .ib3-src:is(#_a,a){display:inline-flex!important;align-items:center;gap:4px;margin:0!important;padding-top:0!important;padding-bottom:0!important;line-height:1.4!important;vertical-align:middle;position:static!important;top:auto!important;transform:none!important}
+#idea .idboard .ib3-srcw .ib3-src:is(#_a,a) svg{flex:none;display:block;margin:0!important;position:static!important;top:auto!important}
+/* 아이디어 상세 '원문 보기': 평소엔 밑줄 없이, 마우스를 올리거나 누를 때(키보드 포커스 포함) 밑줄 */
+#idea .idboard .ib3-srcw .ib3-src:is(#_a,a){text-decoration:none!important}
+#idea .idboard .ib3-srcw .ib3-src:is(#_a,a):is(:hover,:active,:focus-visible){text-decoration:underline!important;text-decoration-thickness:1.5px!important;text-underline-offset:3px!important}

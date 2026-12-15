@@ -215,9 +215,9 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
               {recentIdeas.length ? <div className="c14-notes">{recentIdeas.map(i => {
                 const days = daysSince(i.created, api.now);
                 const mk = api.makers(i.id).length;
-                // 시안 11/25 ib3: SharePoint 카테고리 열 색 종이, 스크랩이면 줄 공책 종이
+                // 시안 11/25 ib3: SharePoint 카테고리 열 색 종이 (참고한 원문이 있어도 Idea Board처럼 같은 종이)
                 return (
-                  <Go key={i.id} go={api.go} view="idea" id={i.id} className={'c14-pn t-etc ib3c' + (i.source ? ' ib3-paper' : '')} style={catVars(i.category, ideaCats(api))}>
+                  <Go key={i.id} go={api.go} view="idea" id={i.id} className="c14-pn t-etc ib3c" style={catVars(i.category, ideaCats(api))}>
                     <span className="c14-top"><span className="c14-kd ib3-k">{catLabel(i)}</span><span>{days > 0 ? days + '일 전' : '오늘'}</span></span>
                     <b>{i.title}</b><span className="c14-meta"><span>♡ {api.likeCount('Idea', i.id)}</span>{mk ? <span>{mk}명이 함께해요</span> : null}</span></Go>
                 );
