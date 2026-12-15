@@ -19,6 +19,8 @@ export interface IHubApi {
   fromMe?: boolean;
   /** 지금 상세를 Idea Board(결과물)에서 열었는지 (경로를 Home › Idea Board › ○○ 상세로) */
   fromIdeas?: boolean;
+  /** 아이디어 상세의 결과물 카드로 들어왔으면 그 아이디어 (경로에서 그 아이디어로 돌아가요) */
+  fromIdea?: IIdea;
   /** Idea Board를 열 때 미리 걸러 둘 조건 */
   ideaPreset?: IIdeaPreset;
   openIdeas(p?: IIdeaPreset): void;

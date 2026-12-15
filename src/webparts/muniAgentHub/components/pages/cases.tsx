@@ -4,7 +4,7 @@ import * as React from 'react';
 import { ICase, IIdea, ISolution, SolutionKind } from '../../models/types';
 import { CASE_INDUSTRIES, contains, first, newestFirst, runLabel } from '../../models/rules';
 import { IHubApi } from '../api';
-import { Clamp, Crumb, Empty, Go, ListError, OwnerActs } from '../ui';
+import { Clamp, Crumb, Empty, Go, ListError, OwnerActs, meCrumb } from '../ui';
 import { Person } from '../persona';
 import { Mag } from '../mv';
 import { AskBtn, MpdGroup, MpdValue, NameLine } from './detail';
@@ -151,7 +151,7 @@ export function CasePage(props: { api: IHubApi; item?: ICase; sol?: number }): J
   const c = props.item;
   const [dlg, setDlg] = React.useState(false);
   if (!c || !c.solutions.length) {
-    return <div className="wrap"><Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Case Library', view: 'cases' }, { label: '솔루션' }]} />
+    return <div className="wrap"><Crumb go={api.go} items={api.fromMe ? meCrumb('솔루션') : [{ label: 'Home', view: 'home' }, { label: 'Case Library', view: 'cases' }, { label: '솔루션' }]} />
       <Empty title="이 솔루션을 찾을 수 없어요." actions={<Go go={api.go} view="cases" className="btn">Case Library로</Go>}>삭제됐거나 아직 공개 전일 수 있어요.</Empty></div>;
   }
   const k = props.sol && props.sol < c.solutions.length ? props.sol : 0;
@@ -165,17 +165,16 @@ export function CasePage(props: { api: IHubApi; item?: ICase; sol?: number }): J
   const after = s.after || c.afterText;
   return (
     <div id="mv-caseOut" className="wrap caseOut sc-out">
-      <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Case Library', view: 'cases' }, { label: s.name }]}
-        acts={mine ? <OwnerActs what="사례" confirm={api.confirm} name={c.title} onEdit={() => api.openCaseForm(c.id)} onDelete={() => api.deleteCase(c.id).then(ok => { if (ok) { api.go('cases'); } return ok; })} /> : undefined} />
-      {/* 머리: 연한 파란 판. 오른쪽 '이 사례로 아이디어 제안하기 →' + 이미 올린 아이디어가 있으면 '관련 아이디어 n개 보기' */}
-      <div className={'cd-head sc-head' + (related.length ? ' ci-has' : '')}>
+      <Crumb go={api.go} items={api.fromMe ? meCrumb(s.name) : [{ label: 'Home', view: 'home' }, { label: 'Case Library', view: 'cases' }, { label: s.name }]}
+        acts={mine ? <OwnerActs what="사례" confirm={api.confirm} name={c.title} onEdit={() => api.openCaseForm(c.id)} onDelete={() => api.deleteCase(c.id).then(ok => { if (ok) { api.go(api.fromMe ? 'me' : 'cases'); } return ok; })} /> : undefined} />
+      {/* 머리: 연한 파란 판. 오른쪽 '이 사례로 아이디어 제안하기 →' */}
+      <div className="cd-head sc-head">
         <div className="sc-htx">
           <h1 className="sc-h1"><span>{s.name}{c.pending ? ' (공개 검토 중)' : ''}</span><span className={'cd-pill t-' + s.kind + ' sc-hpill'}>{KIND_LABEL[s.kind]}</span></h1>
           {s.does ? <p className="sc-does">{s.does}</p> : null}
         </div>
         <div className="ci-hact">
           <button type="button" className="ci-go ci-hgo" onClick={() => setDlg(true)}>이 사례로 아이디어 제안하기 <span aria-hidden="true">→</span></button>
-          {related.length ? <a href="#ideas" className="ci-hcnt" onClick={e => { e.preventDefault(); api.openIdeas({ caseRef: { caseId: c.id, sol: s.name } }); }}>관련 아이디어 {related.length}개 보기</a> : null}
         </div>
       </div>
       <div className="cd-grid"><div className="cd-main">

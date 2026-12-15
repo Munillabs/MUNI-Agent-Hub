@@ -1505,7 +1505,7 @@ body .c35-who .cown,body .c16-list .c35-who .cown{background:#e6f1fb!important;b
 .idp .idp-steps li[data-state=now] .idp-dot{background:var(--c);border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent);animation:idpdot .5s cubic-bezier(.3,1.6,.5,1) .25s}
 @keyframes idpdot{0%{transform:scale(.6)}100%{transform:scale(1)}}
 .idp[data-stage=making] .idp-steps li[data-i="1"] .idp-dot{animation:idppulse 1.8s ease-out infinite}
-@keyframes idppulse{0%{box-shadow:0 0 0 0 rgba(107,75,208,.5)}70%{box-shadow:0 0 0 8px rgba(107,75,208,0)}100%{box-shadow:0 0 0 0 rgba(107,75,208,0)}}
+@keyframes idppulse{0%{box-shadow:0 0 0 0 rgba(31,116,168,.5)}70%{box-shadow:0 0 0 8px rgba(31,116,168,0)}100%{box-shadow:0 0 0 0 rgba(31,116,168,0)}}
 .idp .idp-seg{position:absolute;left:5px;top:20px;bottom:-4px;width:2px;border-radius:2px;background:#D8DFE5;overflow:hidden}
 .idp .idp-seg>i{position:absolute;inset:0;border-radius:2px;transform:scaleY(0);transform-origin:top;transition:transform .55s cubic-bezier(.4,0,.2,1)}
 .idp .idp-steps li[data-fill="1"] .idp-seg>i{transform:scaleY(1)}
@@ -1761,15 +1761,6 @@ body #me .dstats .dstat:has(.t-i):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 .idp .idp-lrow .idp-num:is(#_a,span){font-size:26px}
 .idp .idp-lrow .idp-like:is(#_a,button){flex:none;width:auto!important;height:44px;min-height:44px;margin:0!important;padding:0 16px;gap:6px;font-size:14px;font-weight:700;white-space:nowrap}
 
-/* 아이디어 상세 오른쪽: '함께 만들 사람 N명' 제목 줄 오른쪽에 Teams 채팅 = 밑줄 텍스트 링크 */
-.idp .idp-hrow:is(#_a,div){display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.idp .idp-hrow .idp-h:is(#_a,h3){margin:0}
-.idp .idp-tlink:is(#_a,button){display:inline-flex;align-items:center;gap:5px;margin:0;padding:4px 0;border:0;background:none;box-shadow:none;width:auto;min-height:0;font:inherit;font-size:13px;font-weight:700;color:#0B4A70;cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
-.idp .idp-tlink:is(#_a,button):hover{color:#063450;text-decoration-thickness:2px}
-.idp .idp-tlink:is(#_a,button):focus-visible{outline:2px solid #1C7CC4;outline-offset:2px;border-radius:4px}
-.idp .idp-tlink:is(#_a,button) svg{width:14px;height:14px;flex:none}
-:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-tlink:is(#_a,button){color:#9fd0f0}
-:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-tlink:is(#_a,button):hover{color:#cfe6f7}
 
 /* Idea Board 안내 박스 12/15 시안: 왼쪽 제목 + 세로 구분선 | 오른쪽 3단계 가로 (사이 › ) */
 #ideas .ibn-guide .ibg:is(#_a,section){display:flex;align-items:center;gap:0;padding:26px 32px}
@@ -1809,3 +1800,140 @@ body #me .dstats .dstat:has(.t-i):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 /* 아이디어 상세 '원문 보기': 평소엔 밑줄 없이, 마우스를 올리거나 누를 때(키보드 포커스 포함) 밑줄 */
 #idea .idboard .ib3-srcw .ib3-src:is(#_a,a){text-decoration:none!important}
 #idea .idboard .ib3-srcw .ib3-src:is(#_a,a):is(:hover,:active,:focus-visible){text-decoration:underline!important;text-decoration-thickness:1.5px!important;text-underline-offset:3px!important}
+
+/* Idea Board 결과물 카드: 높이 55px · 모서리 22px, 왼쪽 네모 아이콘 모서리 20px */
+#ideas .wall .pn.ibx .ibx-prod:is(#_a,a,button,span,div),#ideas .wall .pn.ibx .ibx-prod.k-skill:is(#_a,a,button,span,div),#ideas .wall .pn.ibx .ibx-prod.k-html:is(#_a,a,button,span,div){height:55px!important;min-height:0!important;padding:0 10px!important;border-radius:22px!important;align-items:center}
+#ideas .wall .pn.ibx .ibx-pic:is(#_a,span){border-radius:20px!important}
+
+/* Idea Board 탭: 선택 안 된 탭의 테두리(1px 선) 없앰 */
+:root:not([data-theme=dark]) #ideas .itabs button[data-iv]:is(#_a,button),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .itabs button[data-iv]:is(#_a,button){box-shadow:none!important;border:0!important;outline:0}
+#ideas .itabs button[data-iv]:is(#_a,button):focus-visible{outline:2px solid #1C7CC4!important;outline-offset:2px}
+
+/* Agent·Skill·HTML 동그라미 아이콘 전반적으로 키움: 안의 아이콘 모양이 보이게 (목록·표·태그 18px / 홈 '써 보기' 제목 22px) */
+.kico:is(#_a,span),.btag .kico:is(#_a,span),#me .kchip .kico:is(#_a,span),.fboard .fb-k .kico:is(#_a,span),#home .znew .kico:is(#_a,span){width:18px!important;height:18px!important}
+.kico:is(#_a,span) svg,.btag .kico:is(#_a,span) svg,#me .kchip .kico:is(#_a,span) svg,.fboard .fb-k .kico:is(#_a,span) svg,#home .znew .kico:is(#_a,span) svg{width:11px!important;height:11px!important;stroke-width:2.3!important}
+#home .zfacts .kico:is(#_a,span){width:22px!important;height:22px!important}
+#home .zfacts .kico:is(#_a,span) svg{width:13px!important;height:13px!important;stroke-width:2.2!important}
+.has-kico:is(#_a,span),.btag.has-kico:is(#_a,span),#me .kchip.has-kico:is(#_a,span),.fboard .fb-k.has-kico:is(#_a,span),#home .znew .zk.has-kico:is(#_a,span){gap:6px}
+
+/* Skill·HTML 동그라미 색: Agent(파랑→보라)보다 튀지 않는 차분한 색. Skill = 청록, HTML = 테라코타
+   (Marketplace·홈·나의 작업 공간 목록 아이콘 + 나의 콘텐츠 칸 아이콘·선택 색) */
+.kico.ki-s:is(#_a,span){background:linear-gradient(135deg,#3A97AE,#68BCCB)!important;box-shadow:0 1px 3px rgba(58,151,174,.25)!important}
+.kico.ki-h:is(#_a,span){background:linear-gradient(135deg,#D9805C,#E9AA7C)!important;box-shadow:0 1px 3px rgba(217,128,92,.25)!important}
+#me .dstat .dic.t-s:is(#_a,span),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #me .dstat .dic.t-s:is(#_a,span){background:linear-gradient(135deg,#3A97AE,#68BCCB)!important;box-shadow:0 1px 3px rgba(58,151,174,.25)!important}
+#me .dstat .dic.t-h:is(#_a,span),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #me .dstat .dic.t-h:is(#_a,span){background:linear-gradient(135deg,#D9805C,#E9AA7C)!important;box-shadow:0 1px 3px rgba(217,128,92,.25)!important}
+body #me .dstats .dstat:has(.t-s):is(#_a,button),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #me .dstats .dstat:has(.t-s):is(#_a,button){--acc:#3A97AE;--accg:linear-gradient(90deg,#3A97AE,#68BCCB)}
+body #me .dstats .dstat:has(.t-h):is(#_a,button),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #me .dstats .dstat:has(.t-h):is(#_a,button){--acc:#D9805C;--accg:linear-gradient(90deg,#D9805C,#E9AA7C)}
+
+/* 결과물 카드(Idea Board 포스트잇 · 아이디어 상세 오른쪽)도 Skill = 청록, HTML = 테라코타로 맞춤 */
+#ideas .wall .pn.ibx .ibx-prod.k-skill .ibx-pic:is(#_a,span),#ideas .wall .pn.ibx .ibx-prod.k-skill .ibx-pgo:is(#_a,span){background:linear-gradient(135deg,#3A97AE,#68BCCB)!important;box-shadow:0 3px 8px rgba(58,151,174,.3)!important}
+#ideas .wall .pn.ibx .ibx-prod.k-html .ibx-pic:is(#_a,span),#ideas .wall .pn.ibx .ibx-prod.k-html .ibx-pgo:is(#_a,span){background:linear-gradient(135deg,#D9805C,#E9AA7C)!important;box-shadow:0 3px 8px rgba(217,128,92,.3)!important}
+#ideas .wall .pn.ibx .ibx-prod.k-skill .ibx-pk:is(#_a,span){color:#2B7C90!important}
+#ideas .wall .pn.ibx .ibx-prod.k-html .ibx-pk:is(#_a,span){color:#B5603E!important}
+#ideas .wall .pn.ibx .ibx-prod.k-skill:is(#_a,a,button,span,div){box-shadow:0 6px 14px rgba(58,151,174,.32)!important}
+#ideas .wall .pn.ibx .ibx-prod.k-html:is(#_a,a,button,span,div){box-shadow:0 6px 14px rgba(217,128,92,.32)!important}
+.idp .idp-prod.k-skill .idp-tile:is(#_a,span),.idp .idp-prod.k-skill .idp-go:is(#_a,span){background:linear-gradient(135deg,#3A97AE,#68BCCB)!important}
+.idp .idp-prod.k-html .idp-tile:is(#_a,span),.idp .idp-prod.k-html .idp-go:is(#_a,span){background:linear-gradient(135deg,#D9805C,#E9AA7C)!important}
+.idp .idp-prod.k-skill .idp-pl:is(#_a,span){color:#2B7C90!important}
+.idp .idp-prod.k-html .idp-pl:is(#_a,span){color:#B5603E!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-prod.k-skill .idp-pl:is(#_a,span){color:#8FD3DF!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-prod.k-html .idp-pl:is(#_a,span){color:#F2BC98!important}
+
+/* ===== 종류 색 (12/15 2차): Skill 핑크 · HTML 초록 · 고객 사례 회색 (Agent 파랑→보라 · 아이디어 노랑 그대로) ===== */
+.kico.ki-s:is(#_a,span){background:linear-gradient(135deg,#DB4F8E,#EF7FAF)!important;box-shadow:0 1px 3px rgba(219,79,142,.25)!important}
+.kico.ki-h:is(#_a,span){background:linear-gradient(135deg,#2E9B68,#5CC38E)!important;box-shadow:0 1px 3px rgba(46,155,104,.25)!important}
+.kico.ki-c:is(#_a,span){background:linear-gradient(135deg,#7B8794,#A4AEB8)!important;box-shadow:0 1px 3px rgba(123,135,148,.25)!important}
+#me .dstat .dic.t-s:is(#_a,span),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #me .dstat .dic.t-s:is(#_a,span){background:linear-gradient(135deg,#DB4F8E,#EF7FAF)!important;box-shadow:0 1px 3px rgba(219,79,142,.25)!important}
+#me .dstat .dic.t-h:is(#_a,span),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #me .dstat .dic.t-h:is(#_a,span){background:linear-gradient(135deg,#2E9B68,#5CC38E)!important;box-shadow:0 1px 3px rgba(46,155,104,.25)!important}
+#me .dstat .dic.t-c:is(#_a,span),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #me .dstat .dic.t-c:is(#_a,span){background:linear-gradient(135deg,#7B8794,#A4AEB8)!important;box-shadow:0 1px 3px rgba(123,135,148,.25)!important}
+body #me .dstats .dstat:has(.t-s):is(#_a,button),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #me .dstats .dstat:has(.t-s):is(#_a,button){--acc:#DB4F8E;--accg:linear-gradient(90deg,#DB4F8E,#EF7FAF)}
+body #me .dstats .dstat:has(.t-h):is(#_a,button),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #me .dstats .dstat:has(.t-h):is(#_a,button){--acc:#2E9B68;--accg:linear-gradient(90deg,#2E9B68,#5CC38E)}
+body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #me .dstats .dstat:has(.t-c):is(#_a,button){--acc:#7B8794;--accg:linear-gradient(90deg,#7B8794,#A4AEB8)}
+#ideas .wall .pn.ibx .ibx-prod.k-skill .ibx-pic:is(#_a,span),#ideas .wall .pn.ibx .ibx-prod.k-skill .ibx-pgo:is(#_a,span){background:linear-gradient(135deg,#DB4F8E,#EF7FAF)!important;box-shadow:0 3px 8px rgba(219,79,142,.3)!important}
+#ideas .wall .pn.ibx .ibx-prod.k-html .ibx-pic:is(#_a,span),#ideas .wall .pn.ibx .ibx-prod.k-html .ibx-pgo:is(#_a,span){background:linear-gradient(135deg,#2E9B68,#5CC38E)!important;box-shadow:0 3px 8px rgba(46,155,104,.3)!important}
+#ideas .wall .pn.ibx .ibx-prod.k-skill .ibx-pk:is(#_a,span){color:#BE3C78!important}
+#ideas .wall .pn.ibx .ibx-prod.k-html .ibx-pk:is(#_a,span){color:#23774F!important}
+#ideas .wall .pn.ibx .ibx-prod.k-skill:is(#_a,a,button,span,div){box-shadow:0 6px 14px rgba(219,79,142,.3)!important}
+#ideas .wall .pn.ibx .ibx-prod.k-html:is(#_a,a,button,span,div){box-shadow:0 6px 14px rgba(46,155,104,.3)!important}
+.idp .idp-prod.k-skill .idp-tile:is(#_a,span),.idp .idp-prod.k-skill .idp-go:is(#_a,span){background:linear-gradient(135deg,#DB4F8E,#EF7FAF)!important}
+.idp .idp-prod.k-html .idp-tile:is(#_a,span),.idp .idp-prod.k-html .idp-go:is(#_a,span){background:linear-gradient(135deg,#2E9B68,#5CC38E)!important}
+.idp .idp-prod.k-skill .idp-pl:is(#_a,span){color:#BE3C78!important}
+.idp .idp-prod.k-html .idp-pl:is(#_a,span){color:#23774F!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-prod.k-skill .idp-pl:is(#_a,span){color:#F7A8CB!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-prod.k-html .idp-pl:is(#_a,span){color:#8FDDB4!important}
+
+/* 고객사 솔루션 사례(홈 · Case Library) #Agent · #Skill · #HTML 태그와 사례 상세 종류 표시: 종류 색(Agent 파랑·보라 / Skill 핑크 / HTML 초록)에 맞춤 */
+.cb-hash.h-agent:is(#_a,span),.cd-pill.t-agent:is(#_a,span){background:#E2EAFB!important;color:#2F5BB8!important}
+.cb-hash.h-skill:is(#_a,span),.cd-pill.t-skill:is(#_a,span){background:#FBE2EE!important;color:#B53A72!important}
+.cb-hash.h-html:is(#_a,span),.cd-pill.t-html:is(#_a,span){background:#DDF2E5!important;color:#23774F!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .cb-hash.h-agent:is(#_a,span),:root[data-theme=dark]:is(#_d,html):is(#_e,html) .cd-pill.t-agent:is(#_a,span){background:#243A5E!important;color:#AFC8F5!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .cb-hash.h-skill:is(#_a,span),:root[data-theme=dark]:is(#_d,html):is(#_e,html) .cd-pill.t-skill:is(#_a,span){background:#4A2A3B!important;color:#F5ABCB!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .cb-hash.h-html:is(#_a,span),:root[data-theme=dark]:is(#_d,html):is(#_e,html) .cd-pill.t-html:is(#_a,span){background:#22402F!important;color:#93DDB4!important}
+
+/* Idea Board 결과물 카드: 결과물 이름 글자 검정 */
+#ideas .wall .pn.ibx .ibx-pn:is(#_a,span),:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .wall .pn.ibx .ibx-pn:is(#_a,span){color:#3a3f45!important}
+
+/* 아이디어 상세 오른쪽 결과물 카드: Idea Board 포스트잇 결과물 카드와 같게 (흰 카드 · 색 테두리 없음 · 종류 색 그림자, 높이 55 · 모서리 22, 아이콘 모서리 20) */
+.idp .idp-prod:is(#_a,a,button,span,div),:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-prod:is(#_a,a,button,span,div){box-sizing:border-box;display:flex;align-items:center;height:55px!important;min-height:0!important;padding:0 10px!important;border:0!important;border-radius:22px!important;background:#fff!important;box-shadow:0 6px 14px rgba(92,92,224,.35)!important}
+.idp .idp-prod.k-skill:is(#_a,a,button,span,div),:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-prod.k-skill:is(#_a,a,button,span,div){box-shadow:0 6px 14px rgba(219,79,142,.3)!important}
+.idp .idp-prod.k-html:is(#_a,a,button,span,div),:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-prod.k-html:is(#_a,a,button,span,div){box-shadow:0 6px 14px rgba(46,155,104,.3)!important}
+.idp .idp-prod:is(#_a,a,button,span,div)::before,.idp .idp-prod:is(#_a,a,button,span,div)::after{content:none!important}
+.idp .idp-tile:is(#_a,span){border-radius:20px!important}
+.idp .idp-pname:is(#_a,span),:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-pname:is(#_a,span){color:#3a3f45!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idp .idp-pt:is(#_a,span){min-width:0;overflow:hidden}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-prod:not(.k-skill):not(.k-html) .idp-pl:is(#_a,span){color:#5B3FD1!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-prod.k-skill .idp-pl:is(#_a,span){color:#BE3C78!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-prod.k-html .idp-pl:is(#_a,span){color:#23774F!important}
+
+/* 아이디어 상세 오른쪽 공감 버튼: 포스트잇 공감 버튼과 같은 디자인 (투명 · 분홍 글자, 마우스 올리면 옅은 분홍, 누르면 하트 채움 + 분홍 테두리) */
+.idp .idp-lrow .idp-like:is(#_a,button),:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-lrow .idp-like:is(#_a,button){box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;height:30px!important;min-height:0!important;padding:0 8px!important;border:1.5px solid transparent!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:#C03256!important;font-size:13px!important;font-weight:800!important;line-height:1!important;transition:background .15s,border-color .15s}
+.idp .idp-lrow .idp-like:is(#_a,button) *{color:inherit!important}
+.idp .idp-lrow .idp-like:is(#_a,button) svg{width:15px;height:15px;flex:none}
+.idp .idp-lrow .idp-like:is(#_a,button):hover,:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-lrow .idp-like:is(#_a,button):hover{background:rgba(192,50,86,.1)!important}
+.idp .idp-lrow .idp-like[aria-pressed=true]:is(#_a,button){background:rgba(255,255,255,.55)!important;border-color:#C03256!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-lrow .idp-like[aria-pressed=true]:is(#_a,button){background:rgba(192,50,86,.14)!important;border-color:#E0708F!important;color:#F08BA6!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-lrow .idp-like:is(#_a,button){color:#F08BA6!important}
+
+/* 아이디어 상세 오른쪽 개선안 (12/15, 공감 버튼은 제외): 참여자 상자(참여 취소 · Teams에서 대화하기), 남색 큰 버튼, 남색 단계 */
+.idp .idp-team{margin-top:14px;border:1px solid #E1E8EE;border-radius:14px;background:#F2F5F9;overflow:hidden}
+.idp .idp-team .idp-plist{margin:0;padding:12px 14px;border:0;border-radius:0;background:none}
+.idp .idp-team .idp-pn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idp .idp-leave{flex:none;margin:0 0 0 6px;padding:4px 0;border:0;background:none;font:inherit;font-size:12.5px;color:#5A6570;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.idp .idp-leave:hover{color:#B3261E}
+.idp .idp-teams{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:11px 14px;border:0;background:#E3EBEF;color:#004772;font:inherit;text-align:left;cursor:pointer;transition:background .15s}
+.idp .idp-teams:hover{background:#D8E4EA}
+.idp .idp-leave:focus-visible,.idp .idp-teams:focus-visible{outline:2px solid #1C7CC4;outline-offset:-2px;border-radius:6px}
+.idp .idp-tav{flex:none;display:inline-flex}
+.idp .idp-tav>*+*{margin-left:-10px}
+.idp .idp-ttx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.idp .idp-ttx b{font-size:13.5px;font-weight:800;line-height:1.4;color:#004772}
+.idp .idp-ttx small{font-size:12px;line-height:1.4;color:#4A5560}
+.idp .idp-tgo{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#004772;color:#fff}
+.idp .idp-hand{flex:none;font-size:1em;line-height:1}
+.idp .idp-mk .idp-main{margin-top:12px;background:#004772;border-color:#004772}
+/* 참여자 얼굴(배지를 안 고른 사람): 남색 동그라미, 나는 밝은 파랑 */
+.idp .idp-team .cav:not([style]):is(#_a,span){background:#004772;color:#fff}
+.idp .idp-team .cav.me:not([style]):is(#_a,span){background:#1f74a8}
+.idp .idp-teams .cav:not([style]):is(#_a,span){box-shadow:0 0 0 2px #E3EBEF}
+/* 단계: 남색, 지금 단계는 점을 조금 크게 */
+.idp .idp-steps li{--c:#004772}
+.idp .idp-steps li[data-state=now] .idp-dot{width:14px;height:14px;margin:-2px 0 0 -2px}
+.idp .idp-steps .idp-seg>i{background:#004772;opacity:.25}
+.idp .idp-steps .idp-flow{background:linear-gradient(180deg,rgba(0,71,114,0),#004772,rgba(0,71,114,0))}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-team{background:#22364b;border-color:#34506c}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-team .idp-plist{background:none}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-leave{color:#a9bccb}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-leave:hover{color:#f2a7a1}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-teams{background:#2c4560}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-teams:hover{background:#34506c}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-teams .cav:not([style]):is(#_a,span){box-shadow:0 0 0 2px #2c4560}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-ttx b{color:#eef4f8}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-ttx small{color:#a9bccb}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-tgo,:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-mk .idp-main{background:#1f74a8;border-color:#1f74a8}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps li{--c:#5aa9dd}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps .idp-seg>i{background:#5aa9dd}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps .idp-flow{background:linear-gradient(180deg,rgba(90,169,221,0),#5aa9dd,rgba(90,169,221,0))}
+
+/* ===== 경로(Home › ○○)의 링크 밑줄 없애기: 올리면 글자색만 진하게 ===== */
+.crumb:is(#_a,nav) a{text-decoration:none!important}
+.crumb:is(#_a,nav) a:is(:hover,:focus-visible){color:var(--ink)!important}

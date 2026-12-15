@@ -71,8 +71,11 @@ type ModalState =
 /** from: 상세에 들어온 곳. 'me' = 나의 작업공간(주소 끝 @me), 'ideas' = Idea Board · 아이디어 상세의 결과물(@ideas).
     경로 · 메뉴 표시 · 삭제 뒤 이동이 그곳 기준이 돼요 */
 type RouteFrom = 'me' | 'ideas';
-interface IRoute { view: HubView; id?: number; sub?: number; from?: RouteFrom }
-const FROM_ME_VIEWS: HubView[] = ['agent', 'skill', 'htool'];
+/** fromIdea: 아이디어 상세의 결과물 카드로 들어왔을 때 그 아이디어 번호 (주소 끝 @ideas-12). 경로에서 그 아이디어로 돌아가요 */
+interface IRoute { view: HubView; id?: number; sub?: number; from?: RouteFrom; fromIdea?: number }
+const RESULT_VIEWS: HubView[] = ['agent', 'skill', 'htool'];
+/** 출처를 남기는 화면: Agent · Skill · HTML은 둘 다, 아이디어 · 사례는 나의 작업공간에서 왔을 때만 */
+const fromFor = (view: HubView, from?: RouteFrom): RouteFrom | undefined => RESULT_VIEWS.indexOf(view) >= 0 || (from === 'me' && (view === 'idea' || view === 'case')) ? from : undefined;
 
 const LIST_VIEWS: HubView[] = ['home', 'market', 'agents', 'skills', 'htools', 'ideas', 'cases', 'maker', 'search', 'me', 'badges'];
 const ITEM_VIEWS: HubView[] = ['agent', 'skill', 'htool', 'idea', 'case'];
@@ -95,12 +98,15 @@ const TITLES: { [v: string]: string } = { search: '검색', case: '사례', skil
 
 function readHash(): IRoute {
   const h = (window.location.hash || '').replace(/^#/, '');
-  const m = /^(agent|skill|htool|idea|case)-(\d+)(?:-(\d+))?(?:@(me|ideas))?$/.exec(h);
-  if (m) { return { view: m[1] as HubView, id: Number(m[2]), sub: m[3] ? Number(m[3]) : undefined, from: m[4] && FROM_ME_VIEWS.indexOf(m[1] as HubView) >= 0 ? m[4] as RouteFrom : undefined }; }
+  const m = /^(agent|skill|htool|idea|case)-(\d+)(?:-(\d+))?(?:@(me|ideas)(?:-(\d+))?)?$/.exec(h);
+  if (m) {
+    const from = fromFor(m[1] as HubView, m[4] as RouteFrom | undefined);
+    return { view: m[1] as HubView, id: Number(m[2]), sub: m[3] ? Number(m[3]) : undefined, from, fromIdea: from && m[5] && RESULT_VIEWS.indexOf(m[1] as HubView) >= 0 ? Number(m[5]) : undefined };
+  }
   return { view: LIST_VIEWS.indexOf(h as HubView) >= 0 ? h as HubView : 'home' };
 }
 function hashOf(r: IRoute): string {
-  return '#' + r.view + (r.id && ITEM_VIEWS.indexOf(r.view) >= 0 ? '-' + r.id + (r.sub ? '-' + r.sub : '') + (r.from ? '@' + r.from : '') : '');
+  return '#' + r.view + (r.id && ITEM_VIEWS.indexOf(r.view) >= 0 ? '-' + r.id + (r.sub ? '-' + r.sub : '') + (r.from ? '@' + r.from + (r.fromIdea ? '-' + r.fromIdea : '') : '') : '');
 }
 /** 조회수: 올린 사람이 자기 게시물을 본 것도 셀지 (true = 셈) */
 const COUNT_OWN_VIEWS = true;
@@ -325,11 +331,14 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     return () => { window.removeEventListener('popstate', onHash); window.removeEventListener('hashchange', onHash); };
   }, []);
   const go = React.useCallback((view: HubView, id?: number, sub?: number): void => {
-    // 나의 작업공간에서 Agent · Skill · HTML 상세로 가면(등록 · 수정 뒤 이동 포함) 출처를 이어 가요. 같은 상세 안에서 움직일 때도 유지
+    // 나의 작업공간에서 Agent · Skill · HTML · 아이디어 · 사례 상세로 가면(등록 · 수정 뒤 이동 포함) 출처를 이어 가요. 같은 상세 안에서 움직일 때도 유지
     const cur = routeRef.current;
     // Idea Board(카드 · 아이디어 상세)의 결과물에서 들어와도 같은 방식으로 출처를 이어 가요
-    const src: RouteFrom | undefined = cur.view === 'me' ? 'me' : cur.view === 'ideas' || cur.view === 'idea' ? 'ideas' : cur.view === view && cur.id === id ? cur.from : undefined;
-    const r: IRoute = { view, id, sub, from: FROM_ME_VIEWS.indexOf(view) >= 0 ? src : undefined };
+    // 나의 작업공간 › 아이디어 › 결과물로 들어갔거나 그 길로 아이디어에 돌아올 때도 나의 작업공간을 이어 가요
+    const viaMe = cur.from === 'me' && ((cur.view === 'idea' && (RESULT_VIEWS.indexOf(view) >= 0 || (view === 'idea' && cur.id === id))) || (view === 'idea' && !!id && cur.fromIdea === id));
+    const src: RouteFrom | undefined = cur.view === 'me' || viaMe ? 'me' : cur.view === 'ideas' || cur.view === 'idea' ? 'ideas' : cur.view === view && cur.id === id ? cur.from : undefined;
+    const r: IRoute = { view, id, sub, from: fromFor(view, src) };
+    if (r.from && RESULT_VIEWS.indexOf(view) >= 0) { r.fromIdea = cur.view === 'idea' ? cur.id : cur.view === view && cur.id === id ? cur.fromIdea : undefined; }
     // Idea Board 탭(ideaTab)은 그 기록에만 남겨요: 메뉴 등으로 새로 여는 Idea Board는 첫 탭부터.
     // 보드에서 아이디어·결과물로 들어간 길에는 보던 탭(ideaTabBack)을 들고 다니다가, 경로의 'Idea Board'로 돌아갈 때 다시 열어요
     const prev = window.history.state || {};
@@ -641,6 +650,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     photoOf: p => p && p.email ? `${props.siteUrl.replace(/\/+$/, '')}/_layouts/15/userphoto.aspx?size=S&accountname=${encodeURIComponent(p.email)}` : '',
     fromMe: route.from === 'me',
     fromIdeas: route.from === 'ideas',
+    fromIdea: route.fromIdea ? first(data.ideas, x => x.id === route.fromIdea) : undefined,
     ideaPreset,
     openIdeas: p => { setIdeaPreset(p); go('ideas'); },
     clearIdeaPreset: () => setIdeaPreset(undefined),

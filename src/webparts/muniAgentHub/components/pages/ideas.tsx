@@ -3,7 +3,7 @@ import * as React from 'react';
 import { IIdea, IPerson, IReaction } from '../../models/types';
 import { IDEA_ARCHIVE_DAYS, IDEA_CATS, IDEA_CAT_DESC, IDEA_CAT_PAL, IDEA_SCRAP, daysSince, daysToArchive, first, ideaStart, isEmail, mmdd } from '../../models/rules';
 import { IHubApi } from '../api';
-import { Avatar, Crumb, Empty, Go, ListError, Modal, OwnerActs } from '../ui';
+import { Avatar, Crumb, Empty, Go, ListError, Modal, OwnerActs, meCrumb } from '../ui';
 import { Person } from '../persona';
 import { BadgeMedal } from '../badge';
 
@@ -481,10 +481,9 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
 
 /* ---------- 아이디어 상세 ---------- */
 /** 상세 진행 단계: 보드 위 단계 안내와 같은 이름 · 색 */
-const STEP_C = ['#2F6FD6', '#6B4BD0', '#9340D6'];
 const STEPS: { t: string; icon?: JSX.Element }[] = [
   { t: '아이디어 올리기' },
-  { t: '함께 만들기', icon: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0" /><path d="M14 10V4a2 2 0 0 0-4 0v2" /><path d="M10 10.5V6a2 2 0 0 0-4 0v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg> },
+  { t: '함께 만들기', icon: <span className="idp-hand" aria-hidden="true">✋</span> },
   { t: '완성하고 공유하기' }
 ];
 function CommentItem(props: { api: IHubApi; c: IReaction; authorId?: number }): JSX.Element {
@@ -540,7 +539,7 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   // 수정 중 카테고리 고르기: 보드의 새 아이디어 포스트잇과 같은 드롭다운 (훅이라 아래 '없는 아이디어' return 보다 먼저)
   const ePicker = useCatPicker(ideaCats(api), eCat, setECat);
   if (!i) {
-    return <div className="wrap"><Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Idea Board', view: 'ideas' }, { label: '아이디어' }]} />
+    return <div className="wrap"><Crumb go={api.go} items={api.fromMe ? meCrumb('아이디어') : [{ label: 'Home', view: 'home' }, { label: 'Idea Board', view: 'ideas' }, { label: '아이디어' }]} />
       <Empty title="이 아이디어를 찾을 수 없어요." actions={<Go go={api.go} view="ideas" className="btn">Idea Board로</Go>} /></div>;
   }
   const makers = api.makers(i.id);
@@ -580,6 +579,15 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
     .filter((m, k, all) => all.indexOf(m) === k);
   // Teams 딥 링크: 메일은 쉼표로 이어 붙이고(쉼표는 인코딩하지 않음), 여러 명이면 아이디어 제목을 채팅방 이름으로
   const chatUrl = chat.length ? `https://teams.microsoft.com/l/chat/0/0?users=${chat.map(encodeURIComponent).join(',')}${chat.length > 1 ? '&topicName=' + encodeURIComponent(i.title.slice(0, 60)) : ''}` : '';
+  const NO_CHAT = '올린 사람 · 함께하는 사람이 나뿐이라 아직 채팅할 사람이 없어요';
+  const openChat = (): void => { if (chatUrl) { window.open(chatUrl, '_blank', 'noopener'); } else { api.toast('아직 함께 채팅할 사람이 없어요. 함께하는 사람이 생기면 채팅할 수 있어요'); } };
+  /** 참여자 상자 맨 아래 Teams 줄 (함께하는 사람에게만) */
+  const teamsRow = joined ? (
+    <button type="button" className="idp-teams" title={chatUrl ? undefined : NO_CHAT} onClick={openChat}>
+      <span className="idp-tav" aria-hidden="true">{makers.slice(0, 3).map(p => <Av key={p.id} p={p} me={api.me.id} badge={api.avatarOf(p)} />)}</span>
+      <span className="idp-ttx"><b>Teams에서 대화하기</b><small>함께할 동료들과 의견을 나눠 보세요.</small></span>
+      <span className="idp-tgo" aria-hidden="true">{IC.go}</span></button>
+  ) : null;
   // 시작한 사람은 따로 남지 않아서, 함께 만드는 사람이면 누구나 멈출 수 있습니다
   // 결과물 연결 · 완성 · 중지는 함께 만드는 사람이면 누구나
   const canFinish = !!started && api.canFinish(i.id);
@@ -594,12 +602,12 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   };
   return (
     <div className="wrap">
-      <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Idea Board', view: 'ideas' }, { label: '아이디어' }]} />
+      <Crumb go={api.go} items={api.fromMe ? meCrumb('아이디어') : [{ label: 'Home', view: 'home' }, { label: 'Idea Board', view: 'ideas' }, { label: '아이디어' }]} />
       <div className="idw"><div>
         <div className="idboard">
           {/* 시안 c31: 보드 포스트잇과 같은 모양. 수정 · 삭제는 메모장 안 오른쪽 위, 수정은 메모장에서 바로 (c42) */}
           <div className="ib3-sh c31-pn"><article style={catVars(editing ? eCat : i.category, ideaCats(api))} className={`pn ib3 ib3d t-etc${editing ? ' c42-on' : ''}`}>
-            {mine && !editing ? <span className="ids-acts"><OwnerActs what="아이디어" confirm={api.confirm} name={i.title} onEdit={() => startEdit()} onDelete={() => api.deleteIdea(i.id).then(ok => { if (ok) { api.go('ideas'); } return ok; })} /></span> : null}
+            {mine && !editing ? <span className="ids-acts"><OwnerActs what="아이디어" confirm={api.confirm} name={i.title} onEdit={() => startEdit()} onDelete={() => api.deleteIdea(i.id).then(ok => { if (ok) { api.go(api.fromMe ? 'me' : 'ideas'); } return ok; })} /></span> : null}
             {/* 왼쪽은 아이디어 자체만 (카테고리 · 제목 · 올린 사람 · 본문 · 참고 링크). 함께하는 사람 · 보관 일정 같은 상태는 오른쪽 */}
             <div className="pn-row">
               {editing ? ePicker.button(false)
@@ -656,19 +664,24 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
           {/* 함께 만들 사람: 공감 수와 상관없이 처음부터 참여할 수 있어요 */}
           <div className="idp-in idp-mk">
             <hr className="idp-hr" />
-            {/* 제목 줄 오른쪽: Teams 채팅 (밑줄 텍스트, 함께하는 사람에게만) */}
-            <div className="idp-hrow"><h3 className="idp-h">{pstage === 'making' ? '함께 만드는 사람' : pstage === 'done' ? '함께 만든 사람' : '함께 만들 사람'} {makers.length}명</h3>
-              {joined && (pstage === 'open' || pstage === 'making') ? <button type="button" className="idp-tlink" title={chatUrl ? undefined : '올린 사람 · 함께하는 사람이 나뿐이라 아직 채팅할 사람이 없어요'} onClick={() => { if (chatUrl) { window.open(chatUrl, '_blank', 'noopener'); } else { api.toast('아직 함께 채팅할 사람이 없어요. 함께하는 사람이 생기면 채팅할 수 있어요'); } }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg><span>Teams로 함께하기</span></button> : null}</div>
+            <h3 className="idp-h">{pstage === 'making' ? '함께 만드는 사람' : pstage === 'done' ? '함께 만든 사람' : '함께 만들 사람'} {makers.length}명</h3>
             {pstage === 'open' ? <>
-              <p className="idp-sub">만들고 싶다면 함께해 주세요. 여럿도 좋아요</p>
+              <p className="idp-sub">좋은 아이디어를 함께 실현해 보세요.</p>
               {st === 'live' && !makers.length ? <p className="idp-small" title="3개월 동안 만들 사람이 없으면 보관함으로 옮겨져요">제작자가 없으면 {daysToArchive(i, api.now)}일 뒤({archiveDate(i, api.now)}) 보관돼요</p> : null}
-              <button type="button" className="idp-join" aria-pressed={joined} onClick={() => api.toggleMake(i.id)}>{STEPS[1].icon}<span>{joined ? '함께하고 있어요' : '함께 만들게요'}</span></button>
-              {makers.length ? <ul className="idp-plist" aria-label="함께하는 사람">{makers.map(p => <li key={p.id}><Av p={p} me={api.me.id} badge={api.avatarOf(p)} /><span className="idp-pn"><Person p={p} /></span>{p.id === api.me.id ? <span className="idp-me">나</span> : null}</li>)}</ul> : null}
-            </> : makers.length ? <div className="idp-people"><span className="avs" role="img" aria-label={`제작자 ${makers.length}명`}>{makers.slice(0, 3).map(p => <Face key={p.id} p={p} me={api.me.id} badge={api.avatarOf(p)} src={api.photoOf(p)} />)}</span>
-              <span>{makers.slice(0, 3).map(p => p.name + (p.id === api.me.id ? ' (나)' : '')).join(' · ')}{makers.length > 3 ? ` 외 ${makers.length - 3}명` : ''}</span></div> : null}
-            {pstage === 'making' && started ? <>
-              <p className="idp-small">함께 만들 사람이 모여 {mmdd(started.date)}에 제작이 시작됐어요</p>
-            </> : null}
+              {/* 함께하는 사람 상자: 내 줄에 참여 취소, 참여했으면 맨 아래에 Teams 대화 */}
+              {makers.length ? <div className="idp-team">
+                <ul className="idp-plist" aria-label="함께하는 사람">{makers.map(p => <li key={p.id}><Av p={p} me={api.me.id} badge={api.avatarOf(p)} /><span className="idp-pn"><Person p={p} /></span>{p.id === api.me.id ? <><span className="idp-me">나</span><button type="button" className="idp-leave" onClick={() => api.toggleMake(i.id)}>참여 취소</button></> : null}</li>)}</ul>
+                {teamsRow}
+              </div> : null}
+              {!joined ? <button type="button" className="idp-main" onClick={() => api.toggleMake(i.id)}><span className="idp-hand" aria-hidden="true">✋</span><span>함께 만들게요</span></button> : null}
+            </> : <>
+              {pstage === 'making' && started ? <p className="idp-sub">함께 만들 사람이 모여 {mmdd(started.date)}에 제작이 시작됐어요</p> : null}
+              {/* 모집 중과 같은 참여자 상자 (참여 취소는 모집 중에만, Teams 줄은 모집 중 · 제작 중에만) */}
+              {makers.length ? <div className="idp-team">
+                <ul className="idp-plist" aria-label={pstage === 'done' ? '함께 만든 사람' : '함께 만드는 사람'}>{makers.map(p => <li key={p.id}><Av p={p} me={api.me.id} badge={api.avatarOf(p)} /><span className="idp-pn"><Person p={p} /></span>{p.id === api.me.id ? <span className="idp-me">나</span> : null}</li>)}</ul>
+                {pstage === 'making' ? teamsRow : null}
+              </div> : null}
+            </>}
             {pstage === 'open' && joined ? <button type="button" className="idp-main" title="만들기 시작했으면 눌러 주세요. 다음 단계로 넘어가요" onClick={() => api.toggleStart(i.id)}>만들기 시작하기</button> : null}
             {pstage === 'making' ? (canFinish ? (
               <>
@@ -689,8 +702,8 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
             <ol className="idp-steps" aria-label="진행 단계">{STEPS.map((x, k) => {
               const state = k < pcur || (pstage === 'done' && k === pcur) ? 'done' : k === pcur ? 'now' : 'future';
               return (
-                <li key={k} data-state={state} data-i={k} data-fill={state === 'done' && k < STEPS.length - 1 ? '1' : '0'} aria-current={state === 'now' ? 'step' : undefined} style={{ ['--c' as string]: STEP_C[k] } as React.CSSProperties}>
-                  {k < STEPS.length - 1 ? <span className="idp-seg" aria-hidden="true"><i style={{ background: `linear-gradient(180deg,${STEP_C[k]},${STEP_C[k + 1]})` }} /><b className="idp-flow" /></span> : null}
+                <li key={k} data-state={state} data-i={k} data-fill={state === 'done' && k < STEPS.length - 1 ? '1' : '0'} aria-current={state === 'now' ? 'step' : undefined}>
+                  {k < STEPS.length - 1 ? <span className="idp-seg" aria-hidden="true"><i /><b className="idp-flow" /></span> : null}
                   <span className="idp-dotc"><span className="idp-dot" /></span>
                   <span className="idp-row"><span className="idp-step">STEP {k + 1}</span><span className="idp-t">{x.icon}<span>{x.t}</span><span className="sr">{state === 'done' ? '완료' : state === 'now' ? (pstage === 'making' ? '제작 중' : '진행 중') : '예정'}</span></span></span>
                 </li>
