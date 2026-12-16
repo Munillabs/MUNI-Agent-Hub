@@ -1977,3 +1977,11 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 #ideas .wall .pn.ibx .ibx-open:is(#_a,a):is(:hover,:focus-visible){animation:none}
 #ideas .wall .pn.ibx:has(.ibx-open) .acts:is(#_a,div){margin-top:-6px!important}
 @media (prefers-reduced-motion:reduce){#ideas .wall .pn.ibx .ibx-open:is(#_a,a){animation:none}}
+
+/* ===== Case Library 목록 '종류' 칸: #태그 대신 Marketplace '지금 인기'처럼 동그라미 아이콘 + 이름 (아이콘이 세로로 맞게 왼쪽 정렬) ===== */
+#caseGrid .sc-kd:is(#_a,span){min-height:24px;font-size:13px;font-weight:700;line-height:1.4;color:#5b5b5b;white-space:nowrap}
+@media(min-width:701px){#cases .cb-head.sc-h>span:nth-child(3):is(#_a,span),#caseGrid .sc-row .sc-ty:is(#_a,span){justify-self:start;text-align:left;padding-left:12px}}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #caseGrid .sc-kd:is(#_a,span){color:#c9d6e0}
+
+/* ===== Case Library 목록 칸 간격(넓은 화면): 고객사·종류·솔루션은 오른쪽으로, 활용 방식은 왼쪽으로 옮겨 솔루션 뒤 빈 곳을 줄임. 좁은 화면은 예전 너비 그대로 ===== */
+@media(min-width:1200px){#cases .cb-head.sc-h:is(#_a,div),#caseGrid .sc-row:is(#_a,a){grid-template-columns:142px 134px 132px minmax(0,1fr) 152px 92px;gap:28px}}

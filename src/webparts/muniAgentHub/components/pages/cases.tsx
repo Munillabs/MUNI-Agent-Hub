@@ -4,7 +4,7 @@ import * as React from 'react';
 import { ICase, IIdea, ISolution, SolutionKind } from '../../models/types';
 import { CASE_INDUSTRIES, contains, first, newestFirst, runLabel } from '../../models/rules';
 import { IHubApi } from '../api';
-import { Clamp, Crumb, Empty, Go, ListError, OwnerActs, meCrumb } from '../ui';
+import { Clamp, Crumb, Empty, Go, KindTag, ListError, OwnerActs, meCrumb } from '../ui';
 import { Person } from '../persona';
 import { Mag } from '../mv';
 import { AskBtn, MpdGroup, MpdValue, NameLine } from './detail';
@@ -87,7 +87,7 @@ export function CaseLibrary(props: { api: IHubApi }): JSX.Element {
             <Go key={r.c.id + ':' + r.k} go={api.go} view="case" id={r.c.id} sub={r.k || undefined} className="sc-row">
               <span className="sc-ind" role="cell">{r.c.industry ? <span className="cc-dept ct-ind">{r.c.industry}</span> : null}</span>
               <span className="sc-cli" role="cell">{r.c.client}<small>{r.c.dept}</small></span>
-              <span className="sc-ty" role="cell"><span className={'cb-hash h-' + r.s.kind}>#{KIND_LABEL[r.s.kind]}</span></span>
+              <span className="sc-ty" role="cell"><KindTag icon className="sc-kd" k={KIND_LABEL[r.s.kind]} /></span>
               <span className="sc-nm" role="cell"><b>{r.s.name}{r.c.pending ? ' (공개 검토 중)' : ''}</b>{r.s.does ? <small>{r.s.does}</small> : null}</span>
               <span className="sc-area" role="cell">{r.s.use || ''}</span>
               <span className="sc-when" role="cell">{r.c.period}</span>
