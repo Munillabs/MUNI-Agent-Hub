@@ -195,12 +195,12 @@ const TAB_IC: { [v: string]: JSX.Element } = {
   done: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>,
   arch: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1z" /><path d="M10 12h4" /></svg>
 };
-/** '아이디어가 실현될 때까지' 3단계 (동그라미 아이콘: 전구 · 손 · 깃발) */
+/** '아이디어가 실현될 때까지' 3단계 (동그라미 아이콘: + · 손 · 깃발) */
 const GSVG = (d: JSX.Element): JSX.Element => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
 const GUIDE_STEPS: { ic: JSX.Element; title: React.ReactNode; desc: React.ReactNode }[] = [
-  { ic: GSVG(<><path d="M9 18h6" /><path d="M10 22h4" /><path d="M15 14c.2-1 .7-1.7 1.5-2.5A5.5 5.5 0 1 0 7.5 11.5c.8.8 1.3 1.5 1.5 2.5" /></>), title: '아이디어 올리기', desc: '직접 만들기 어려운 AI 도구 아이디어를 자유롭게 작성해요.' },
-  { ic: GSVG(<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 10.5V4.5a1.5 1.5 0 0 1 3 0v6M14 10.5V5.5a1.5 1.5 0 0 1 3 0V12M17 11.5V9a1.5 1.5 0 0 1 3 0v5c0 4.2-2.8 7-6.6 7-2.6 0-4.3-1.1-5.7-3.1L4.2 14a1.5 1.5 0 0 1 2.4-1.8L8 14" />), title: '함께 만들기', desc: <>&lsquo;함께해요&rsquo;를 눌러 제작에 참여해요.<br />여러 명이 함께 만들 수 있어요.</> },
-  { ic: GSVG(<><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></>), title: '완성하고 공유하기', desc: '실제 AI 도구를 제작하고 완성된 결과물을 동료들과 공유해요.' }
+  { ic: GSVG(<><path d="M12 5v14" /><path d="M5 12h14" /></>), title: '아이디어 올리기', desc: '직접 만들기 어려운 AI 도구 아이디어를 자유롭게 작성해요' },
+  { ic: GSVG(<><path d="M18 11V6a2 2 0 0 0-4 0" /><path d="M14 10V4a2 2 0 0 0-4 0v2" /><path d="M10 10.5V6a2 2 0 0 0-4 0v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></>), title: '함께 만들기', desc: "'함께해요'를 눌러 제작에 참여해요. 여러 명이 함께 만들 수 있어요" },
+  { ic: GSVG(<><path d="M6.5 20.5v-17" /><path d="M6.5 3.5h11l-2 4 2 4h-11" /></>), title: '완성하고 공유하기', desc: '실제 AI 도구를 제작하고 완성된 결과물을 동료들과 공유해요' }
 ];
 /** 제작자 얼굴 하나: MUNIVERSE 프로필과 같게 (고른 배지 → 프로필 사진 → 이름 첫 글자) */
 function Face(props: { p: IPerson; me: number; badge?: string; src: string }): JSX.Element {
@@ -332,6 +332,13 @@ export function useCatPicker(cats: string[], value: string, onPick: (v: string) 
 }
 
 type View = 'live' | 'make' | 'done' | 'arch';
+/** 카테고리를 골랐는데 그 탭에 아이디어가 없을 때: [제목, 설명] */
+const CAT_EMPTY: { [v in View]: [string, string] } = {
+  live: ['참여를 모으는 아이디어가 없어요', '이 카테고리의 첫 번째 아이디어를 남겨 보세요'],
+  make: ['제작 중인 아이디어가 없어요', '이 카테고리에서 제작을 시작하면 여기에 보여요'],
+  done: ['제작 완료된 아이디어가 없어요', '이 카테고리에서 제작을 마치면 여기에 보여요'],
+  arch: ['보관된 아이디어가 없어요', `이 카테고리에서 ${IDEA_ARCHIVE_DAYS}일이 지난 아이디어는 여기에 보관돼요`]
+};
 export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
   const { api } = props;
   const [text, setText] = React.useState('');
@@ -405,7 +412,7 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
     <button type="button" role="tab" aria-selected={view === v} aria-controls="mv-wall" data-iv={v} data-tip={tip} onClick={() => setView(v)}><span className="itab-ic">{TAB_IC[v]}</span>{label} <span>{by[v].length}</span></button>
   );
   // 시안 문구 그대로
-  const empty = fcase ? '이 사례에서 나온 아이디어가 이 탭에는 없어요.' : fcat ? <><b>아직 등록된 아이디어가 없어요</b><small>이 카테고리의 첫 번째 아이디어를 남겨 보세요</small></>
+  const empty = fcase ? '이 사례에서 나온 아이디어가 이 탭에는 없어요.' : fcat ? <><b>{CAT_EMPTY[view][0]}</b><small>{CAT_EMPTY[view][1]}</small></>
     : view === 'make' ? '아직 만들고 있는 아이디어가 없어요.' : view === 'done' ? '아직 완성된 아이디어가 없어요.' : view === 'arch' ? '보관된 아이디어가 없어요.' : '모으는 중인 아이디어가 없어요. 첫 번째 메모지에서 새로 올려 보세요.';
   return (
     <div className="wrap">
@@ -413,12 +420,12 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
       <div className="ib"><div className="ib-main">
         {/* 아이디어가 실현될 때까지 (단계 안내): 전체 폭 */}
         <div className="composer ibn-guide">
-          <section className="ibg" aria-labelledby="hub-c20ft"><p className="ibg-t" id="hub-c20ft">아이디어가<br />실현될 때까지</p>
+          <section className="ibg" aria-labelledby="hub-c20ft"><p className="ibg-t" id="hub-c20ft">아이디어가{' '}<br />실현될 때까지</p>
             <ol className="ibg-steps">
               {GUIDE_STEPS.map((s, k) => (
                 <li key={k} className="ibg-step">
-                  <span className="ibg-ic">{s.ic}</span>
-                  <span className="ibg-tx"><small>STEP {k + 1}</small><b>{s.title}</b><span>{s.desc}</span></span>
+                  <span className="ibg-hd"><span className="ibg-ic">{s.ic}</span><span className="ibg-tx"><small>STEP {k + 1}</small><b>{s.title}</b></span></span>
+                  <p className="ibg-ds">{s.desc}</p>
                 </li>
               ))}
             </ol></section>
@@ -453,12 +460,14 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
                 onChange={e => { setText(e.target.value.replace(/[\r\n]+/g, ' ')); if (e.target.value.trim() && /한 줄/.test(err)) { setErr(''); } }}
                 onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); post(e).catch(() => undefined); } }} />
               <p className="nerr" id="mv-noteErr" role="alert" hidden={!err}>{err}</p>
-              <label className="ib3-ck"><input type="checkbox" id="mv-noteExt" checked={scrap} onChange={e => { setScrap(e.target.checked); if (e.target.checked) { setTimeout(() => { if (linkRef.current) { linkRef.current.focus(); } }, 0); } }} /><i aria-hidden="true" />🔭 참고한 원문 추가</label>
-              <div className="ib3-ln" hidden={!scrap}>
+              <label className="ib3-ck"><input type="checkbox" id="mv-noteExt" checked={scrap} onChange={e => { setScrap(e.target.checked); if (e.target.checked) { setTimeout(() => { if (linkRef.current) { linkRef.current.focus(); } }, 0); } }} /><i aria-hidden="true" />🔭 참고한 링크 추가</label>
+              <div className={'ib3-ln' + (link ? '' : ' ib3-lnph')} hidden={!scrap}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8c8c8c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" /><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" /></svg>
                 <label className="sr" htmlFor="mv-noteLink">링크 (선택)</label>
-                <input ref={linkRef} id="mv-noteLink" type="url" inputMode="url" placeholder="링크 붙여 넣기" autoComplete="off" value={link} onChange={e => setLink(e.target.value)}
+                <input ref={linkRef} id="mv-noteLink" type="url" inputMode="url" aria-describedby="mv-noteLinkPh" autoComplete="off" value={link} onChange={e => setLink(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); post(e).catch(() => undefined); } }} />
+                {/* 안내 문구가 메모지 폭보다 길어 한 줄 placeholder로는 잘려요: 두 줄로 겹쳐 보여 주고 입력하면 숨겨요 */}
+                <span className="ib3-ph" id="mv-noteLinkPh" hidden={!!link}>기사·영상 등 참고한 페이지 주소를 붙여 넣어 주세요.</span>
                 <button type="button" className="x" aria-label="링크 지우기" hidden={!link} onClick={() => { setLink(''); if (linkRef.current) { linkRef.current.focus(); } }}><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#8c8c8c" strokeWidth="2.6" strokeLinecap="round" /></svg></button>
               </div>
               <div className="ib3-ft"><span className="ib2-cnt" id="mv-noteCnt" aria-live="polite">{text.length} / 60</span><button className="btn sm pri" type="submit" disabled={busy || !text.trim()}>게시</button></div>
@@ -554,7 +563,8 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   // 오른쪽 상태: 함께 만들 사람 모집(올리자마자) → 제작 중 → 제작 완료
   // 공감은 응원용이라 단계와 상관없어요 (공감 수로 모집이 열리거나 닫히지 않아요)
   const pstage: 'open' | 'making' | 'done' = st === 'done' ? 'done' : started ? 'making' : 'open';
-  const pcur = pstage === 'done' ? 2 : 1;
+  // 진행 단계에서 빛나는 STEP: 1 올림 → 2 내가 '함께 만들게요'를 눌렀거나 제작이 시작됨 → 3 완성
+  const pcur = pstage === 'done' ? 2 : pstage === 'making' || joined ? 1 : 0;
   const rkind = result && result.view === 'agent' ? 'agent' : result && result.view === 'skill' ? 'skill' : result && result.view === 'htool' ? 'html' : '';
   /** 메모장 안에서 바로 고치기 (카테고리 · 아이디어 · 참고 링크). focusLink: '참고 링크 추가'로 열면 링크 칸에 바로 커서 */
   const startEdit = (focusLink?: boolean): void => {
@@ -624,10 +634,10 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
                 {korYmd(i.doneAt) ? <span className="ids-dt ids-dt-done">{DONE_IC}<span><b>{korYmd(i.doneAt)}</b> 제작 완료</span></span> : null}
               </span>
             </> : !editing ? <span className="who"><Av p={i.author} me={api.me.id} badge={api.avatarOf(i.author)} /><b><Person p={i.author} fallback="" /></b><span>{days ? `${days}일 전 올림` : '오늘 올림'}</span></span> : null}
-            {!editing && i.caseRef ? <span className="ib3-srcw ci-srcw">📚 Case Library · {(() => { const ref = i.caseRef!; const c = first(api.data.cases, x => x.id === ref.caseId); const k = c ? c.solutions.map(x => x.name).indexOf(ref.sol) : -1;
+            {!editing && i.caseRef ? <span className="ib3-srcw ci-srcw">📚 Client Case · {(() => { const ref = i.caseRef!; const c = first(api.data.cases, x => x.id === ref.caseId); const k = c ? c.solutions.map(x => x.name).indexOf(ref.sol) : -1;
               return c ? <Go go={api.go} view="case" id={c.id} sub={k > 0 ? k : undefined}>{ref.sol} →</Go> : <span>{ref.sol}</span>; })()}</span> : null}
             {!editing && srcUrl(i) ? <span className="ib3-srcw"><span className="ids-reflab">참고 링크</span><a className="ib3-src" href={srcUrl(i)} target="_blank" rel="noopener noreferrer">{LINK}원문 보기</a></span> : null}
-            {!editing && mine && !srcUrl(i) ? <button type="button" className="ids-addlink" onClick={() => startEdit(true)}>{LINK}참고한 원문 추가</button> : null}
+            {!editing && mine && !srcUrl(i) ? <button type="button" className="ids-addlink" onClick={() => startEdit(true)}>{LINK}참고한 링크 추가</button> : null}
             {editing ? (
               <label className="ids-elink">{LINK}<span className="sr">참고 링크 (선택)</span>
                 <input ref={eLinkRef} type="url" inputMode="url" placeholder="링크 (선택)" autoComplete="off" value={eLink} onChange={e => setELink(e.target.value)}
@@ -699,12 +709,12 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
           {st !== 'archived' ? <>
             <hr className="idp-hr" />
             <ol className="idp-steps" aria-label="진행 단계">{STEPS.map((x, k) => {
-              const state = k < pcur || (pstage === 'done' && k === pcur) ? 'done' : k === pcur ? 'now' : 'future';
+              const state = k < pcur ? 'done' : k === pcur ? 'now' : 'future';
               return (
                 <li key={k} data-state={state} data-i={k} data-fill={state === 'done' && k < STEPS.length - 1 ? '1' : '0'} aria-current={state === 'now' ? 'step' : undefined}>
                   {k < STEPS.length - 1 ? <span className="idp-seg" aria-hidden="true"><i /><b className="idp-flow" /></span> : null}
                   <span className="idp-dotc"><span className="idp-dot" /></span>
-                  <span className="idp-row"><span className="idp-step">STEP {k + 1}</span><span className="idp-t">{x.icon}<span>{x.t}</span><span className="sr">{state === 'done' ? '완료' : state === 'now' ? (pstage === 'making' ? '제작 중' : '진행 중') : '예정'}</span></span></span>
+                  <span className="idp-row"><span className="idp-step">STEP {k + 1}</span><span className="idp-t">{x.icon}<span>{x.t}</span><span className="sr">{state === 'done' ? '완료' : state === 'now' ? (pstage === 'done' ? '완료' : pstage === 'making' ? '제작 중' : '진행 중') : '예정'}</span></span></span>
                 </li>
               );
             })}</ol>

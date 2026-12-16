@@ -20,6 +20,7 @@ export interface IMuniAgentHubWebPartProps {
   contentsList: string;
   adminEmail: string;
   launchDeskUrl: string;
+  caseExcelUrl: string;
   showHeader: boolean;
   logoUrl: string;
   loadBrandFonts: boolean;
@@ -69,7 +70,8 @@ export default class MuniAgentHubWebPart extends BaseClientSideWebPart<IMuniAgen
       showHeader: this.properties.showHeader !== false,
       logoUrl: (this.properties.logoUrl || '').trim(),
       adminEmail: (this.properties.adminEmail || '').trim(),
-      launchDeskUrl: (this.properties.launchDeskUrl || '').trim()
+      launchDeskUrl: (this.properties.launchDeskUrl || '').trim(),
+      caseExcelUrl: (this.properties.caseExcelUrl || '').trim()
     };
     ReactDom.render(React.createElement(MuniAgentHub, props), this.domElement);
   }
@@ -106,7 +108,8 @@ export default class MuniAgentHubWebPart extends BaseClientSideWebPart<IMuniAgen
             groupName: strings.LinksGroupName,
             groupFields: [
               PropertyPaneTextField('adminEmail', { label: strings.AdminEmailLabel, description: strings.AdminEmailDescription, placeholder: 'aihub@munilabs.co.kr' }),
-              PropertyPaneTextField('launchDeskUrl', { label: strings.LaunchDeskLabel, description: strings.LaunchDeskDescription, placeholder: 'https://teams.microsoft.com/l/app/…' })
+              PropertyPaneTextField('launchDeskUrl', { label: strings.LaunchDeskLabel, description: strings.LaunchDeskDescription, placeholder: 'https://teams.microsoft.com/l/app/…' }),
+              PropertyPaneTextField('caseExcelUrl', { label: strings.CaseExcelLabel, description: strings.CaseExcelDescription, placeholder: 'https://contoso.sharepoint.com/…/cases.xlsx' })
             ]
           },
           {

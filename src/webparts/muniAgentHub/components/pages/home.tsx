@@ -106,7 +106,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
   const market = d.agents.length + d.skills.length + d.htmls.length;
   const gathering = d.ideas.filter(i => api.stageOf(i) === 'live').length;
   const cases = d.cases.filter(c => !c.pending);
-  // Case Library는 솔루션 단위: 최근 사례의 솔루션 3개
+  // Client Case는 솔루션 단위: 최근 사례의 솔루션 3개
   const recentSols: { c: typeof cases[0]; k: number }[] = [];
   cases.slice().sort((a, b) => newestFirst(a.created, b.created)).forEach(c => c.solutions.forEach((_, k) => { if (recentSols.length < 3) { recentSols.push({ c, k }); } }));
   const SOL_LABEL: { [k: string]: string } = { agent: 'Agent', skill: 'Skill', html: 'HTML' };
@@ -180,8 +180,8 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
           <nav className="hero-links" aria-label="Hub 메뉴">
             <Go go={api.go} view="market"><b>Marketplace</b><span>{market}개</span></Go>
             <Go go={api.go} view="ideas"><b>Idea Board</b><span>공감 모으는 중 {gathering}개</span></Go>
-            <Go go={api.go} view="cases"><b>Case Library</b><span>솔루션 {cases.reduce((n, c) => n + c.solutions.length, 0)}개</span></Go>
-            <Go go={api.go} view="maker"><b>Maker Lab</b><span>만들러 가기</span></Go>
+            <Go go={api.go} view="cases"><b>Client Case</b><span>솔루션 {cases.reduce((n, c) => n + c.solutions.length, 0)}개</span></Go>
+            <Go go={api.go} view="maker"><b>Agent 등록 가이드</b><span>만들러 가기</span></Go>
           </nav>
         </div>
         <a className={'b5-cue' + (cueGone ? ' b10-gone' : '')} href="#home" aria-label="아래로 스크롤" ref={cue}
@@ -226,7 +226,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
           </div>
           <div className={zr(2, false)}>
             <div className="zbox rv"><span className="zn">03</span><h3>고객사 사례 살펴보기</h3><p>과거 프로젝트에서 활용한 다양한 솔루션을 살펴보고,<br />새로운 업무 아이디어를 발견해 보세요.</p>
-              <Go go={api.go} view="cases" className="btn pri b6-more b6-home">Case Library 가기<ArrowMore /></Go></div>
+              <Go go={api.go} view="cases" className="btn pri b6-more b6-home">Client Case 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}><p className="zlead rv">최근 고객사 솔루션 사례</p>
               {recentSols.length ? (
                 <div className="zcases c18-cases" role="table" aria-label="최근 고객사 솔루션 사례">
@@ -245,7 +245,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
           </div>
           <div className={zr(3, true)}>
             <div className="zbox rv"><span className="zn">04</span><h3>직접 만들고 공유하기</h3><p>Agent를 올바르고 안전하게 만들어 동료들과 공유하세요.</p>
-              <span className="zbtns"><Go go={api.go} view="maker" className="btn b6-more">Maker Lab 가기<ArrowMore /></Go>
+              <span className="zbtns"><Go go={api.go} view="maker" className="btn b6-more">Agent 등록 가이드 보기<ArrowMore /></Go>
                 <button type="button" className="btn pri b6-home" onClick={() => api.launchDesk()}>공유하러 가기 ↗</button></span></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}>
               <ol className="zflow">

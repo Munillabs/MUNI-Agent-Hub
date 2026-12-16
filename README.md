@@ -7,8 +7,8 @@
 | **Home** | Hub 전체 검색, 메뉴 바로가기, 처음 시작하는 법, 지금 부문별 1위, 새로 올라온 것 |
 | **Marketplace** | Agent · Skill · HTML을 찾고 별점·리뷰를 남김. 지금 인기, 새로 올라온 것 |
 | **Idea Board** (HubIdeas) | 한 줄 아이디어 포스트잇, 공감, '만들래요' 참여, 90일 뒤 자동 보관 |
-| **Case Library** (HubCases) | 고객사 프로젝트 사례 (Pain Point · Solution · 업무 변화 · 효과 측정) |
-| **Maker Lab** | 시작 가이드 → Tool Fit → Dev 테스트 → Launch Desk 배포 |
+| **Client Case** (HubCases) | 고객사 프로젝트 사례 (Pain Point · Solution · 업무 변화 · 효과 측정) |
+| **Agent 등록 가이드** | 시작 가이드 → Tool Fit → Dev 테스트 → Launch Desk 배포 |
 
 화면 구성과 모양은 **MUNI AI Hub 메뉴 시안**과 같습니다(회색 와이어프레임 스타일, Pretendard). 별도 서버나 DB 없이 **SharePoint 목록 5개**에 데이터를 저장합니다. 별점·공감·댓글은 따로 목록을 두지 않고 각 목록의 기본 기능(평점 설정, 항목 댓글)을 씁니다.
 
@@ -48,9 +48,9 @@
 | HTML 상세 | `#htool-2` | 열기(격리된 창), 오류 신고 / 탭: 개요 · 리뷰 · 업데이트 기록 |
 | Idea Board | `#ideas` | 포스트잇 붙이기(한 줄 + 자세한 내용), 공감, 만들래요, 모집 중 · 제작 중 · 완성 · 보관함 |
 | 아이디어 상세 | `#idea-5` | 진행 단계 3개, 댓글(내 댓글 수정·삭제), 공감, 함께 만드는 사람, 만들기 시작하기 / 중지, 아이디어 수정 |
-| Case Library | `#cases` | 검색 + 필터(활용 방식 · 활용 제품), 업종 칩, 정렬, 사례 표, 사례 올리기 |
+| Client Case | `#cases` | 검색 + 필터(활용 방식 · 활용 제품), 업종 칩, 정렬, 사례 표, 사례 올리기 |
 | 사례 상세 | `#case-2` | 대표 효과 · 전후 비교, 탭(개선 내용 · 솔루션 · 프롬프트), 업무 프로세스(AI·Use Case 표시), 프로젝트 · AI 활용 정보 |
-| Maker Lab | `#maker` | 만들기 4단계, 가이드 |
+| Agent 등록 가이드 | `#maker` | 배포 신청 안내, 좌우로 넘기는 가이드 카드 7장 |
 | 검색 | `#search` | Agent · Skill · 아이디어 · 사례를 한 번에 |
 | 나의 작업공간 | `#me` | 확인할 일, 나의 콘텐츠(종류별 수 · 탭 · 검색 · 정렬 · 쪽 넘김 · 수정 · 삭제) |
 | 프로필 패널 | 머리글 오른쪽 동그라미 | 내 콘텐츠로 가기, 받은 배지 |
@@ -106,8 +106,8 @@ src/webparts/muniAgentHub/
 │  │  ├─ market.tsx              Marketplace, Agent 목록, Skill 목록, HTML
 │  │  ├─ detail.tsx              Agent 상세, Skill 상세
 │  │  ├─ ideas.tsx               Idea Board, 아이디어 상세
-│  │  ├─ cases.tsx               Case Library, 사례 상세
-│  │  ├─ maker.tsx               Maker Lab
+│  │  ├─ cases.tsx               Client Case, 사례 상세
+│  │  ├─ maker.tsx               Agent 등록 가이드
 │  │  ├─ me.tsx                  나의 작업공간
 │  │  ├─ search.tsx              검색
 │  │  └─ common.tsx              필터 사이드바, 인기 계산, 검색창 등
@@ -214,7 +214,7 @@ Skill 파일은 항목 첨부 파일로 저장하고, 한 Skill에 최대 10개�
 | `Detail` | 여러 줄 텍스트 | 자세한 내용 (선택) |
 | `Type` | 선택 | 예전 유형(Agent / Skill / HTML / 기타). **Hub는 읽지도 쓰지도 않음** (있어도 되고 지워도 됨) |
 | `Category` | 선택 | 카테고리: 제안과 전략 세우기 / 데이터로 인사이트 찾기 / 고객 업무 이해하고 설계하기 / 산출물 만들고 다듬기 / 교육·확산 프로그램 운영하기 / 프로젝트·사내 업무 하기. 포스트잇 색이 카테고리를 따름 (`IDEA_CATS`) |
-| `ScrapSource` | 여러 줄 텍스트 | 아이디어 출처. 외부에서 스크랩했으면 원문 주소(주소 없으면 `외부`) → 줄 공책 종이 + Scrap 도장. Case Library의 '이 사례로 아이디어 제안하기'로 올렸으면 `case:사례 번호\|솔루션 이름` → 사례 상세의 '관련 아이디어 n개 보기'와 아이디어 상세의 출처 줄에 쓰임 (따로 열이 필요 없음). 직접 낸 아이디어는 비움 |
+| `ScrapSource` | 여러 줄 텍스트 | 아이디어 출처. 외부에서 스크랩했으면 원문 주소(주소 없으면 `외부`) → 줄 공책 종이 + Scrap 도장. Client Case의 '이 사례로 아이디어 제안하기'로 올렸으면 `case:사례 번호\|솔루션 이름` → 사례 상세의 '관련 아이디어 n개 보기'와 아이디어 상세의 출처 줄에 쓰임 (따로 열이 필요 없음). 직접 낸 아이디어는 비움 |
 | `Status` | 선택 | 모집 중 / 제작 중 / 완성 / 보관. 새 아이디어는 **모집 중**. 만들기 시작하면 Hub가 **제작 중**으로 바꿈 |
 | `Likers` | 사람 (여러 명) | Hub는 쓰지 않음 (공감은 평점 설정의 좋아요) |
 | `Makers` | 사람 (여러 명) | 함께 만드는 사람. '만들래요'를 누르면 넣고 빼요 |
@@ -266,7 +266,7 @@ Skill · HTML을 올릴 때 **이 아이디어로 만들었어요**에서 내가
 | `ChangeBefore` / `ChangeAfter` | 여러 줄 텍스트 | 업무 변화 Before / After 설명. After의 첫 문장이 목록의 한 줄 설명 |
 | `Process` | 여러 줄 텍스트 | 업무 프로세스. `[Before]` 아래 도입 전 단계, `[After]` 아래 도입 후 단계를 한 줄에 하나. AI가 맡는 After 단계는 끝에 ` [AI]` |
 | `Measure` | 여러 줄 텍스트 | 어떻게 측정했나요 |
-| `Solutions` | 여러 줄 텍스트 | 솔루션 (Case Library 목록의 한 줄). 이름만 있으면 `agent\|이름` 줄, 상세가 있으면 Hub가 JSON으로 저장. JSON 항목: `kind` · `name` · `does`(한 줄 설명) · `use`(활용 방식) · `desc`(개요) · `before`/`after`(활용 목적: 이런 상황에서 / 이런 결과로). Agent는 `ins` · `data`(지식 원본) · `tools`(연결 도구 및 커넥터) · `who` · `model` · `run` · `agents` · `skills` · `ex`(예시 프롬프트 `[{t, q}]`), Skill은 `body`, HTML은 `parts`, Skill · HTML의 `file`(원본 파일 = 항목 첨부 파일 이름) |
+| `Solutions` | 여러 줄 텍스트 | 솔루션 (Client Case 목록의 한 줄). 이름만 있으면 `agent\|이름` 줄, 상세가 있으면 Hub가 JSON으로 저장. JSON 항목: `kind` · `name` · `does`(한 줄 설명) · `use`(활용 방식) · `desc`(개요) · `before`/`after`(활용 목적: 이런 상황에서 / 이런 결과로). Agent는 `ins` · `data`(지식 원본) · `tools`(연결 도구 및 커넥터) · `who` · `model` · `run` · `agents` · `skills` · `ex`(예시 프롬프트 `[{t, q}]`), Skill은 `body`, HTML은 `parts`, Skill · HTML의 `file`(원본 파일 = 항목 첨부 파일 이름) |
 | (첨부 파일) | | 솔루션 원본 파일. `Solutions`의 `file`과 같은 이름. 없으면 상세 화면에 '등록된 원본 파일이 없어요' |
 | `CasePrompts` | 여러 줄 텍스트 | 프롬프트 Use Case 여러 개(이름 · 연결한 After 단계 · 프롬프트). Hub가 JSON으로 저장 |
 | `ApplyPoints` | 여러 줄 텍스트 | 적용 포인트 (선택, 한 줄에 하나. 관리자가 채우면 상세 오른쪽에 보임) |

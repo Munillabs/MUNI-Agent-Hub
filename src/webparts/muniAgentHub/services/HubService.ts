@@ -714,7 +714,7 @@ export class HubService {
   }
   private allFiles(files: any): IImage[] {
     const list: any[] = Object.prototype.toString.call(files) === '[object Array]' ? files : ((files && files.results) || []);
-    return list.map((f: any) => ({ slot: 0, name: str(f.FileName), url: this.origin() + encodeURI(str(f.ServerRelativeUrl)) }));
+    return list.map((f: any) => ({ slot: 0, name: str(f.FileName), url: this.origin() + encodeURI(str(f.ServerRelativeUrl)), ref: str(f.ServerRelativeUrl) }));
   }
   /** 내 사례 고치기 */
   public async updateCase(id: number, c: INewCase, old?: IImage[]): Promise<void> {

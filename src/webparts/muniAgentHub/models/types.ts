@@ -88,6 +88,8 @@ export interface IImage {
   slot: number;
   name: string;
   url: string;
+  /** 서버 경로 (사례 첨부 파일만: 글 내용을 읽을 때 써요) */
+  ref?: string;
 }
 
 /** HubIdeas 목록: 한 줄 아이디어(포스트잇) */
@@ -98,7 +100,7 @@ export interface IIdea {
   category: string;
   /** 외부에서 스크랩한 아이디어면 원문 주소, 주소 없이 스크랩이면 '외부', 아니면 빈 값 (ScrapSource) */
   source: string;
-  /** Case Library 솔루션에서 올린 아이디어면 그 사례 · 솔루션 (ScrapSource 열의 case:…) */
+  /** Client Case 솔루션에서 올린 아이디어면 그 사례 · 솔루션 (ScrapSource 열의 case:…) */
   caseRef?: ICaseRef;
   /** 자세한 내용 (선택) */
   detail: string;
@@ -134,7 +136,7 @@ export interface IIdea {
 
 export interface INewIdea {
   title: string;
-  /** Case Library 솔루션에서 올린 아이디어 (ScrapSource 열의 case:…) */
+  /** Client Case 솔루션에서 올린 아이디어 (ScrapSource 열의 case:…) */
   caseRef?: ICaseRef;
   category?: string;
   source?: string;
@@ -148,7 +150,7 @@ export interface INewIdea {
 export type IdeaStage = 'live' | 'making' | 'done' | 'archived';
 
 /** 사례의 솔루션. 종류에 따라 상세가 다릅니다 (Agent: 지침·도구·데이터, Skill: 설명·본문, HTML: 설명·화면 구성) */
-/** 사례의 솔루션 하나 (HubCases Solutions JSON). Case Library 목록은 솔루션 한 줄씩 보여 줍니다. */
+/** 사례의 솔루션 하나 (HubCases Solutions JSON). Client Case 목록은 솔루션 한 줄씩 보여 줍니다. */
 export interface ISolution {
   kind: SolutionKind;
   name: string;

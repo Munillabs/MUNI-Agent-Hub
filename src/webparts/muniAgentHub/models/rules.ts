@@ -51,7 +51,7 @@ export const CASE_INDUSTRIES: string[] = ['제조', '금융·보험', 'IT·통�
   '물류·운송', '관광·숙박·외식', '전문·사업서비스', '문화·스포츠·여가', '농림수산·광업', '생활·기타서비스'];
 /** 사례: Copilot 활용 방식 */
 /* 아래 사례 선택 값은 HubCases 목록의 선택 열 값과 같아야 합니다 */
-/** Case Library 솔루션의 활용 방식 (솔루션이 하는 일, 시안 USE) */
+/** Client Case 솔루션의 활용 방식 (솔루션이 하는 일, 시안 USE) */
 export const CASE_USES: string[] = ['문서 작성', '요약 분류', '질의응답', '검토 점검', '데이터 분석', '양식 변환'];
 /** 예전 Pattern 열 값 → 새 활용 방식 (솔루션에 활용 방식이 비어 있을 때만 씁니다) */
 const OLD_PATTERN_USE: { [k: string]: string } = {

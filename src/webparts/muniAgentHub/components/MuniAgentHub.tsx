@@ -57,6 +57,8 @@ export interface IMuniAgentHubProps {
   adminEmail?: string;
   /** Teams의 Launch Desk(배포 신청 Agent) 링크 */
   launchDeskUrl?: string;
+  /** Client Case 사례 데이터 Excel 주소 */
+  caseExcelUrl?: string;
 }
 
 type ModalState =
@@ -80,7 +82,7 @@ const fromFor = (view: HubView, from?: RouteFrom): RouteFrom | undefined => RESU
 const LIST_VIEWS: HubView[] = ['home', 'market', 'agents', 'skills', 'htools', 'ideas', 'cases', 'maker', 'search', 'me', 'badges'];
 const ITEM_VIEWS: HubView[] = ['agent', 'skill', 'htool', 'idea', 'case'];
 /** 상세·하위 화면이 머리글 메뉴의 어디에 속하는지 (시안 NAVMAP) */
-const NAV_OF: { [v: string]: string } = { htool: 'market', agents: 'market', skills: 'market', htools: 'market', agent: 'market', skill: 'market', case: 'cases', idea: 'ideas' };
+const NAV_OF: { [v: string]: string } = { htool: 'market', agents: 'market', skills: 'market', htools: 'market', agent: 'market', skill: 'market', case: 'cases', idea: 'ideas', maker: 'market' };
 /** Marketplace 아래 종류 탭(전체 m · Agent a · Skill s · HTML h)이 보이는 화면 (시안 MKMAP) */
 const MK_OF: { [v: string]: string } = { market: 'm', agents: 'a', agent: 'a', skills: 's', skill: 's', htools: 'h', htool: 'h' };
 /** 시안 CSS가 #ideas, #agent 처럼 화면 id로 모양을 정하는 부분은 [data-hub-page="ideas"] 로 바꿔 두었습니다.
@@ -94,7 +96,7 @@ const REFRESH_MS = 60000;
 const EMPTY: IHubData ={ agents: [], ideas: [], cases: [], reactions: [], skills: [], htmls: [] };
 /** 작성 중인 폼을 닫을 때 묻는 창 */
 const CLOSE_ASK = { title: '이대로 닫을까요?', body: '지금까지 작성한 내용은 저장되지 않아요.', ok: '닫기', cancel: '계속 작성' };
-const TITLES: { [v: string]: string } = { search: '검색', case: '사례', skill: 'Skill', idea: '아이디어', me: '내 작업공간', awards: '랭킹 · 배지', badges: '배지 모음', market: 'Marketplace', htools: 'HTML', agents: 'Agent', skills: 'Skill', ideas: 'Idea Board', cases: 'Case Library', maker: 'Maker Lab' };
+const TITLES: { [v: string]: string } = { search: '검색', case: '사례', skill: 'Skill', idea: '아이디어', me: '내 작업공간', awards: '랭킹 · 배지', badges: '배지 모음', market: 'Marketplace', htools: 'HTML', agents: 'Agent', skills: 'Skill', ideas: 'Idea Board', cases: 'Client Case', maker: 'Agent 등록 가이드' };
 
 function readHash(): IRoute {
   const h = (window.location.hash || '').replace(/^#/, '');
@@ -809,6 +811,10 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       const u = (props.launchDeskUrl || '').trim();
       if (isHttpsUrl(u)) { window.open(u, '_blank', 'noopener'); toast('Teams에서 Launch Desk가 열려요'); } else { soon('Launch Desk 연결'); }
     },
+    openCaseExcel: () => {
+      const u = (props.caseExcelUrl || '').trim();
+      if (isHttpsUrl(u)) { window.open(u, '_blank', 'noopener'); } else { soon('사례 데이터 Excel'); }
+    },
     soon,
     confirm: a => setPageAsk(a),
     toast
@@ -935,7 +941,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       const t = modal.target;
       modalTitle = '오류 신고';
       modalWidth = 640;
-      modalSub = `${t.title} · 받는 사람: ${t.owner ? `Owner ${t.owner.name}` : 'Hub 관리자'}${t.owner && props.adminEmail ? ' · 참조: Hub 관리자' : ''}`;
+      modalSub = `${t.title} · 받는 사람: ${t.owner ? `담당자 ${t.owner.name}` : 'Hub 관리자'}${t.owner && props.adminEmail ? ' · 참조: Hub 관리자' : ''}`;
       modalBody = <ReportForm target={t} adminEmail={props.adminEmail || ''} reporter={api.me.name} onCancel={closeModal} onSent={() => { closeModal(); toast('메일 앱을 열었어요. 화면 캡처를 첨부해 보내 주세요'); }} />;
     }
   }
@@ -965,8 +971,8 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
                 onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setMenu('market'); } }}
                 onClick={e => { e.preventDefault(); go('market'); }}><IconMarket />Marketplace<i className="caret" aria-hidden="true" /></a>
               {nav('ideas', <IconIdeas />, 'Idea Board')}
-              {/* 순서: Marketplace · Idea Board · Case Library (Maker Lab은 상단 메뉴에서 뺌) */}
-              {nav('cases', <IconCases />, 'Case Library')}
+              {/* 순서: Marketplace · Idea Board · Client Case (Agent 등록 가이드는 상단 메뉴에서 뺌) */}
+              {nav('cases', <IconCases />, 'Client Case')}
             </nav>
             <div className="util">
               <a role="button" tabIndex={0} href="#search" aria-haspopup="dialog" aria-label="Hub 검색" onClick={e => { e.preventDefault(); search(''); }}
@@ -1020,7 +1026,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       {route.view !== 'home' ? (
         /* 홈이 아닌 화면: 예전처럼 한 줄짜리 작은 푸터 (도움말 링크 + 저작권) */
         <footer className="sfoot" ref={footRef}><div className="wrap"><nav aria-label="도움말">
-          <a href="#guide" onClick={e => { e.preventDefault(); go('maker'); }}>이용 가이드</a>
+          <a href="#guide" onClick={e => { e.preventDefault(); go('maker'); }}>Agent 등록 가이드</a>
           <a href="#" onClick={e => { e.preventDefault(); soon('Hub 운영 기준'); }}>Hub 운영 기준</a>
           <a href="#" onClick={e => { e.preventDefault(); soon('문의 채널'); }}>문의 (Teams 채널)</a>
           <a href="#" onClick={e => { e.preventDefault(); soon('개인정보·보안 안내'); }}>개인정보·보안 안내</a>
@@ -1034,7 +1040,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
             <div className="smap-grid">
               {([
                 ['Marketplace', [['agents', 'Agent'], ['skills', 'Skill'], ['htools', 'HTML']]],
-                ['함께 만들기', [['ideas', 'Idea Board'], ['cases', 'Case Library'], ['maker', 'Maker Lab']]],
+                ['함께 만들기', [['ideas', 'Idea Board'], ['cases', 'Client Case']]],
                 ['내 공간', [['me', '나의 작업공간'], ['badges', '배지 모음']]]
               ] as [string, [HubView, string][]][]).map(([h, links]) => (
                 <nav key={h} className="smap-col" aria-label={h}><h2>{h === 'Marketplace' ? <a className="smap-h" href="#market" onClick={e => { e.preventDefault(); go('market'); }}>{h}</a> : h}</h2><ul>
@@ -1042,7 +1048,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
                 </ul></nav>
               ))}
               <nav className="smap-col" aria-label="이용 안내"><h2>이용 안내</h2><ul>
-                <li><a href="#guide" onClick={e => { e.preventDefault(); go('maker'); }}>이용 가이드</a></li>
+                <li><a href="#guide" onClick={e => { e.preventDefault(); go('maker'); }}>Agent 등록 가이드</a></li>
                 <li><a href="#" onClick={e => { e.preventDefault(); soon('문의 채널'); }}>문의 (Teams 채널)</a></li>
               </ul></nav>
             </div>

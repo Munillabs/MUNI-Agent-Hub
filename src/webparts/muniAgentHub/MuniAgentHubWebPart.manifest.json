@@ -23,6 +23,7 @@
       "contentsList": "HubContents",
       "adminEmail": "",
       "launchDeskUrl": "",
+      "caseExcelUrl": "",
       "showHeader": true,
       "logoUrl": "",
       "loadBrandFonts": true

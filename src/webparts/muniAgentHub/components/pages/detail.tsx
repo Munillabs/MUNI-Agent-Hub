@@ -200,10 +200,14 @@ function Updates(props: { api: IHubApi; t: 'Agent' | 'Skill' | 'Html'; id: numbe
   const rows = list.length ? list : (props.fallback.version ? [props.fallback] : []);
   if (!rows.length) { return <p className="note">아직 업데이트 기록이 없어요.</p>; }
   return (
-    // 시안 c44: 버전 | 내용 | 날짜(오른쪽 회색). 버전은 1.0.0.n (가장 오래된 기록이 1, 최신이 맨 위)
-    <ul className="vlist big">
-      {rows.map((v, k) => <li key={k} data-c44="1"><b title={v.version && v.version !== `1.0.0.${rows.length - k}` ? `저장된 버전: ${v.version}` : undefined}>{`1.0.0.${rows.length - k}`}</b><span className="c44-tx">{v.note || '—'}{props.t === 'Skill' && props.fileName && k === 0 ? ` (${props.fileName})` : ''}</span><span className="c44-dt">{mmdd(v.date)}</span></li>)}
-    </ul>
+    // 시안 c44: 버전 | 내용 | 날짜(오른쪽 회색). 최신이 맨 위.
+    // Skill · HTML은 수정 창과 같은 저장된 버전(1.0, 1.1 …), Agent는 같은 형식으로 순서를 매겨요 (가장 오래된 기록이 1.0, 배포 버전은 올리면 보여요)
+    <>
+      <div className="vl-cols"><span>버전</span><span>업데이트 내용</span><span>업데이트 일</span></div>
+      <ul className="vlist big">
+        {rows.map((v, k) => <li key={k} data-c44="1">{props.t === 'Agent' ? <b title={v.version ? `배포 버전: ${v.version}` : undefined}>{`1.${rows.length - 1 - k}`}</b> : <b>{v.version || '—'}</b>}<span className="c44-tx">{v.note || '—'}{props.t === 'Skill' && props.fileName && k === 0 ? ` (${props.fileName})` : ''}</span><span className="c44-dt">{mmdd(v.date)}</span></li>)}
+      </ul>
+    </>
   );
 }
 
@@ -272,13 +276,13 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
           </div>
           <aside className="dp-side"><div className="box"><h3>정보</h3>
             <table className="kv"><tbody>
-              <tr><th>Owner</th><td><Person p={a.owner} /></td></tr>
-              <tr><th>Sponsor</th><td>{a.sponsor ? <Person p={a.sponsor} /> : '—'}</td></tr>
+              <tr><th>담당자</th><td><Person p={a.owner} /></td></tr>
+              <tr><th>부 담당자</th><td>{a.sponsor ? <Person p={a.sponsor} /> : '—'}</td></tr>
               <tr><th>처음 등록</th><td>{ymd(a.created)}</td></tr>
               <tr><th>사용 대상</th><td>{a.scopes.length ? a.scopes.map(s => s.replace(/\s*(업무용|용)$/, '')).join(' · ') : '—'}</td></tr>
               <LinkedIdeaRow api={api} kind="agent" id={a.id} title={a.title} />
             </tbody></table>
-            <AskBtn api={api} who={[a.owner, a.sponsor]} label="담당자에게 Teams로 문의하기" tip={a.sponsor ? 'Owner, Sponsor에게 Teams 채팅을 열어요' : 'Owner에게 Teams 채팅을 열어요'} /></div></aside>
+            <AskBtn api={api} who={[a.owner, a.sponsor]} label="담당자에게 Teams로 문의하기" tip={a.sponsor ? '담당자, 부 담당자에게 Teams 채팅을 열어요' : '담당자에게 Teams 채팅을 열어요'} /></div></aside>
         </div></section>
       ) : null}
       {tab === 'dt' ? (
@@ -308,9 +312,9 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
 }
 
 const FL_SV = (p: React.ReactNode): JSX.Element => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{p}</svg>;
-const FL_DOC = FL_SV(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h6" /></>);
+export const FL_DOC = FL_SV(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h6" /></>);
 const FL_ZIP = FL_SV(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M11 4v2M11 8v2M11 12v2" /><rect x="9.5" y="15" width="3" height="3.5" rx="1" /></>);
-const FL_DL = FL_SV(<><path d="M12 4v11M7 10l5 5 5-5" /><path d="M5 19h14" /></>);
+export const FL_DL = FL_SV(<><path d="M12 4v11M7 10l5 5 5-5" /><path d="M5 19h14" /></>);
 
 /* ================= Skill ================= */
 export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element {

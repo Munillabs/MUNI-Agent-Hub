@@ -2013,3 +2013,221 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 @media(max-width:700px){#ideas .wall[data-view=live]>.note.ib-none:is(#_a,p){grid-column:1/-1;min-height:120px}}
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .wall .note.ib-none b{color:#eef4f8}
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .wall .note.ib-none small{color:#c3d1dc}
+
+/* ===== Case Library 안의 나머지 종류 표시(사례 상세 제목 옆 · 아이디어 제안 창): 목록과 같은 흰 알약 + 동그라미 아이콘 ===== */
+.kpill:is(#_a#_b#_c,span){display:inline-flex!important;align-items:center;flex:none;box-sizing:border-box;height:30px;margin:0;gap:7px;padding:0 12px 0 3px!important;border:1px solid #DCE5EC!important;border-radius:999px!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,37,60,.12)!important;color:#2b2b2b!important;font-size:12px!important;font-weight:700;line-height:1;letter-spacing:0;white-space:nowrap}
+.kpill .kico:is(#_a#_b#_c,span){width:24px!important;height:24px!important}
+.kpill .kico:is(#_a#_b#_c,span) svg{width:16px!important;height:16px!important;stroke-width:2.1!important}
+.ci3-card .kpill:is(#_a#_b#_c,span){margin:0 0 6px}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .kpill:is(#_a#_b#_c,span){border-color:#34506c!important;background:#25384e!important;box-shadow:0 1px 3px rgba(0,0,0,.27)!important;color:#c0d9ef!important}
+
+/* Idea Board: '아이디어가 실현될 때까지' 안내의 바깥 테두리 없앰 (어두운 화면의 상자 배경도 함께) */
+#ideas .ibn-guide .ibg:is(#_a#_b#_c,section){border:0!important;background:none!important}
+
+/* 새 아이디어 메모지의 링크 칸: 안내 문구를 입력 칸 위에 겹침. 보통 화면(100%)에서는 한 줄, 메모지가 좁으면 두 줄이 되고 칸 높이도 따라감 */
+#ideas .ib3-ln[hidden],#ideas .ib3-ph[hidden]{display:none}
+#ideas .ib3-ln.ib3-lnph:not([hidden]){display:grid;grid-template-columns:14px minmax(0,1fr);align-items:start;box-sizing:border-box;height:auto;min-height:26px;padding:3px 0 4px}
+#ideas .ib3-ln.ib3-lnph>svg{grid-area:1/1;margin-top:2px}
+#ideas .ib3-ln.ib3-lnph input{grid-area:1/2;width:100%;height:18px!important;min-height:0!important;line-height:18px!important}
+#ideas .ib3-ph{grid-area:1/2;font-size:12px;font-weight:400;line-height:18px;color:#6b7680;word-break:keep-all;pointer-events:none}
+
+/* 아이디어 상세 진행 단계: 동그라미와 선의 가운데를 맞추고(칸 16px, 첫 줄 26px의 중심) 선을 동그라미 중심끼리 이음.
+   색은 Idea Board 단계 안내와 같게 STEP 1 파랑 · 2 네이비 · 3 보라. 아직 안 온 단계는 속이 빈 동그라미 */
+.idp .idp-steps li:is(#_a,li){--c:#2F6FD6;--cn:#0B4A70}
+.idp .idp-steps li[data-i="1"]:is(#_a,li){--c:#0B4A70;--cn:#8379F4}
+.idp .idp-steps li[data-i="2"]:is(#_a,li){--c:#8379F4}
+.idp .idp-steps .idp-dotc:is(#_a,span){display:flex;align-items:center;justify-content:center;width:16px;height:26px;padding:0}
+.idp .idp-steps li[data-state] .idp-dot:is(#_a,span){flex:none;margin:0;border-color:var(--c)}
+.idp .idp-steps .idp-seg:is(#_a,span){left:7px;top:13px;bottom:-13px;width:2px;border-radius:0}
+.idp .idp-steps .idp-seg:is(#_a,span)>i{background:linear-gradient(180deg,var(--c),var(--cn));opacity:.5}
+.idp .idp-steps .idp-flow:is(#_a,b){background:linear-gradient(180deg,transparent,var(--c),transparent)}
+.idp .idp-steps li[data-state] .idp-step:is(#_a,span){color:var(--c)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps li:is(#_a,li){--c:#5aa9dd;--cn:#1f74a8}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps li[data-i="1"]:is(#_a,li){--c:#1f74a8;--cn:#8379F4}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps li[data-i="2"]:is(#_a,li){--c:#8379F4}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps .idp-seg:is(#_a,span)>i{background:linear-gradient(180deg,var(--c),var(--cn));opacity:.8}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps .idp-flow:is(#_a,b){background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--c) 55%,#fff),transparent)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps li[data-state] .idp-dot:is(#_a,span){border-color:color-mix(in srgb,var(--c) 75%,#fff)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps li[data-state] .idp-step:is(#_a,span){color:color-mix(in srgb,var(--c) 50%,#fff)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps li:is([data-state=done],[data-state=now]) .idp-dot:is(#_a,span){background:color-mix(in srgb,var(--c) 75%,#fff)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps li[data-state=future] .idp-dot:is(#_a,span){background:#22364b}
+
+/* STEP 3 작은 글자는 로고 보라가 흰 바탕에서 옅어서 조금 진한 보라 */
+:root:not([data-theme=dark]) .idp .idp-steps li[data-i="2"] .idp-step:is(#_a#_b,span){color:#6B4BD0}
+
+/* Marketplace '지금 인기' ▲ · '새로 올라왔어요' new!: 들어오면 아래에서 위로 올라오며 나타남 (둘이 같은 움직임, 윗줄부터 차례로 한 번만).
+   목록이 화면 아래에 있으면 스크롤해서 보일 때 시작 */
+@keyframes fbrise{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:none}}
+.fboard .fb-list :is(.fb-up,.fb-newtag){display:inline-block;animation:fbrise .6s cubic-bezier(.2,.8,.2,1) .4s both}
+.fboard .fb-list li:nth-child(2) :is(.fb-up,.fb-newtag){animation-delay:.52s}
+.fboard .fb-list li:nth-child(3) :is(.fb-up,.fb-newtag){animation-delay:.64s}
+.fboard .fb-list li:nth-child(4) :is(.fb-up,.fb-newtag){animation-delay:.76s}
+.fboard.rv:not(.in) .fb-list :is(.fb-up,.fb-newtag){animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.fboard .fb-list :is(.fb-up,.fb-newtag){animation:none!important}}
+
+/* 상세 '업데이트 기록' 머리줄: 버전 | 업데이트 내용 | 업데이트 일 (칸 너비는 아래 목록과 같고, 모양은 Marketplace '지금 인기' 머리줄과 같게) */
+.dp-panel .vl-cols{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;padding:0 0 10px;border-bottom:1px solid var(--hair2,#c9d3da);font-size:13px;line-height:1.5;color:var(--ink2,#5b5b5b)}
+.dp-panel .vl-cols span:last-child{text-align:right;white-space:nowrap}
+.dp-panel .vl-cols+.vlist.big{margin-top:0}
+
+/* Idea Board 포스트잇: 카테고리 → 아이디어 → 참고 링크 → 상태 → 공감·댓글 자리를 고정.
+   아이디어 칸은 한 줄이어도 세 줄 높이를 비워 두고(넘치면 …), 상태와 공감·댓글은 아래쪽에 붙임. 링크가 없으면 그 자리는 빈 칸 */
+#ideas .wall .pn.ibx:is(#_a#_b,article) .pn-row{flex:none;flex-wrap:nowrap;min-width:0}
+#ideas .wall .pn.ibx:is(#_a#_b,article) .pn-row .pn-ty{flex:0 1 auto;min-width:0}
+#ideas .wall .pn.ibx:is(#_a#_b,article) .pn-row .pn-old{flex:none;white-space:nowrap}
+#ideas .wall .pn.ibx:is(#_a#_b,article)>a.open{flex:none}
+#ideas .wall .pn.ibx:is(#_a#_b,article)>a.open b{min-height:4.05em;overflow-wrap:anywhere}
+#ideas .wall .pn.ibx:is(#_a#_b,article)>.pn-srcln{flex:none;margin-top:8px!important;margin-bottom:0!important}
+#ideas .wall .pn.ibx:is(#_a#_b,article)>p.ibx-msg{flex:none;box-sizing:border-box;align-items:center;height:34px;margin-top:auto!important;margin-bottom:0!important;padding-right:0}
+#ideas .wall .pn.ibx:is(#_a#_b,article)>p.ibx-msg svg{margin-top:0}
+#ideas .wall .pn.ibx:is(#_a#_b,article):has(>p.ibx-msg) .acts{margin-top:-2px!important}
+#ideas .wall .pn.ibx:is(#_a#_b,article) :is(.ibx-msg,.ibx-open,.ibx-rise)>span:not(.avs){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ideas .wall .pn.ibx:is(#_a#_b,article) .ibx-rise .avs{flex:none}
+/* 제작 완료: 결과물 카드가 높아서 메모지를 모두 같은 높이(276px)로, 결과물 연결이 없는 안내도 같은 자리 */
+#ideas .wall .pn.ibx.ibx-done:is(#_a#_b,article){min-height:276px!important}
+#ideas .wall .pn.ibx.ibx-done:is(#_a#_b,article)>.ibx-prod{margin-top:auto!important}
+#ideas .wall .pn.ibx.ibx-done:is(#_a#_b,article)>p.ibx-msg{height:55px}
+#ideas .wall .pn.ibx.ibx-done:is(#_a#_b,article):has(>p.ibx-msg) .acts{margin-top:12px!important}
+
+/* ===== Agent 등록 가이드 (시안 'Agent 등록 가이드 프로토타입'): 배포 신청 안내 + 좌우로 넘기는 카드 7장 ===== */
+#maker .agd{--a-navy:#0B4A70;--a-ink:#1B2630;--a-mut:#4A5560;--a-line:#D2DCE4;--a-line2:#E2E9EF;--a-bg:#fff;--a-soft:#FAFBFC;--a-hov:#EAF1F7;--a-btn:#0066FF;--a-btnh:#005EEB;--a-mark:#0066FF;--a-no:rgba(11,74,112,.1);--a-ok:#1F6B3A;padding-bottom:56px;color:var(--a-ink)}
+#maker .agd :is(h1,h2,h3,p,ul,ol){margin:0;padding:0}
+#maker .agd :is(ul,ol){list-style:none}
+#maker .agd svg{flex:none}
+#maker .agd :is(button,input,.agd-track):focus-visible{outline:3px solid #1C7CC4;outline-offset:2px}
+#maker .agd .agd-head{margin-top:14px}
+#maker .agd .agd-head h1{font-size:28px;line-height:1.3;font-weight:800;letter-spacing:-.02em;color:var(--a-navy)}
+#maker .agd .agd-head p{margin-top:6px;font-size:15px;line-height:1.6;color:var(--a-mut)}
+#maker .agd .agd-apply{display:flex;align-items:center;gap:20px;margin-top:16px;padding:20px 20px 20px 24px;border-radius:12px;background:var(--a-bg);box-shadow:inset 0 0 0 1px var(--a-line),0 1px 2px -1px rgba(23,23,23,.1)}
+#maker .agd .agd-ai{flex:none;display:flex;align-items:center;justify-content:center;width:52px;height:52px;color:var(--a-mark)}
+#maker .agd .agd-at{flex:1;min-width:0;display:flex;align-items:center;gap:24px}
+#maker .agd .agd-at h2{flex:none;font-size:24px;line-height:32px;font-weight:700;letter-spacing:-.023em;white-space:nowrap;color:var(--a-ink)}
+#maker .agd .agd-at p{padding-left:24px;border-left:1px solid var(--a-line);font-size:15px;line-height:22px;font-weight:500;color:var(--a-mut)}
+#maker .agd .agd-cta{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 28px;border:0;border-radius:999px;background:var(--a-btn);color:#fff;font-size:16px;line-height:24px;font-weight:600;cursor:pointer;transition:background .15s}
+#maker .agd .agd-cta:hover{background:var(--a-btnh)}
+#maker .agd .agd-cta:active{background:#0054D1}
+#maker .agd .agd-final{align-self:flex-start;margin-top:18px}
+/* 카드 */
+#maker .agd .agd-deck{margin-top:16px}
+#maker .agd .agd-stage{position:relative;border:1px solid var(--a-line);border-radius:20px;background:var(--a-bg);box-shadow:0 8px 28px rgba(11,74,112,.08)}
+#maker .agd .agd-track{position:relative;display:flex;overflow-x:auto;border-radius:19px;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+#maker .agd .agd-track::-webkit-scrollbar{display:none}
+#maker .agd .agd-track:focus-visible{outline-offset:-3px}
+#maker .agd .agd-slide{flex:none;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);width:100%;min-width:0;min-height:420px;scroll-snap-align:start;scroll-snap-stop:always}
+#maker .agd .t-navy{--v:#EAF1F7;--ic:#0B4A70}
+#maker .agd .t-purple{--v:#ECE7F8;--ic:#5B3E96}
+#maker .agd .t-green{--v:#E4F1E7;--ic:#1F6B3A}
+#maker .agd .t-amber{--v:#FBEBD9;--ic:#7A4300}
+#maker .agd .t-pink{--v:#F8E0E7;--ic:#A62B4E}
+#maker .agd .agd-vis{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--v)}
+#maker .agd .agd-vis::after{content:"";position:absolute;right:-60px;bottom:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.4)}
+#maker .agd .agd-no{position:absolute;left:24px;top:12px;font-size:92px;line-height:1;font-weight:800;letter-spacing:-.04em;color:var(--a-no)}
+#maker .agd .agd-ico{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:112px;height:112px;border-radius:32px;background:var(--a-bg);color:var(--ic);box-shadow:0 12px 32px rgba(11,74,112,.16)}
+#maker .agd .agd-body{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0;padding:28px 52px 28px 44px}
+#maker .agd .agd-eye{align-self:flex-start;padding:3px 12px;border-radius:999px;background:var(--v);font-size:12.5px;font-weight:800;letter-spacing:.06em;color:var(--ic)}
+#maker .agd .agd-body h2{margin-top:8px;font-size:28px;line-height:1.35;font-weight:800;letter-spacing:-.02em;color:var(--a-ink)}
+#maker .agd .agd-lead{font-size:16.5px;line-height:1.7;color:var(--a-mut)}
+#maker .agd .agd-blk{margin-top:12px}
+#maker .agd .agd-rows{display:flex;flex-direction:column;gap:10px}
+#maker .agd .agd-rows li{display:flex;align-items:flex-start;gap:12px;padding:9px 14px;border:1px solid var(--a-line2);border-radius:14px;background:var(--a-soft)}
+#maker .agd .agd-n{flex:none;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#0B4A70;color:#fff;font-size:13px;font-weight:800}
+#maker .agd .agd-rows b{display:block;font-size:15px;line-height:1.5;font-weight:800;color:var(--a-ink)}
+#maker .agd .agd-rows .agd-d{display:block;margin-top:2px;font-size:13.5px;line-height:1.55;color:var(--a-mut)}
+#maker .agd .agd-env{display:flex;align-items:stretch;gap:10px}
+#maker .agd .agd-box{flex:1;min-width:0;padding:16px;border:1.5px solid var(--a-line);border-radius:14px;background:var(--a-bg)}
+#maker .agd .agd-box.prod{border-color:#9DB9D1;background:var(--a-hov)}
+#maker .agd .agd-box h3{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:var(--a-navy)}
+#maker .agd .agd-box p{margin-top:6px;font-size:13.5px;line-height:1.55;color:var(--a-mut)}
+#maker .agd .agd-to{flex:none;align-self:center;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:800;color:#7A4300}
+#maker .agd .agd-to span{padding:3px 10px;border-radius:999px;background:#FBEBD9}
+#maker .agd .agd-tri{display:flex;flex-direction:column;gap:10px}
+#maker .agd .agd-tri li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--bg3)}
+#maker .agd .agd-tri .ok{--bg3:#EEF7F0;--fg3:#1F6B3A}
+#maker .agd .agd-tri .ask{--bg3:#FFF6E5;--fg3:#7A4A00}
+#maker .agd .agd-tri .no{--bg3:#FBECEA;--fg3:#B3261E}
+#maker .agd .agd-tg{flex:none;min-width:84px;padding:4px 12px;border:1.5px solid var(--fg3);border-radius:999px;background:var(--a-bg);font-size:13.5px;line-height:1.5;font-weight:800;text-align:center;color:var(--fg3)}
+#maker .agd .agd-tri .agd-d{font-size:14.5px;line-height:1.5;color:var(--a-ink)}
+#maker .agd .agd-link{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:8px;padding:0 4px;border:0;background:none;font-size:14.5px;font-weight:800;color:var(--a-navy);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;cursor:pointer}
+#maker .agd .agd-pc{display:flex;flex-wrap:wrap;align-items:stretch;gap:18px}
+#maker .agd .agd-pcard{flex:1 1 220px;max-width:280px;padding:16px;border:1px solid var(--a-line);border-radius:16px;background:var(--a-bg);box-shadow:0 6px 18px rgba(11,74,112,.1)}
+#maker .agd .agd-pt{display:flex;align-items:center;gap:10px}
+#maker .agd .agd-pi{flex:none;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#3B7DD8,#7C5CE0);color:#fff}
+#maker .agd .agd-pcard b{font-size:15px;font-weight:800;color:var(--a-navy)}
+#maker .agd .agd-pcard p{margin-top:10px;font-size:13.5px;line-height:1.55;color:var(--a-ink)}
+#maker .agd .agd-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#maker .agd .agd-tags span{padding:2px 10px;border-radius:999px;background:var(--a-hov);font-size:12px;font-weight:700;color:var(--a-navy)}
+#maker .agd .agd-tips{flex:1 1 220px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#maker .agd .agd-tips li{display:flex;gap:10px;font-size:14.5px;line-height:1.55;color:var(--a-ink)}
+#maker .agd .agd-tips svg{margin-top:3px;color:var(--a-ok)}
+#maker .agd .agd-chk{display:flex;flex-direction:column;gap:10px}
+#maker .agd .agd-chk label{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border:1.5px solid var(--a-line);border-radius:14px;font-size:15px;font-weight:700;color:var(--a-ink);cursor:pointer;transition:background .2s,border-color .2s}
+#maker .agd .agd-chk label:hover{background:var(--a-soft)}
+#maker .agd .agd-chk label.on{border-color:#8CC3A0;background:var(--a-okbg,#EEF7F0)}
+#maker .agd .agd-chk input{-webkit-appearance:none;appearance:none;flex:none;display:grid;place-content:center;width:22px;height:22px;margin:0;border:2px solid #6B7783;border-radius:6px;background:var(--a-bg);cursor:pointer}
+#maker .agd .agd-chk input:checked{border-color:#1F6B3A;background:#1F6B3A}
+#maker .agd .agd-chk input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+#maker .agd .agd-cnt{margin-top:10px;font-size:13.5px;font-weight:700;color:var(--a-mut)}
+#maker .agd .agd-note{margin-top:12px;font-size:13px;line-height:1.55;color:var(--a-mut)}
+/* 좌우 화살표 · 점 */
+#maker .agd .agd-arw{position:absolute;top:50%;z-index:3;display:flex;align-items:center;justify-content:center;width:64px;height:64px;margin-top:-32px;padding:0;border:1px solid rgba(11,74,112,.14);border-radius:50%;background:rgba(255,255,255,.4);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);color:#0B4A70;box-shadow:0 6px 20px rgba(11,74,112,.1);opacity:.5;cursor:pointer;transition:opacity .25s,transform .25s,background .25s,box-shadow .25s,visibility .25s}
+#maker .agd .agd-arw.l{left:-32px}
+#maker .agd .agd-arw.r{right:-32px}
+#maker .agd .agd-arw:is(:hover,:focus-visible){border-color:rgba(11,74,112,.28);background:rgba(255,255,255,.97);box-shadow:0 12px 32px rgba(11,74,112,.28);opacity:1}
+#maker .agd .agd-arw.l:hover{transform:translateX(-2px)}
+#maker .agd .agd-arw.r:hover{transform:translateX(2px)}
+#maker .agd .agd-arw:active{transform:scale(.94)}
+#maker .agd .agd-arw[disabled]{opacity:0;visibility:hidden;pointer-events:none}
+#maker .agd .agd-arw.rs{border-color:#0B4A70;background:#0B4A70;color:#fff;opacity:.6}
+#maker .agd .agd-arw.rs:is(:hover,:focus-visible){background:#08344F;opacity:1}
+#maker .agd .agd-bot{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:4px;padding:0 16px}
+#maker .agd .agd-dots{display:flex;align-items:center}
+#maker .agd .agd-dots button{display:flex;align-items:center;justify-content:center;width:30px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+#maker .agd .agd-dots i{display:block;width:8px;height:8px;border-radius:999px;background:#B9C4CD;transition:width .25s,background .25s}
+#maker .agd .agd-dots button[aria-current=true] i{width:24px;background:var(--a-navy)}
+#maker .agd .agd-pg{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--a-mut)}
+#maker .agd .agd-pg b{font-weight:800;color:var(--a-navy)}
+@media(max-width:1300px){#maker .agd{padding-left:36px;padding-right:36px}}
+@media(max-width:900px){#maker .agd .agd-apply{flex-wrap:wrap;padding:20px}#maker .agd .agd-at{flex-direction:column;align-items:flex-start;gap:4px;flex-basis:calc(100% - 72px)}#maker .agd .agd-at h2{font-size:22px}#maker .agd .agd-at p{padding-left:0;border-left:0}#maker .agd .agd-apply .agd-cta{width:100%}#maker .agd .agd-slide{grid-template-columns:minmax(0,220px) minmax(0,1fr)}}
+@media(max-width:760px){#maker .agd{padding-left:28px;padding-right:28px}#maker .agd .agd-slide{grid-template-columns:minmax(0,1fr);grid-template-rows:120px 1fr;min-height:0}#maker .agd .agd-ico{width:72px;height:72px;border-radius:22px}#maker .agd .agd-ico svg{width:36px;height:36px}#maker .agd .agd-no{left:16px;top:6px;font-size:64px}#maker .agd .agd-body{justify-content:flex-start;padding:22px 36px 24px}#maker .agd .agd-body h2{font-size:22px}#maker .agd .agd-lead{font-size:15px}#maker .agd .agd-arw{width:52px;height:52px;margin-top:-26px}#maker .agd .agd-arw.l{left:-26px}#maker .agd .agd-arw.r{right:-26px}}
+@media(max-width:560px){#maker .agd .agd-env{flex-direction:column}#maker .agd .agd-to{flex-direction:row;gap:8px}#maker .agd .agd-to svg{transform:rotate(90deg)}#maker .agd .agd-dots button{width:22px}}
+@media(prefers-reduced-motion:reduce){#maker .agd *{transition:none!important}}
+/* 어두운 화면 */
+:root[data-theme=dark] #maker .agd{--a-navy:#bfe3ff;--a-ink:#eef4f8;--a-mut:#b9cad8;--a-line:#3d5a76;--a-line2:#3a5570;--a-bg:#22364b;--a-soft:#2a425b;--a-hov:#2f4b67;--a-btn:#1f74d8;--a-btnh:#2f86ea;--a-mark:#7cc0ff;--a-no:rgba(255,255,255,.1);--a-ok:#7fd0a0;--a-okbg:#26483c}
+:root[data-theme=dark] #maker .agd .t-navy{--v:#2b4662;--ic:#a9d6f7}
+:root[data-theme=dark] #maker .agd .t-purple{--v:#3a3a66;--ic:#cdbffb}
+:root[data-theme=dark] #maker .agd .t-green{--v:#27493f;--ic:#9fdcb6}
+:root[data-theme=dark] #maker .agd .t-amber{--v:#4a3f34;--ic:#f3c894}
+:root[data-theme=dark] #maker .agd .t-pink{--v:#4d3548;--ic:#f6b3c8}
+:root[data-theme=dark] #maker .agd .agd-vis::after{background:rgba(255,255,255,.06)}
+:root[data-theme=dark] #maker .agd .agd-tri .ok{--bg3:#26483c;--fg3:#9fdcb6}
+:root[data-theme=dark] #maker .agd .agd-tri .ask{--bg3:#4a3f34;--fg3:#f3c894}
+:root[data-theme=dark] #maker .agd .agd-tri .no{--bg3:#4d3238;--fg3:#ffb3ab}
+:root[data-theme=dark] #maker .agd .agd-to{color:#f3c894}
+:root[data-theme=dark] #maker .agd .agd-to span{background:#4a3f34}
+:root[data-theme=dark] #maker .agd .agd-n{background:#1f74a8}
+:root[data-theme=dark] #maker .agd .agd-dots i{background:#54708a}
+:root[data-theme=dark] #maker .agd .agd-dots button[aria-current=true] i{background:var(--a-navy)}
+:root[data-theme=dark] #maker .agd .agd-arw:not(.rs){border-color:#4a6782;background:rgba(47,75,103,.8);color:#eef4f8}
+:root[data-theme=dark] #maker .agd .agd-arw:not(.rs):is(:hover,:focus-visible){background:#3a5b7c}
+:root[data-theme=dark] #maker .agd .agd-arw.rs{border-color:#1f74a8;background:#1f74a8}
+
+/* Idea Board 단계 안내 12/16 시안: 옅은 색 동그라미 + 같은 색 아이콘 · STEP 글자, 오른쪽에 제목, 설명은 동그라미 아래 왼쪽부터.
+   색: STEP 1 파랑 · 2 네이비 · 3 보라 */
+#ideas .ibn-guide .ibg-step:is(#_a#_b#_c,li){display:flex;flex-direction:column;align-items:stretch;gap:14px;--gc:#1d56c0;--gb:#e6eefb}
+#ideas .ibn-guide .ibg-step:nth-child(2):is(#_a#_b#_c,li){--gc:#0b4a70;--gb:#ddebf4}
+#ideas .ibn-guide .ibg-step:nth-child(3):is(#_a#_b#_c,li){--gc:#5b3cc4;--gb:#eee9fc}
+#ideas .ibn-guide .ibg-hd{display:flex;align-items:center;gap:13px;min-width:0}
+#ideas .ibn-guide .ibg-ic:is(#_a#_b#_c,span){width:50px;height:50px;background:var(--gb);color:var(--gc)}
+#ideas .ibn-guide .ibg-ic:is(#_a#_b#_c,span) svg{width:24px;height:24px}
+#ideas .ibn-guide .ibg-tx:is(#_a#_b#_c,span){gap:2px;padding:0}
+#ideas .ibn-guide .ibg-tx:is(#_a#_b#_c,span) small{font-size:12px;letter-spacing:.08em;color:var(--gc)}
+#ideas .ibn-guide .ibg-tx:is(#_a#_b#_c,span) b{margin:0;font-size:18px;line-height:1.4;color:#1b2630}
+#ideas .ibn-guide .ibg-ds{margin:0;max-width:250px;font-size:14px;line-height:1.6;color:#4a5560;word-break:keep-all;overflow-wrap:anywhere}
+#ideas .ibn-guide .ibg-step+.ibg-step:is(#_a#_b#_c,li)::before{top:21px;width:7px;height:7px;border-color:#9db0bf}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibn-guide .ibg-step:is(#_a#_b#_c,li){--gc:#9cc3ff;--gb:rgba(93,150,240,.22)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibn-guide .ibg-step:nth-child(2):is(#_a#_b#_c,li){--gc:#8cc4ec;--gb:rgba(90,169,221,.2)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibn-guide .ibg-step:nth-child(3):is(#_a#_b#_c,li){--gc:#c3b8ff;--gb:rgba(131,121,244,.26)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibn-guide .ibg-tx:is(#_a#_b#_c,span) b{color:#eef4f8}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibn-guide .ibg-ds{color:#a9bccb}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibn-guide .ibg-step+.ibg-step:is(#_a#_b#_c,li)::before{border-color:#6f8394}
+@media(max-width:700px){#ideas .ibn-guide .ibg-steps:is(#_a#_b,ol){gap:24px}#ideas .ibn-guide .ibg-step:is(#_a#_b#_c,li){gap:10px}#ideas .ibn-guide .ibg-step .ibg-ds{max-width:none}}

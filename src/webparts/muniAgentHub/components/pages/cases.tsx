@@ -1,4 +1,4 @@
-/* Case Library (시안 11/26 솔루션 단위): 검색 + 업종 · 솔루션 종류 칩, 솔루션 한 줄씩 목록 /
+/* Client Case (시안 11/26 솔루션 단위): 검색 + 업종 · 솔루션 종류 칩, 솔루션 한 줄씩 목록 /
    솔루션 상세(머리 연한 파란 판 + 아이디어 제안 단추, 개요 · 활용 목적 · 종류별 내용 · 원본 파일, 오른쪽 정보) */
 import * as React from 'react';
 import { ICase, IIdea, ISolution, SolutionKind } from '../../models/types';
@@ -7,8 +7,11 @@ import { IHubApi } from '../api';
 import { Clamp, Crumb, Empty, Go, KindTag, ListError, OwnerActs, meCrumb } from '../ui';
 import { Person } from '../persona';
 import { Mag } from '../mv';
-import { AskBtn, MpdGroup, MpdValue, NameLine } from './detail';
+import { AskBtn, FL_DL, FL_DOC, MpdGroup, MpdValue, NameLine } from './detail';
 import { ideaCats, palOf, useCatPicker } from './ideas';
+
+/** 파일 아이콘 (Excel 버튼 · HTML 원본 파일) */
+const FileIc = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>;
 
 const IND_TOP = 6;
 const KIND_LABEL: { [k: string]: string } = { agent: 'Agent', skill: 'Skill', html: 'HTML' };
@@ -58,8 +61,8 @@ export function CaseLibrary(props: { api: IHubApi }): JSX.Element {
 
   return (
     <div className="wrap">
-      <div className="ptop"><div><span className="k">Case Library</span><h1>Case Library</h1><p>고객사 프로젝트에서 만든 솔루션을 찾아보세요</p></div></div>
-      {api.data.casesError ? <ListError what="Case Library" message={api.data.casesError} /> : <div className="ca">
+      <div className="ptop"><div><span className="k">Client Case</span><h1>Client Case</h1><p>고객사 프로젝트에서 만든 솔루션을 찾아보세요</p></div><button type="button" className="btn c11-pill ag-up" title="올라온 사례의 데이터를 Excel로 볼 수 있어요" onClick={() => api.openCaseExcel()}>{FileIc}사례 데이터 Excel</button></div>
+      {api.data.casesError ? <ListError what="Client Case" message={api.data.casesError} /> : <div className="ca">
         <div className="ca-srow">
           <label className="cf-search b4-f">{SearchIcon}<span className="sr">솔루션 검색</span>
             <input type="search" id="mv-caseQ" placeholder="솔루션 이름이나 업무 키워드로 검색해 보세요." autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
@@ -101,11 +104,6 @@ export function CaseLibrary(props: { api: IHubApi }): JSX.Element {
 }
 
 /* ---------- 솔루션 상세 ---------- */
-function Pre(props: { api: IHubApi; label: string; text: string }): JSX.Element {
-  return <div className="cd-pre"><div className="cd-preh"><span>{props.label}</span><button className="btn sm" type="button" onClick={() => props.api.copy(props.text, '본문을 복사했어요')}>복사</button></div><pre>{props.text}</pre></div>;
-}
-const FileIc = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>;
-
 /** Agent 솔루션 = Marketplace Agent '상세 정보'와 같은 구성 */
 function AgentSol(props: { api: IHubApi; s: ISolution; c: ICase }): JSX.Element {
   const { api, s } = props;
@@ -135,14 +133,46 @@ function AgentSol(props: { api: IHubApi; s: ISolution; c: ICase }): JSX.Element 
   </>;
 }
 
-/** 원본 파일 (Skill · HTML): 없으면 회색 안내 */
+const NO_FILE = <p className="cfx-none">이 솔루션은 등록된 원본 파일이 없어요. 파일이 필요하면 담당자에게 문의해 주세요.</p>;
+
+/** Skill 원본 파일 = Marketplace Skill '본문'과 같은 파일 줄 (이름 · 미리보기 · 다운로드). 내용은 '미리보기'를 눌렀을 때만 아래에 펼쳐져요.
+    .md · .txt는 올린 파일을 읽고, 못 읽거나 Word 문서면 사례에 적어 둔 본문을 보여요 */
+function SkillFile(props: { api: IHubApi; c: ICase; s: ISolution }): JSX.Element {
+  const { api, s } = props;
+  const [on, setOn] = React.useState(false);
+  const [text, setText] = React.useState<string | undefined>(undefined);
+  const [err, setErr] = React.useState(false);
+  const f = s.file ? first(props.c.files, x => x.name === s.file) : undefined;
+  const body = s.body || '';
+  const ref = f && f.ref && /\.(md|txt)$/i.test(f.name) ? f.ref : '';
+  React.useEffect(() => {
+    let live = true;
+    setText(undefined); setErr(false);
+    if (on && ref) { api.loadFileText(ref).then(t => { if (live) { setText(t); } }, () => { if (live) { if (body) { setText(body); } else { setErr(true); } } }); }
+    return () => { live = false; };
+  }, [on, ref]);
+  const name = f ? f.name : s.name;
+  const shown = ref ? text : body;
+  return <>
+    <h3 className="mpd-h">원본 파일</h3>
+    {f || body ? <ul className="flist dl" aria-label="파일 1개"><li className={on ? 'on' : undefined}>
+      <span className="fl-ic">{FL_DOC}</span>
+      <span className="fl-nm" title={name}>{name}</span>
+      {ref || body ? <button type="button" className="fl-act" aria-pressed={on} aria-expanded={on} onClick={() => setOn(!on)}>{on ? '접기' : '미리보기'}</button> : null}
+      {f ? <a className="fl-dl" href={f.url + '?download=1'} download={f.name} aria-label={`${f.name} 다운로드`} title="다운로드">{FL_DL}</a> : null}
+    </li></ul> : NO_FILE}
+    {!on ? null : err ? <p className="note">파일을 읽지 못했어요. 다운로드해서 확인해 주세요.</p> : shown === undefined ? <p className="note">파일을 불러오는 중이에요</p> : <Clamp text={shown} more="전체 보기" />}
+  </>;
+}
+
+/** 원본 파일 (HTML): 없으면 회색 안내 */
 function OrigFile(props: { c: ICase; s: ISolution }): JSX.Element {
   const f = props.s.file ? first(props.c.files, x => x.name === props.s.file) : undefined;
   return <>
     <h3 className="mpd-h">원본 파일</h3>
-    {f ? <div className="cfx-row"><span className="cfx-ic">{FileIc}</span><span className="cfx-nm"><b>{f.name}</b><small>{props.s.kind === 'skill' ? 'Skill 파일' : 'HTML 파일'}</small></span>
+    {f ? <div className="cfx-row"><span className="cfx-ic">{FileIc}</span><span className="cfx-nm"><b>{f.name}</b><small>HTML 파일</small></span>
       <a className="cfx-dl" href={f.url + '?download=1'} download={f.name}>다운로드 <span aria-hidden="true">↓</span></a></div>
-      : <p className="cfx-none">이 솔루션은 등록된 원본 파일이 없어요. 파일이 필요하면 담당자에게 문의해 주세요.</p>}
+      : NO_FILE}
   </>;
 }
 
@@ -151,8 +181,8 @@ export function CasePage(props: { api: IHubApi; item?: ICase; sol?: number }): J
   const c = props.item;
   const [dlg, setDlg] = React.useState(false);
   if (!c || !c.solutions.length) {
-    return <div className="wrap"><Crumb go={api.go} items={api.fromMe ? meCrumb('솔루션') : [{ label: 'Home', view: 'home' }, { label: 'Case Library', view: 'cases' }, { label: '솔루션' }]} />
-      <Empty title="이 솔루션을 찾을 수 없어요." actions={<Go go={api.go} view="cases" className="btn">Case Library로</Go>}>삭제됐거나 아직 공개 전일 수 있어요.</Empty></div>;
+    return <div className="wrap"><Crumb go={api.go} items={api.fromMe ? meCrumb('솔루션') : [{ label: 'Home', view: 'home' }, { label: 'Client Case', view: 'cases' }, { label: '솔루션' }]} />
+      <Empty title="이 솔루션을 찾을 수 없어요." actions={<Go go={api.go} view="cases" className="btn">Client Case로</Go>}>삭제됐거나 아직 공개 전일 수 있어요.</Empty></div>;
   }
   const k = props.sol && props.sol < c.solutions.length ? props.sol : 0;
   const s = c.solutions[k];
@@ -165,12 +195,12 @@ export function CasePage(props: { api: IHubApi; item?: ICase; sol?: number }): J
   const after = s.after || c.afterText;
   return (
     <div id="mv-caseOut" className="wrap caseOut sc-out">
-      <Crumb go={api.go} items={api.fromMe ? meCrumb(s.name) : [{ label: 'Home', view: 'home' }, { label: 'Case Library', view: 'cases' }, { label: s.name }]}
+      <Crumb go={api.go} items={api.fromMe ? meCrumb(s.name) : [{ label: 'Home', view: 'home' }, { label: 'Client Case', view: 'cases' }, { label: s.name }]}
         acts={mine ? <OwnerActs what="사례" confirm={api.confirm} name={c.title} onEdit={() => api.openCaseForm(c.id)} onDelete={() => api.deleteCase(c.id).then(ok => { if (ok) { api.go(api.fromMe ? 'me' : 'cases'); } return ok; })} /> : undefined} />
       {/* 머리: 연한 파란 판. 오른쪽 '이 사례로 아이디어 제안하기 →' */}
       <div className="cd-head sc-head">
         <div className="sc-htx">
-          <h1 className="sc-h1"><span>{s.name}{c.pending ? ' (공개 검토 중)' : ''}</span><span className={'cd-pill t-' + s.kind + ' sc-hpill'}>{KIND_LABEL[s.kind]}</span></h1>
+          <h1 className="sc-h1"><span>{s.name}{c.pending ? ' (공개 검토 중)' : ''}</span><KindTag icon className="kpill sc-hpill" k={KIND_LABEL[s.kind]} /></h1>
           {s.does ? <p className="sc-does">{s.does}</p> : null}
         </div>
         <div className="ci-hact">
@@ -189,10 +219,7 @@ export function CasePage(props: { api: IHubApi; item?: ICase; sol?: number }): J
             </div>
           </> : null}
           {s.kind === 'agent' ? <AgentSol api={api} s={s} c={c} />
-            : s.kind === 'skill' ? <>
-              {s.body ? <><h3 className="mpd-h">본문</h3><Pre api={api} label={s.file || s.name} text={s.body} /></> : null}
-              <OrigFile c={c} s={s} />
-            </> : <>
+            : s.kind === 'skill' ? <SkillFile key={`${c.id}-${k}`} api={api} c={c} s={s} /> : <>
               {s.parts && s.parts.length ? <><h3 className="mpd-h">화면 구성</h3><ul className="cd-list">{s.parts.map(v => <li key={v}>{v}</li>)}</ul></> : null}
               <OrigFile c={c} s={s} />
             </>}
@@ -259,7 +286,7 @@ function CaseIdeaDialog(props: { api: IHubApi; c: ICase; s: ISolution; related: 
         <div className="ci3-b">
           {props.related.length ? <section className="ci3-dup" aria-labelledby="hub-ciDupT">
             <h3 id="hub-ciDupT"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#004772" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.01" /></svg>비슷한 아이디어가 이미 있어요</h3>
-            <p>같은 생각이라면 새로 올리지 말고 공감을 눌러 주세요.</p>
+            <p>같은 아이디어라면, 새로운 게시글 대신 공감으로 함께해 주세요.</p>
             <ul>{props.related.map(i => {
               const on = api.liked('Idea', i.id);
               const n = api.likeCount('Idea', i.id);
@@ -279,7 +306,7 @@ function CaseIdeaDialog(props: { api: IHubApi; c: ICase; s: ISolution; related: 
               {picker.list}
             </form>
             <div className="ci3-side"><p className="ci3-lab">함께 연결되는 솔루션</p>
-              <div className="ci3-card"><span className={'cb-hash h-' + s.kind}>#{KIND_LABEL[s.kind]}</span><b>{s.name}</b>{s.does ? <small>{s.does}</small> : null}<em>📚 Case Library</em></div>
+              <div className="ci3-card"><KindTag icon className="kpill" k={KIND_LABEL[s.kind]} /><b>{s.name}</b>{s.does ? <small>{s.does}</small> : null}<em>📚 Client Case</em></div>
               <ol className="ci3-steps"><li><b>①</b>알맞은 업무 카테고리를 선택해요</li><li><b>②</b>아이디어를 더해 본문을 수정해도 좋아요</li><li><b>③</b>작성이 끝나면 게시 버튼을 눌러 주세요</li></ol></div>
           </div>
         </div>

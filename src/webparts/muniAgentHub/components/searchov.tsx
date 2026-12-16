@@ -35,7 +35,7 @@ function groupsOf(api: IHubApi, qq: string, scope: Scope): IGroup[] {
     { k: 'Skill', rows: d.skills.filter(s => contains(s.title, qq) || contains(s.summary, qq)).map(s => ({ key: 's' + s.id, view: 'skill' as HubView, id: s.id, title: s.title, sub: s.summary })) },
     { k: 'HTML', rows: d.htmls.filter(h => contains(h.title, qq) || contains(h.summary, qq)).map(h => ({ key: 'h' + h.id, view: 'htool' as HubView, id: h.id, title: h.title, sub: h.summary })) },
     { k: '아이디어', rows: d.ideas.filter(i => contains(i.title, qq)).map(i => ({ key: 'i' + i.id, view: 'idea' as HubView, id: i.id, title: i.title, sub: `${i.author ? i.author.name : ''} · 공감 ${api.likeCount('Idea', i.id)}` })) },
-    // Case Library는 솔루션 단위로 찾습니다
+    // Client Case는 솔루션 단위로 찾습니다
     { k: '사례', rows: d.cases.filter(c => !c.pending).reduce((out, c) => out.concat(c.solutions.map((s, k) => ({ c, s, k }))), [] as { c: typeof d.cases[0]; s: typeof d.cases[0]['solutions'][0]; k: number }[])
       .filter(o => contains(o.s.name + ' ' + (o.s.does || '') + ' ' + (o.s.use || ''), qq) || contains(o.c.industry + ' ' + o.c.client + ' ' + o.c.title, qq))
       .map(o => ({ key: 'c' + o.c.id + ':' + o.k, view: 'case' as HubView, id: o.c.id, sol: o.k || undefined, title: o.s.name, sub: `${o.c.industry} · ${o.c.client}${o.s.does ? ' · ' + o.s.does : ''}` })) }

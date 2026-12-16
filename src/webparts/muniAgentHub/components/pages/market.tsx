@@ -94,7 +94,7 @@ function outGroup(v: string): string {
 /** 검색어·필터로 아무것도 안 나올 때 (시안 .empty) */
 function NoMatch(props: { api: IHubApi; lab: string; ga: string; q: string; filtered: boolean; total: number; onClearQ: () => void; onClearF: () => void; add?: React.ReactNode; cats?: string[] }): JSX.Element {
   if (!props.total) {
-    return <Empty title={`아직 등록된 ${props.lab}${props.ga} 없어요`} actions={props.add}>{props.lab === 'Agent' ? 'Prod에 배포된 Agent가 여기에 모여요. Maker Lab에서 첫 Agent를 만들어 보세요.' : props.lab === 'Skill' ? '자주 쓰는 지침이나 양식이 있다면 처음으로 올려 주세요.' : '브라우저에서 바로 여는 도구를 만들었다면 처음으로 올려 주세요.'}</Empty>;
+    return <Empty title={`아직 등록된 ${props.lab}${props.ga} 없어요`} actions={props.add}>{props.lab === 'Agent' ? 'Prod에 배포된 Agent가 여기에 모여요. Agent 등록 가이드를 보고 첫 Agent를 만들어 보세요.' : props.lab === 'Skill' ? '자주 쓰는 지침이나 양식이 있다면 처음으로 올려 주세요.' : '브라우저에서 바로 여는 도구를 만들었다면 처음으로 올려 주세요.'}</Empty>;
   }
   const q = props.q.trim();
   // 시안 mki: 검색어 없이 카테고리로 걸렀는데 0개면, 같은 카테고리의 Idea Board 아이디어로 이어 줍니다
@@ -145,8 +145,8 @@ export function AgentCard(props: { api: IHubApi; agent: IAgent; q?: string }): J
   );
 }
 const AGENT_FILTERS: IFilterGroup[] = [
-  { k: 'tool', label: '제작 도구', items: AGENT_TOOLS, single: true, open: true },
   { k: 'work', label: '업무 카테고리', items: AGENT_WORKS, open: true },
+  { k: 'tool', label: '제작 도구', items: AGENT_TOOLS, single: true },
   { k: 'out', label: '결과물 형태', items: AGENT_OUTS },
   SCOPE_GROUP,
   { k: 'skill', label: 'Skill 사용 여부', items: ['사용함', '사용 안 함'], single: true },
@@ -170,7 +170,7 @@ export function AgentStore(props: { api: IHubApi }): JSX.Element {
       : (a, b) => api.rating('Agent', b.id).avg - api.rating('Agent', a.id).avg || newestFirst(a.created, b.created));
   return (
     <div className="wrap">
-      {/* Agent 는 Hub 에서 바로 올리지 않고 Maker Lab(만들기 · 배포 흐름)으로 이어져요 */}
+      {/* Agent 는 Hub 에서 바로 올리지 않고 Agent 등록 가이드(만들기 · 배포 흐름)으로 이어져요 */}
       <div className="ptop mp"><div><h1>Agent</h1><p>반복되는 업무를 도와줄 AI가 필요할 때</p></div><Go go={api.go} view="maker" className="btn c11-pill ag-up">＋ Agent 등록</Go></div>
       {api.data.agentsError ? <ListError what="Agent" message={api.data.agentsError} /> : <div className="store">
         <Filters idBase="hub-af" label="필터" groups={AGENT_FILTERS} value={fl} onChange={setFl} />
@@ -233,11 +233,11 @@ export function SkillCard(props: { api: IHubApi; skill: ISkill; q?: string }): J
 /* 파일 형식 필터: 보이는 이름 → 확장자 */
 const SKILL_EXT_LABELS: { [label: string]: string } = { 'Markdown (.md)': 'md', 'ZIP (.zip)': 'zip', 'Skill (.skill)': 'skill' };
 const extSel = (sel?: string[]): string[] | undefined => sel ? sel.map(x => SKILL_EXT_LABELS[x] || x.replace(/^\./, '')) : sel;
-/* Skill 필터 순서: 파일 형식 > 업무 카테고리 > 유형 > 사용 대상 > 별점. 처음에는 파일 형식 · 업무 카테고리만 펼쳐 둬요
+/* Skill 필터 순서: 업무 카테고리 > 파일 형식 > 유형 > 사용 대상 > 별점. Agent · HTML도 업무 카테고리가 맨 위이고, 처음에는 업무 카테고리만 펼쳐 둬요
    (활용 도구 필터는 지금 숨겨 둬요. 다시 쓰려면 SKILL_TOOLS 를 import 해서 넣어요) */
 const SKILL_FILTERS: IFilterGroup[] = [
-  { k: 'ext', label: '파일 형식', items: Object.keys(SKILL_EXT_LABELS), open: true },
   { k: 'area', label: '업무 카테고리', items: SKILL_AREAS, open: true },
+  { k: 'ext', label: '파일 형식', items: Object.keys(SKILL_EXT_LABELS) },
   // 유형 필터는 지금 숨겨 둬요 (등록 폼에서도 받지 않아서). 다시 쓰려면 SKILL_KINDS 를 import 하고 이 줄을 살려요: { k: 'kind', label: '유형', items: SKILL_KINDS },
   SCOPE_GROUP,
   STAR_GROUP
@@ -305,8 +305,8 @@ const madeOk = (sel: string[] | undefined, tools: string[]): boolean => {
   return sel.some(l => l === '기타' ? (!tools.length || tools.some(t => known.indexOf(t) < 0)) : tools.some(t => (MADE_GROUPS[l] || [l]).indexOf(t) >= 0));
 };
 const HTML_FILTERS: IFilterGroup[] = [
-  { k: 'made', label: '제작 도구', items: MADE_LABELS, open: true },
   { k: 'area', label: '업무 카테고리', items: SKILL_AREAS, open: true },
+  { k: 'made', label: '제작 도구', items: MADE_LABELS },
   // 종류 필터는 지금 숨겨 둬요 (등록 폼에서도 받지 않아서). 다시 쓰려면 HTML_KINDS 를 import 하고 이 줄을 살려요: { k: 'kind', label: '종류', items: HTML_KINDS },
   SCOPE_GROUP,
   STAR_GROUP

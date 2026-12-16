@@ -12,6 +12,8 @@ declare interface IMuniAgentHubWebPartStrings {
   AdminEmailDescription: string;
   LaunchDeskLabel: string;
   LaunchDeskDescription: string;
+  CaseExcelLabel: string;
+  CaseExcelDescription: string;
   DisplayGroupName: string;
   ShowHeaderLabel: string;
   LogoUrlLabel: string;
