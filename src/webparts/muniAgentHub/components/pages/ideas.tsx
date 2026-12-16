@@ -405,7 +405,7 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
     <button type="button" role="tab" aria-selected={view === v} aria-controls="mv-wall" data-iv={v} data-tip={tip} onClick={() => setView(v)}><span className="itab-ic">{TAB_IC[v]}</span>{label} <span>{by[v].length}</span></button>
   );
   // 시안 문구 그대로
-  const empty = fcase ? '이 사례에서 나온 아이디어가 이 탭에는 없어요.' : fcat ? '이 카테고리의 아이디어가 아직 없어요.'
+  const empty = fcase ? '이 사례에서 나온 아이디어가 이 탭에는 없어요.' : fcat ? <><b>아직 등록된 아이디어가 없어요</b><small>이 카테고리의 첫 번째 아이디어를 남겨 보세요</small></>
     : view === 'make' ? '아직 만들고 있는 아이디어가 없어요.' : view === 'done' ? '아직 완성된 아이디어가 없어요.' : view === 'arch' ? '보관된 아이디어가 없어요.' : '모으는 중인 아이디어가 없어요. 첫 번째 메모지에서 새로 올려 보세요.';
   return (
     <div className="wrap">
@@ -433,14 +433,14 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
           </div>
           <div className="ib3-flt">
             {/* 사례의 '관련 아이디어 n개 보기'로 오면 '📚 ○○ 사례' 항목을 잠깐 넣어 골라 둡니다. 다른 카테고리를 고르면 풀려요 */}
-            <select className="ib3-fsel" aria-label="카테고리로 거르기" value={fcase ? '__case' : fcat} onChange={e => { if (e.target.value === '__case') { return; } setFcase(undefined); setFcat(e.target.value); }}>
+            <span className="sortsel"><select aria-label="카테고리로 거르기" value={fcase ? '__case' : fcat} onChange={e => { if (e.target.value === '__case') { return; } setFcase(undefined); setFcat(e.target.value); }}>
               <option value="">카테고리 전체</option>
               {fcase ? <option value="__case">📚 {fcase.sol} 사례</option> : null}
-              {ideaCats(api).map(k => <option key={k} value={k}>{k}</option>)}</select>
-            <select className="ib3-fsel ib3-sort" aria-label="정렬" value={sort} onChange={e => setSort(e.target.value as 'new' | 'likes' | 'makers')}>
+              {ideaCats(api).map(k => <option key={k} value={k}>{k}</option>)}</select></span>
+            <span className="sortsel"><select aria-label="정렬" value={sort} onChange={e => setSort(e.target.value as 'new' | 'likes' | 'makers')}>
               <option value="new">최신순</option>
               <option value="likes">공감순</option>
-              <option value="makers">제작자순</option></select>
+              <option value="makers">제작자순</option></select></span>
           </div>
         </div>
         {api.data.ideasError ? <ListError what="Idea Board" message={api.data.ideasError} /> : <div className="wall" id="mv-wall" role="tabpanel" data-view={view} ref={wallRef}>
@@ -471,7 +471,7 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
                 <b>새 아이디어 올리기</b><small>한 줄이면 충분해요</small></span>
             </button></div>
           )) : null}
-          {rows.length ? rows.map(i => <Note key={i.id} api={api} idea={i} />) : <p className="note">{empty}</p>}
+          {rows.length ? rows.map(i => <Note key={i.id} api={api} idea={i} />) : <p className={'note' + (fcat && !fcase ? ' ib-none' : '')}>{empty}</p>}
         </div>}
       </div></div>
     </div>

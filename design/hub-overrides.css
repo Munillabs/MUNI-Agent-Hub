@@ -1978,10 +1978,38 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 #ideas .wall .pn.ibx:has(.ibx-open) .acts:is(#_a,div){margin-top:-6px!important}
 @media (prefers-reduced-motion:reduce){#ideas .wall .pn.ibx .ibx-open:is(#_a,a){animation:none}}
 
-/* ===== Case Library 목록 '종류' 칸: #태그 대신 Marketplace '지금 인기'처럼 동그라미 아이콘 + 이름 (아이콘이 세로로 맞게 왼쪽 정렬) ===== */
-#caseGrid .sc-kd:is(#_a,span){min-height:24px;font-size:13px;font-weight:700;line-height:1.4;color:#5b5b5b;white-space:nowrap}
+/* ===== Case Library 목록 · 홈 고객사 솔루션 사례의 종류 칸: #태그 대신 Marketplace '지금 인기'처럼 동그라미 아이콘 + 이름 (아이콘이 세로로 맞게 왼쪽 정렬) ===== */
+#caseGrid .sc-kd:is(#_a,span),#home .c18-cases .sc-kd:is(#_a,span){min-height:24px;font-size:13px;font-weight:700;line-height:1.4;color:#5b5b5b;white-space:nowrap}
 @media(min-width:701px){#cases .cb-head.sc-h>span:nth-child(3):is(#_a,span),#caseGrid .sc-row .sc-ty:is(#_a,span){justify-self:start;text-align:left;padding-left:12px}}
-:root[data-theme=dark]:is(#_d,html):is(#_e,html) #caseGrid .sc-kd:is(#_a,span){color:#c9d6e0}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) :is(#caseGrid,#home .c18-cases) .sc-kd:is(#_a,span){color:#c9d6e0}
 
 /* ===== Case Library 목록 칸 간격(넓은 화면): 고객사·종류·솔루션은 오른쪽으로, 활용 방식은 왼쪽으로 옮겨 솔루션 뒤 빈 곳을 줄임. 좁은 화면은 예전 너비 그대로 ===== */
-@media(min-width:1200px){#cases .cb-head.sc-h:is(#_a,div),#caseGrid .sc-row:is(#_a,a){grid-template-columns:142px 134px 132px minmax(0,1fr) 152px 92px;gap:28px}}
+@media(min-width:1200px){#cases .cb-head.sc-h:is(#_a,div),#caseGrid .sc-row:is(#_a,a){grid-template-columns:142px 134px 132px minmax(0,1fr) 132px 112px;gap:28px}}
+
+/* ===== 사례 '종류' 칸(Case Library 목록 · 홈): Marketplace 카드 태그처럼 흰 알약 안에 동그라미 아이콘 + 이름. 흰 바탕에서도 보이게 얇은 테두리 ===== */
+:is(#caseGrid,#home .c18-cases) .sc-kd.c14-k.has-kico:is(#_a,#_b,span){box-sizing:border-box;height:30px;gap:7px;padding:0 12px 0 3px!important;border:1px solid #DCE5EC!important;border-radius:999px!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,37,60,.12)!important;color:#2b2b2b;font-size:12px}
+:is(#caseGrid,#home .c18-cases) .sc-kd .kico:is(#_a,#_b,span){width:24px!important;height:24px!important}
+:is(#caseGrid,#home .c18-cases) .sc-kd .kico:is(#_a,#_b,span) svg{width:16px!important;height:16px!important;stroke-width:2.1!important}
+#caseGrid .sc-kd.c14-k.has-kico:is(#_a,#_b,span){margin:-4px 0}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) :is(#caseGrid,#home .c18-cases) .sc-kd.c14-k.has-kico:is(#_a,#_b,span){border-color:#34506c!important;background:#25384e!important;box-shadow:0 1px 3px rgba(0,0,0,.27)!important;color:#c0d9ef}
+@media(min-width:601px){#home .c18-cases .cb-row:is(#_a,a,div){grid-template-columns:120px 92px minmax(0,1fr)!important}}
+
+/* ===== 사례 '업종' 알약(Case Library 목록 · 홈): 회색 바탕 ===== */
+:is(#caseGrid,#home .c18-cases) .cc-dept.ct-ind:is(#_a,#_b,span){background:#E9ECEF!important;border-color:#E9ECEF!important;color:#3a3f45!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) :is(#caseGrid,#home .c18-cases) .cc-dept.ct-ind:is(#_a,#_b,span){background:#3a4551!important;border-color:#3a4551!important;color:#dde5ec!important}
+
+/* Case Library 목록 '시기': '2026년 3분기'가 두 줄로 넘어가지 않게 */
+#caseGrid .sc-when:is(#_a,span){white-space:nowrap}
+
+/* ===== Idea Board 카테고리 · 정렬 고르기: Marketplace · Case Library의 정렬 칸(.sortsel)과 같은 모양 ===== */
+#ideas .ib3-flt .sortsel{flex:none;margin-left:0}
+@media(max-width:700px){#ideas .ib3-flt .sortsel{flex:0 1 auto;min-width:0}#ideas .ib3-flt .sortsel>select{max-width:100%;min-width:0;text-overflow:ellipsis}}
+
+/* Idea Board: 고른 카테고리에 아이디어가 없을 때 굵은 제목 + 작은 안내 두 줄, 메모지 옆 빈 곳의 가운데 */
+#ideas .wall>.note.ib-none:is(#_a,p){grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:250px;margin:0;padding:16px;box-sizing:border-box;border:0;background:none;text-align:center}
+#ideas .wall .note.ib-none b{display:block;font-size:16px;font-weight:800;line-height:1.5;color:#1B2630}
+#ideas .wall .note.ib-none small{display:block;margin-top:4px;font-size:13px;line-height:1.5;color:#4A5560}
+#ideas .wall[data-view=live]>.note.ib-none:is(#_a,p){grid-column:2/-1}
+@media(max-width:700px){#ideas .wall[data-view=live]>.note.ib-none:is(#_a,p){grid-column:1/-1;min-height:120px}}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .wall .note.ib-none b{color:#eef4f8}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .wall .note.ib-none small{color:#c3d1dc}

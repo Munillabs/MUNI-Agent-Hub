@@ -4,7 +4,7 @@ import { IAgent, IAgentEdit, ICase, IHtmlTool, IIdea, IImage, INewCase, INewHtml
 import {
   CASE_INDUSTRIES, CASE_USES, HTML_KINDS, HTML_MAX_BYTES, HTML_OUTPUTS, IDEA_CATS, IDEA_CAT_DESC, IDEA_SCRAP, REPORT_KINDS, SCOPES, SKILL_AREAS, SKILL_EXTS, SKILL_PACK_MAX_BYTES, SKILL_KINDS, SKILL_MAX_BYTES,
   RUN_CHAT_WHEN, RUN_MODES, SOLUTION_KINDS,
-  compareVersion, extOf, fileSize, first, isEmail, isVersion, looksLikeSecret, nextVersion, periodOptions,
+  compareVersion, extOf, fileSize, first, isEmail, isVersion, looksLikeSecret, nextVersion, periodLabel, periodOptions,
   splitLines
 } from '../models/rules';
 
@@ -1491,7 +1491,7 @@ export function CaseForm(props: { now: Date; item?: ICase; onCancel: () => void;
           </div>
           <div className="row2">
             <Field id="hub-cf-dept" k="dept" label="부서" req={true} errors={errors}>{txt('dept', 'hub-cf-dept', '예: 고객센터', 30)}</Field>
-            <Field id="hub-cf-when" k="period" label="프로젝트 시기" req={true} errors={errors}><select id="hub-cf-when" value={f.period} onChange={e => set('period', e.target.value)} {...inv(errors, 'period')}><option value="">선택</option>{periodOptions(props.now).concat(f.period && periodOptions(props.now).indexOf(f.period) < 0 ? [f.period] : []).map(x => <option key={x}>{x}</option>)}</select></Field>
+            <Field id="hub-cf-when" k="period" label="프로젝트 시기" req={true} errors={errors}><select id="hub-cf-when" value={f.period} onChange={e => set('period', e.target.value)} {...inv(errors, 'period')}><option value="">선택</option>{periodOptions(props.now).concat(f.period && periodOptions(props.now).indexOf(f.period) < 0 ? [f.period] : []).map(x => <option key={x} value={x}>{periodLabel(x)}</option>)}</select></Field>
           </div>
           {/* 담당자는 고칠 수 없어요: 고칠 때는 지금 담당자, 새로 올릴 때는 올린 사람(나)이 담당자가 돼요 */}
           <div className="aglock" aria-label="고칠 수 없는 정보">

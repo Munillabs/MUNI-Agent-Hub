@@ -111,6 +111,8 @@ export function solutionLabel(k: string): string {
   return s ? s.label : k;
 }
 
+/** 사례 시기 보여 주기: '2026 3분기' → '2026년 3분기'. 목록에 저장된 값은 그대로 두고 화면에서만 '년'을 붙여요 */
+export const periodLabel = (p: string): string => (p || '').replace(/^(\d{4})\s*(?=\d분기)/, '$1년 ');
 /** 사례 시기 선택지: 목록의 분기 중 지금 분기까지, 최근 것이 먼저 */
 export function periodOptions(now: Date): string[] {
   const cur = now.getFullYear() * 10 + Math.floor(now.getMonth() / 3) + 1;

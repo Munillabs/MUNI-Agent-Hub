@@ -4,7 +4,7 @@ import { IAward, IRankRow, awards } from '../../models/activity';
 import { daysSince, newestFirst } from '../../models/rules';
 import { HubView, IPerson } from '../../models/types';
 import { IHubApi } from '../api';
-import { Go, KindIco } from '../ui';
+import { Go, KindIco, KindTag } from '../ui';
 import { BadgeMedal } from '../badge';
 import { catLabel, catVars, ideaCats } from './ideas';
 import { ArrowMore, CountUp, Globe, IGlobePin, reducedMotion, useScrollTick, useTypingPlaceholder } from '../mv';
@@ -235,7 +235,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
                     <Go key={c.id + ':' + k} go={api.go} view="case" id={c.id} sub={k || undefined} className="cb-row">
                       <span className="cb-c1" role="cell"><span className="cc-dept ct-ind">{c.industry || '기타'}</span></span>
                       {/* 순서: 업종 · 종류 · 솔루션 */}
-                      <span className="cb-c4" role="cell"><span className={'cb-hash h-' + s.kind}>#{SOL_LABEL[s.kind]}</span></span>
+                      <span className="cb-c4" role="cell"><KindTag icon className="sc-kd" k={SOL_LABEL[s.kind]} /></span>
                       <span className="cb-c2" role="cell"><b className="cb-ttl">{s.name}</b>{s.does ? <small className="cb-chg">{s.does}</small> : null}</span>
                     </Go>
                   ); })}

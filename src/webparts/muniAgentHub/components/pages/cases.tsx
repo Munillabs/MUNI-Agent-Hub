@@ -2,7 +2,7 @@
    솔루션 상세(머리 연한 파란 판 + 아이디어 제안 단추, 개요 · 활용 목적 · 종류별 내용 · 원본 파일, 오른쪽 정보) */
 import * as React from 'react';
 import { ICase, IIdea, ISolution, SolutionKind } from '../../models/types';
-import { CASE_INDUSTRIES, contains, first, newestFirst, runLabel } from '../../models/rules';
+import { CASE_INDUSTRIES, contains, first, newestFirst, periodLabel, runLabel } from '../../models/rules';
 import { IHubApi } from '../api';
 import { Clamp, Crumb, Empty, Go, KindTag, ListError, OwnerActs, meCrumb } from '../ui';
 import { Person } from '../persona';
@@ -90,7 +90,7 @@ export function CaseLibrary(props: { api: IHubApi }): JSX.Element {
               <span className="sc-ty" role="cell"><KindTag icon className="sc-kd" k={KIND_LABEL[r.s.kind]} /></span>
               <span className="sc-nm" role="cell"><b>{r.s.name}{r.c.pending ? ' (공개 검토 중)' : ''}</b>{r.s.does ? <small>{r.s.does}</small> : null}</span>
               <span className="sc-area" role="cell">{r.s.use || ''}</span>
-              <span className="sc-when" role="cell">{r.c.period}</span>
+              <span className="sc-when" role="cell">{periodLabel(r.c.period)}</span>
             </Go>
           )) : allRows.length ? <div className="cf-empty"><p>조건에 맞는 솔루션이 없어요.</p><button type="button" className="btn sm" onClick={clearAll}>조건 모두 지우기</button></div>
             : <div className="cf-empty"><p>아직 올라온 솔루션이 없어요.</p></div>}</div>
@@ -204,7 +204,7 @@ export function CasePage(props: { api: IHubApi; item?: ICase; sol?: number }): J
             <tr><th>활용 방식</th><td>{s.use || '—'}</td></tr>
             <tr><th>업종</th><td>{c.industry || '—'}</td></tr>
             <tr><th>고객사·부서</th><td>{[c.client, c.dept].filter(x => !!x).join(' ') || '—'}</td></tr>
-            <tr><th>프로젝트 시기</th><td>{c.period || '—'}</td></tr>
+            <tr><th>프로젝트 시기</th><td>{periodLabel(c.period) || '—'}</td></tr>
             <tr><th>담당자</th><td>{c.contactPerson ? <Person p={c.contactPerson} /> : c.contact || <Person p={c.author} />}</td></tr>
           </tbody></table>
           <AskBtn api={api} who={[owner]} label="담당자에게 Teams로 문의하기" tip="담당자에게 Teams 채팅을 열어요" />
