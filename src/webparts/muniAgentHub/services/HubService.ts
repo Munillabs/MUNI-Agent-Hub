@@ -331,7 +331,7 @@ export class HubService {
         knowledge: HubService.cfgLines(cfg && cfg.knowledge, ['where', 'type']),
         actions: HubService.cfgLines(cfg && cfg.tools, ['connector', 'kind']),
         linkedAgents: lookups(r.LinkedAgents, 'AgentName'), linkedSkills: lookups(r.Skills, 'Title'),
-        agentRefs: refs(r.LinkedAgents, 'AgentName'), skillRefs: refs(r.Skills, 'Title'),
+        skillRefs: refs(r.Skills, 'Title'),
         version: str(r.Version), changeNote: releases.length ? releases[0].note : '', releases,
         installLink: str(r.OpenUrl && (r.OpenUrl.Url || r.OpenUrl)), env: str(r.Env), opsStatus: str(r.OpsStatus),
         views: HubService.viewsOf(r).views, lastUsed: str(r.LastUsedOn),
@@ -428,7 +428,7 @@ export class HubService {
     return out.sort((a, b) => a.slot - b.slot);
   }
   /** Agent 소개 고치기 (Owner). 한 줄 소개 · 이런 일을 해요 · 이렇게 말해 보세요 · 제작자 글 + 썸네일 · 결과 이미지 2장.
-      상세 정보(사용 대상 · 모델 · 실행 방식 · 지침 · 지식 원본 · 도구 · 연결 에이전트)는 Agent Builder로 만든 Agent만, 바뀐 값만 저장합니다. 이름 · 버전은 건드리지 않습니다. */
+      상세 정보(사용 대상 · 모델 · 실행 방식 · 지침 · 지식 원본 · 도구)는 Agent Builder로 만든 Agent만, 바뀐 값만 저장합니다. 이름 · 버전은 건드리지 않습니다. */
   public async updateAgent(a: IAgent, e: IAgentEdit): Promise<void> {
     const list = this.lists.agents;
     await this.staged('info', async () => {
@@ -449,7 +449,6 @@ export class HubService {
       const dt = e.detail;
       if (dt) {
         if (dt.instructions !== undefined) { base.Instructions = dt.instructions; }
-        if (dt.agentIds) { base.LinkedAgentsId = dt.agentIds; }
         if (dt.knowledge) { cfg.knowledge = HubService.cfgMerge(cfg.knowledge, dt.knowledge, ['where', 'type']); }
         if (dt.actions) { cfg.tools = HubService.cfgMerge(cfg.tools, dt.actions, ['connector', 'kind']); }
       }

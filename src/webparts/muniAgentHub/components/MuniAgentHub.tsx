@@ -911,7 +911,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       modalTitle = 'Agent 수정하기';
       modalWidth = 720;
       modalSub = '기존 Agent의 소개와 이미지를 업데이트해요.';
-      modalBody = cur ? <AgentForm key={cur.id} agent={cur} agents={data.agents.filter(x => x.id !== cur.id).map(x => ({ id: x.id, title: x.title, area: x.workType }))} skills={data.skills} libName={service.listName('agents')} ideas={myMaking} linked={linkedIdeas('agent', cur.id, cur.title)} onCancel={closeModal} onSubmit={(e, ideaId) => submitAgent(cur, e, ideaId)} /> : null;
+      modalBody = cur ? <AgentForm key={cur.id} agent={cur} skills={data.skills} libName={service.listName('agents')} ideas={myMaking} linked={linkedIdeas('agent', cur.id, cur.title)} onCancel={closeModal} onSubmit={(e, ideaId) => submitAgent(cur, e, ideaId)} /> : null;
     } else if (modal.kind === 'skill') {
       const cur = modal.id ? first(data.skills, x => x.id === modal.id) || first(data.skillDrafts || [], x => x.id === modal.id) : undefined;
       // 신규(임시저장본 이어 쓰기 포함) = '신규 Skill 등록하기', 고치기(SCR-SK-031) = 'Skill 수정하기'

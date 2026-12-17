@@ -52,8 +52,7 @@ export interface IAgent {
   actions: string[];
   linkedAgents: string[];
   linkedSkills: string[];
-  /** 연결 에이전트 · Skill의 목록 번호와 이름 (수정 폼에서 고를 때) */
-  agentRefs: ILinkRef[];
+  /** 연결된 Skill의 목록 번호와 이름 (수정 폼에서 고를 때) */
   skillRefs: ILinkRef[];
   version: string;
   /** 가장 최근 업데이트 기록의 내용 */
@@ -371,8 +370,6 @@ export interface IAgentDetailEdit {
   knowledge?: string[];
   /** '이름 · 커넥터' 줄 (Config JSON 의 tools) */
   actions?: string[];
-  /** 연결 에이전트 (LinkedAgents 조회 열의 번호) */
-  agentIds?: number[];
 }
 export interface IAgentEdit {
   summary: string;

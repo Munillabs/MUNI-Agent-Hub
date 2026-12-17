@@ -1188,7 +1188,7 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
 /* ================= Agent 소개 고치기 (모달 본문) =================
    Agent는 배포 흐름이 AgentList에 만들고, Hub에서는 Owner가 카드 · 상세에 보이는 소개와 이미지만 고칩니다.
    이름 · 버전은 배포 흐름이 관리해서 여기서 고치지 않습니다. 상세 정보는 Agent Builder로 만든 Agent만 고치고, Copilot Studio로 만든 Agent는 보기만 해요. */
-const AGENT_COLS = ['Summary', 'Does', 'Prompts', 'MakerNote', 'Config', 'TargetUsers', 'AIModel', 'RunMode', 'RunSchedule', 'TaskArea', 'Output', 'Instructions', 'LinkedAgents', 'Skills'];
+const AGENT_COLS = ['Summary', 'Does', 'Prompts', 'MakerNote', 'Config', 'TargetUsers', 'AIModel', 'RunMode', 'RunSchedule', 'TaskArea', 'Output', 'Instructions', 'Skills'];
 /** 상세 정보 칸 제한: 지침 글자 수 · 지식 원본과 도구 개수 · 한 줄 길이 */
 const INS_MAX = 8000;
 const CFG_MAX = 20;
@@ -1196,21 +1196,20 @@ const CFG_LEN = 200;
 const DETAIL_IC = SV(<><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></>);
 const SKILL_IC = SV(<path d="M10 4a2 2 0 1 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 1 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 1 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 1 0 0-4H5V7a1 1 0 0 1 1-1h4z" />);
 
-/** Agent · Skill 연결 칸: '연결된 아이디어' 칸과 같은 모양 (지금 연결 → 고르는 칸). 여러 개라 고를 때마다 하나씩 더해지고 ✕로 빼요.
+/** Skill 연결 칸: '연결된 아이디어' 칸과 같은 모양 (지금 연결 → 고르는 칸). 여러 개라 고를 때마다 하나씩 더해지고 ✕로 빼요.
     목록에 안 보이는 연결(내린 게시물 등)도 남아요 */
 type LinkOption = ILinkRef & { /** 업무 카테고리 */ area?: string };
-function LinkField(props: { id: string; label: string; what: 'Agent' | 'Skill'; items: LinkOption[]; linked: ILinkRef[]; value: number[]; onChange: (v: number[]) => void }): JSX.Element {
-  const { items, value, onChange, what } = props;
+function SkillLinkField(props: { id: string; label: string; items: LinkOption[]; linked: ILinkRef[]; value: number[]; onChange: (v: number[]) => void }): JSX.Element {
+  const { items, value, onChange } = props;
   const nameOf = (id: number): string => (items.filter(x => x.id === id)[0] || props.linked.filter(x => x.id === id)[0] || { title: '' }).title || `번호 ${id}`;
-  const ga = what === 'Agent' ? 'Agent가' : 'Skill이', reul = what === 'Agent' ? 'Agent를' : 'Skill을';
   const left = items.filter(x => value.indexOf(x.id) < 0);
   return (
-    <Field id={props.id} label={props.label} hint={items.length ? undefined : `Marketplace에 등록된 ${ga} 여기에 나와요`}>
-      {value.length ? <div className="hint idlk-now sklk"><span>지금 연결된 {what}:</span><ul className="lkp-on" aria-label={`연결한 ${what}`}>{value.map(id => (
+    <Field id={props.id} label={props.label} hint={items.length ? undefined : 'Marketplace에 등록된 Skill이 여기에 나와요'}>
+      {value.length ? <div className="hint idlk-now sklk"><span>지금 연결된 Skill:</span><ul className="lkp-on" aria-label="연결한 Skill">{value.map(id => (
         <li key={id}><span>{nameOf(id)}</span><button type="button" aria-label={`${nameOf(id)} 연결 빼기`} title="연결 빼기" onClick={() => onChange(value.filter(x => x !== id))}>{X_IC}</button></li>
       ))}</ul></div> : null}
       <select id={props.id} value="" disabled={!left.length} onChange={e => { const id = Number(e.target.value); if (id) { onChange(value.concat([id])); } }}>
-        <option value="">{!items.length ? `연결할 ${ga} 아직 없어요` : !left.length ? `모든 ${reul} 연결했어요` : value.length ? `${what} 더 연결하기` : '연결하지 않음'}</option>
+        <option value="">{!items.length ? '연결할 Skill이 아직 없어요' : !left.length ? '모든 Skill을 연결했어요' : value.length ? 'Skill 더 연결하기' : '연결하지 않음'}</option>
         {left.map(x => <option key={x.id} value={String(x.id)}>[{x.area || '카테고리 없음'}] {x.title}</option>)}
       </select>
     </Field>
@@ -1235,15 +1234,14 @@ function LockList(props: { label: string; items: string[] }): JSX.Element {
 }
 /** "A, B" → ['A', 'B'] */
 const commaList = (v: string): string[] => v.split(/\s*,\s*/).map(x => x.trim()).filter(x => !!x);
-export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Agent · Skill */ agents: LinkOption[]; skills: LinkOption[]; libName: string; ideas: IIdea[]; linked?: IIdea[]; onCancel: () => void; onSubmit: (e: IAgentEdit, ideaId?: number) => Promise<void> }): JSX.Element {
+export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Skill */ skills: LinkOption[]; libName: string; ideas: IIdea[]; linked?: IIdea[]; onCancel: () => void; onSubmit: (e: IAgentEdit, ideaId?: number) => Promise<void> }): JSX.Element {
   const cur = props.agent;
   const ref = React.useRef<HTMLFormElement>(null);
   const [f, set, errors, setErrors] = useForm({ summary: cur.summary, does: cur.does.join('\n'), prompts: cur.prompts.join('\n'), makerNote: cur.makerNote,
-    audience: cur.audience.join(', '), model: cur.model.join(', '), runMode: cur.run[0] || '', runWhen: cur.run[0] && cur.run[0] !== RUN_MODES[0] ? (cur.run[1] || '') : '',
+    audience: cur.audience.join(', '),
     ins: cur.instructions, know: cur.knowledge.join('\n'), act: cur.actions.join('\n') });
   // 상세 정보: Copilot Studio로 만든 Agent는 보기만, 그 밖(Agent Builder)은 모두 고칠 수 있어요. 주요 사용자(사용 대상)도 같아요. 연결된 Skill은 둘 다 고칠 수 있어요
   const locked = agentDetailLocked(cur.tool);
-  const [agentIds, setAgentIds] = React.useState<number[]>(cur.agentRefs.map(x => x.id));
   const [skillIds, setSkillIds] = React.useState<number[]>(cur.skillRefs.map(x => x.id));
   const [thumb, setThumb] = useThumb();
   const [shots, setShot] = useShots(2);
@@ -1277,8 +1275,6 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Agent
     const knowL = splitLines(f.know), actL = splitLines(f.act), ins = f.ins.trim();
     const insNew = ins !== cur.instructions.trim(), knowNew = !sameLines(f.know, cur.knowledge.join('\n')), actNew = !sameLines(f.act, cur.actions.join('\n'));
     if (!locked) {
-      const m = commaList(f.model);
-      if (m.length > 5) { e.model = '사용 모델은 5개까지 적을 수 있어요.'; }
       if (insNew && ins.length > INS_MAX) { e.ins = `지침은 ${INS_MAX}자 이하로 적어 주세요. (지금 ${ins.length}자)`; } else if (insNew && looksLikeSecret(ins)) { e.ins = SECRET_MSG; }
       const kErr = knowNew ? checkLines(knowL, { what: '지식 원본', max: CFG_MAX, len: CFG_LEN }) : '';
       if (kErr) { e.know = kErr; } else if (knowNew && knowL.some(looksLikeSecret)) { e.know = SECRET_MSG; }
@@ -1310,16 +1306,15 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Agent
     if (!same(commaList(f.audience), cur.audience)) { changed.push('주요 사용자'); }
     if (thumb.file || thumb.drop) { changed.push('썸네일'); }
     const sameIds = (x: number[], y: ILinkRef[]): boolean => sameSet(x.map(String), y.map(r => String(r.id)));
-    const agNew = !sameIds(agentIds, cur.agentRefs), skNew = !sameIds(skillIds, cur.skillRefs);
-    if (!locked && (insNew || knowNew || actNew || agNew || !same(commaList(f.model), cur.model) || f.runMode !== (cur.run[0] || ''))) { changed.push('상세 정보'); }
+    const skNew = !sameIds(skillIds, cur.skillRefs);
+    if (!locked && (insNew || knowNew || actNew)) { changed.push('상세 정보'); }
     if (skNew) { changed.push('연결된 Skill'); }
     const changeNote = note.trim() || (changed.length ? changed.join(' · ') + ' 수정' : '정보 수정');
     try {
       await props.onSubmit({ changeNote, summary: f.summary.trim(), does: splitLines(f.does), prompts: splitLines(f.prompts), makerNote: f.makerNote.trim(), scopes,
         areas: areaNew ? areas : undefined, outputs: outNew ? outs : undefined,
-        audience: commaList(f.audience), model: commaList(f.model), // 대화형은 늘 '사용자 요청 시', 자동 실행만 일시를 적어요
-        run: f.runMode ? (f.runMode === RUN_MODES[0] ? [f.runMode, RUN_CHAT_WHEN] : [f.runMode, f.runWhen.trim()]) : [],
-        detail: locked ? undefined : { instructions: insNew ? ins : undefined, knowledge: knowNew ? knowL : undefined, actions: actNew ? actL : undefined, agentIds: agNew ? agentIds : undefined },
+        audience: commaList(f.audience), model: cur.model, run: cur.run, // 사용 모델 · 실행 방식은 보기만 (지금 값 그대로)
+        detail: locked ? undefined : { instructions: insNew ? ins : undefined, knowledge: knowNew ? knowL : undefined, actions: actNew ? actL : undefined },
         skillIds: skNew ? skillIds : undefined,
         ...thumbOut(thumb), ...shotsOut(shots) }, ideaId ? Number(ideaId) : undefined);
     } catch (err) {
@@ -1362,31 +1357,31 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Agent
         </Fold>
         {/* 상세 정보: 상세 화면 '상세 정보' 탭의 내용 (사용 대상은 '주요 사용자' 칸, Skill은 '연결된 Skill' 칸에서) */}
         <Fold icon={DETAIL_IC} title="상세 정보" readOnly={locked} sub="사용 모델 · 실행 방식 · 지침 · 연결된 자료와 도구">
-          {locked ? <p className="ag-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.4v.1" /></svg><span>Copilot Studio로 만든 Agent의 상세 정보는 여기서 수정할 수 없어요</span></p> : null}
+          <p className="ag-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.4v.1" /></svg><span>{locked ? 'Copilot Studio로 만든 Agent의 상세 정보는 여기서 수정할 수 없어요' : '사용 모델, 실행 방식, 연결 에이전트는 여기서 수정할 수 없어요'}</span></p>
           <fieldset className="ag-dt" disabled={locked} aria-label="상세 정보">
             <div className="ag-dt2">
-              <Field id="hub-ag-model" k="model" errors={errors} label="사용 모델" hint={locked ? undefined : '여러 개면 쉼표(,)로 나눠요'}><input id="hub-ag-model" maxLength={120} placeholder={locked ? '없음' : '예: GPT-4.1'} value={f.model} onChange={e => set('model', e.target.value)} {...inv(errors, 'model')} /></Field>
-              <Field id="hub-ag-run" label="실행 방식" hint={locked ? undefined : f.runMode === RUN_MODES[0] ? `'${RUN_MODES[0]} (${RUN_CHAT_WHEN})'로 보여요` : f.runMode ? '아래에 실행 일시를 함께 적어요' : undefined}>
-                <select id="hub-ag-run" value={f.runMode} onChange={e => set('runMode', e.target.value)}><option value="">{locked ? '없음' : '고르지 않음'}</option>{RUN_MODES.concat(f.runMode && RUN_MODES.indexOf(f.runMode) < 0 ? [f.runMode] : []).map(m => <option key={m} value={m}>{m}</option>)}</select></Field>
+              {/* 사용 모델 · 실행 방식 · 실행 일시: 두 제작 도구 모두 보기만 */}
+              <Field id="hub-ag-model" label="사용 모델"><input id="hub-ag-model" disabled={true} placeholder="없음" value={cur.model.join(', ')} /></Field>
+              <Field id="hub-ag-run" label="실행 방식"><select id="hub-ag-run" disabled={true} value={cur.run[0] || ''}><option value={cur.run[0] || ''}>{cur.run[0] || '없음'}</option></select></Field>
             </div>
-            {f.runMode && f.runMode !== RUN_MODES[0] ? <Field id="hub-ag-when" label="실행 일시"><input id="hub-ag-when" maxLength={100} placeholder={locked ? '없음' : '예: 매일 오전 8시'} value={f.runWhen} onChange={e => set('runWhen', e.target.value)} /></Field> : null}
+            {cur.run[0] && cur.run[0] !== RUN_MODES[0] ? <Field id="hub-ag-when" label="실행 일시"><input id="hub-ag-when" disabled={true} placeholder="없음" value={cur.run[1] || ''} /></Field> : null}
             <Field id="hub-ag-ins" k="ins" errors={errors} label="지침"><textarea id="hub-ag-ins" rows={7} placeholder={locked ? '공개된 지침이 없어요' : 'Agent에 넣은 지침을 붙여 넣어 주세요'} value={f.ins} onChange={e => set('ins', e.target.value)} {...inv(errors, 'ins')} /></Field>
             {locked ? <>
               <LockList label="지식 원본" items={cur.knowledge} />
               <LockList label="연결 도구 및 커넥터" items={cur.actions} />
-              <LockList label="연결 에이전트" items={cur.linkedAgents} />
             </> : <>
               <Field id="hub-ag-know" k="know" errors={errors} label="지식 원본" hint="'이름 · 위치' 형식으로 써 주세요"><LinesInput id="hub-ag-know" max={CFG_MAX} placeholder="예: 취업규칙 · SharePoint 인사 사이트" value={f.know} onChange={v => set('know', v)} invalid={!!errors.know} add="지식 원본 추가" /></Field>
               <Field id="hub-ag-act" k="act" errors={errors} label="연결 도구 및 커넥터" hint="'이름 · 커넥터' 형식으로 써 주세요"><LinesInput id="hub-ag-act" max={CFG_MAX} placeholder="예: 인사팀 문의 양식 열기 · Microsoft Forms" value={f.act} onChange={v => set('act', v)} invalid={!!errors.act} add="도구 추가" /></Field>
-              <LinkField id="hub-ag-agents" label="연결 에이전트" what="Agent" items={props.agents} linked={cur.agentRefs} value={agentIds} onChange={setAgentIds} />
             </>}
+            {/* 연결 에이전트: 두 제작 도구 모두 보기만 */}
+            <LockList label="연결 에이전트" items={cur.linkedAgents} />
           </fieldset>
         </Fold>
         <Fold icon={IDEA_IC} title="연결된 아이디어" sub="이 Agent로 완성한 아이디어를 골라요">
           <IdeaLinkField id="hub-ag-idea" kind="Agent" ideas={props.ideas} linked={props.linked} value={ideaId} onChange={setIdeaId} />
         </Fold>
         <Fold icon={SKILL_IC} title="연결된 Skill" sub="이 Agent가 쓰는 Skill을 골라요">
-          <LinkField id="hub-ag-skills" label="이 Skill을 사용해요" what="Skill" items={props.skills} linked={cur.skillRefs} value={skillIds} onChange={setSkillIds} />
+          <SkillLinkField id="hub-ag-skills" label="이 Skill을 사용해요" items={props.skills} linked={cur.skillRefs} value={skillIds} onChange={setSkillIds} />
         </Fold>
         <UploadError f={failure} />
         <Act busy={busy} label="등록" onCancel={props.onCancel} errors={errors} />
