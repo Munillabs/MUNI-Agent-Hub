@@ -61,7 +61,8 @@ export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
   const cnt = (k: 'all' | K | 'd'): number => all.filter(r => k === 'all' || (k === 'd' ? !!r.draft : r.k === k)).length;
   const nDraft = cnt('d');
   const list = all.filter(r => (tab === 'all' || (tab === 'd' ? !!r.draft : r.k === tab)) && (!q.trim() || contains(r.title, q.trim())))
-    .sort((x, y) => sort === 'name' ? x.title.localeCompare(y.title, 'ko') : sort === 'old' ? x.date.localeCompare(y.date) : y.date.localeCompare(x.date));
+    // '최근 올린 순'(기본): 이어서 작성할 임시저장본을 맨 위에 모으고, 그 안에서 · 나머지에서 각각 최근 순
+    .sort((x, y) => sort === 'name' ? x.title.localeCompare(y.title, 'ko') : sort === 'old' ? x.date.localeCompare(y.date) : (Number(!!y.draft) - Number(!!x.draft)) || y.date.localeCompare(x.date));
   const pages = Math.max(1, Math.ceil(list.length / PER));
   const page = Math.min(pg, pages);
   const shown = list.slice((page - 1) * PER, page * PER);

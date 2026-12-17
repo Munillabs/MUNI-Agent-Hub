@@ -541,7 +541,7 @@ function ThumbCropper(props: { file: File; src: string; onCancel: () => void; on
 }
 
 /** fallback: 아직 고른 썸네일이 없을 때 대신 보여 줄 그림 (Agent는 카드의 기본 그림, HTML은 예시 그림). fallbackLabel: 그 그림 위 표시 */
-function ThumbField(props: { id: string; busy?: boolean; current?: string; currentIcon?: string; fallback?: React.ReactNode; fallbackLabel?: string; value: IThumbState; onChange: (v: IThumbState) => void; errors: Errors; setErrors: React.Dispatch<React.SetStateAction<Errors>>; ratio: string }): JSX.Element {
+function ThumbField(props: { id: string; busy?: boolean; current?: string; currentIcon?: string; fallback?: React.ReactNode; fallbackLabel?: string; value: IThumbState; onChange: (v: IThumbState) => void; errors: Errors; setErrors: React.Dispatch<React.SetStateAction<Errors>> }): JSX.Element {
   const v = props.value;
   const bad = (m: string): void => props.setErrors(e => ({ ...e, thumb: m }));
   // 자르는 중인 원본, 마지막으로 고른 원본 (다시 자르기용)
@@ -562,7 +562,7 @@ function ThumbField(props: { id: string; busy?: boolean; current?: string; curre
   // 새로 고르면 새 프로필, 아니면 지금 프로필
   const iconShown = v.file ? (v.icon ? v.icon.url : '') : (!v.drop && (props.currentIcon || '')) || '';
   return (
-    <Field k="thumb" label={<>썸네일 이미지 (선택){v.auto ? <span className="lmax auto">{v.auto === 'shot' ? '결과 이미지로 자동 생성' : v.auto === 'capture' ? '첫 화면으로 자동 생성' : '이름으로 자동 생성'}</span> : null}{props.busy ? <span className="lmax">자동 썸네일 만드는 중…</span> : null}</>} hint={crop ? undefined : `Marketplace 카드와 상세 화면 프로필에 보여요. 가로가 긴 이미지(${props.ratio})가 잘 맞아요. 고르면 카드에 보일 부분과 프로필(정사각형)에 보일 부분을 차례로 맞춰요. 없으면 기본 그림이 나와요.`} errors={props.errors}>
+    <Field k="thumb" label={<>썸네일 이미지 (선택){v.auto ? <span className="lmax auto">{v.auto === 'shot' ? '결과 이미지로 자동 생성' : v.auto === 'capture' ? '첫 화면으로 자동 생성' : '이름으로 자동 생성'}</span> : null}{props.busy ? <span className="lmax">자동 썸네일 만드는 중…</span> : null}</>} hintTop={true} hint={crop ? undefined : 'Marketplace 카드와 상세 화면 프로필에 보여요'} errors={props.errors}>
       {crop ? <ThumbCropper file={crop.file} src={crop.src} onCancel={() => setCrop(undefined)} onError={bad}
         onDone={f => { props.setErrors(e => { const n = { ...e }; delete n.thumb; return n; }); props.onChange({ file: f.thumb, icon: f.icon, drop: false }); setCrop(undefined); }} /> : <>
       <div className="thumbpick">
@@ -1328,7 +1328,7 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Skill
         {/* Skill · HTML 수정 폼과 같은 구성: 필수 칸은 위 (한 줄 소개 · 이런 일을 해요 · 이렇게 말해 보세요 · 업무 카테고리 · 결과물 · 사용 대상 · 업데이트 기록),
             선택 칸은 '활용 방법' 접는 칸, 아이디어 연결은 '연결된 아이디어' 접는 칸. Owner · Sponsor · 처음 등록은 배포 기록이라 보기만 해요 */}
         {/* 썸네일 · 프로필: 맨 위 */}
-        <ThumbField id="hub-ag-thumb" current={cur.thumb ? cur.thumb.url : undefined} currentIcon={cur.icon ? cur.icon.url : undefined} fallback={<AgentThumbSvg name={cur.title} seed={cur.id} />} value={thumb} onChange={setThumb} errors={errors} setErrors={setErrors} ratio="2:1 정도" />
+        <ThumbField id="hub-ag-thumb" current={cur.thumb ? cur.thumb.url : undefined} currentIcon={cur.icon ? cur.icon.url : undefined} fallback={<AgentThumbSvg name={cur.title} seed={cur.id} />} value={thumb} onChange={setThumb} errors={errors} setErrors={setErrors} />
         <Field id="hub-ag-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-ag-desc" maxLength={SUMMARY_MAX} value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
         <Field id="hub-ag-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} errors={errors}><LinesInput placeholder="Enter로 다음 항목" max={DOES_MAX} id="hub-ag-does" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="내용 추가" /></Field>
         <Field id="hub-ag-pr" k="prompts" label={<>이렇게 말해 보세요<Req /><span className="lmax">최대 {PROMPTS_MAX}개</span></>} hint="한 칸에 '제목|프롬프트' 형식으로 써 주세요. 상세 화면에서 위에 제목, 아래에 프롬프트로 보여요" errors={errors}><LinesInput max={PROMPTS_MAX} id="hub-ag-pr" value={f.prompts} onChange={v => set('prompts', v)} invalid={!!errors.prompts} add="내용 추가" /></Field>
