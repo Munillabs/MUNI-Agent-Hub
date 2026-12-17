@@ -911,7 +911,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       modalTitle = 'Agent 수정하기';
       modalWidth = 720;
       modalSub = '기존 Agent의 소개와 이미지를 업데이트해요.';
-      modalBody = cur ? <AgentForm key={cur.id} agent={cur} libName={service.listName('agents')} ideas={myMaking} linked={linkedIdeas('agent', cur.id, cur.title)} onCancel={closeModal} onSubmit={(e, ideaId) => submitAgent(cur, e, ideaId)} /> : null;
+      modalBody = cur ? <AgentForm key={cur.id} agent={cur} agents={data.agents.filter(x => x.id !== cur.id).map(x => ({ id: x.id, title: x.title, area: x.workType }))} skills={data.skills} libName={service.listName('agents')} ideas={myMaking} linked={linkedIdeas('agent', cur.id, cur.title)} onCancel={closeModal} onSubmit={(e, ideaId) => submitAgent(cur, e, ideaId)} /> : null;
     } else if (modal.kind === 'skill') {
       const cur = modal.id ? first(data.skills, x => x.id === modal.id) || first(data.skillDrafts || [], x => x.id === modal.id) : undefined;
       // 신규(임시저장본 이어 쓰기 포함) = '신규 Skill 등록하기', 고치기(SCR-SK-031) = 'Skill 수정하기'
@@ -946,9 +946,11 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     }
   }
 
-  const nav = (v: HubView, icon: JSX.Element, label: string, cls?: string): JSX.Element => (
+  /** tip: 마우스를 올리거나 키보드로 고르면 메뉴 아래에 뜨는 보라 말풍선. 열려 있던 Marketplace 메뉴와 겹치지 않게 그 메뉴는 닫아요 */
+  const nav = (v: HubView, icon: JSX.Element, label: string, cls?: string, tip?: string): JSX.Element => (
     <a key={v} href={'#' + v} className={cls} aria-current={navOn === v ? 'page' : undefined}
-      onClick={e => { e.preventDefault(); if (v === 'home') { goHome(); } else { go(v); } }}>{icon}{label}</a>
+      onMouseEnter={tip ? () => { if (menu === 'market') { setMenu(''); } } : undefined} onFocus={tip ? () => { if (menu === 'market') { setMenu(''); } } : undefined}
+      onClick={e => { e.preventDefault(); if (v === 'home') { goHome(); } else { go(v); } }}>{icon}{label}{tip ? <span className="nav-tip">{tip}</span> : null}</a>
   );
   const groups: string[] = [];
   shownNotices.forEach(n => { const g = groupOf(n.date); if (groups.indexOf(g) < 0) { groups.push(g); } });
@@ -972,7 +974,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
                 onClick={e => { e.preventDefault(); go('market'); }}><IconMarket />Marketplace<i className="caret" aria-hidden="true" /></a>
               {nav('ideas', <IconIdeas />, 'Idea Board')}
               {/* 순서: Marketplace · Idea Board · Client Case (Agent 등록 가이드는 상단 메뉴에서 뺌) */}
-              {nav('cases', <IconCases />, 'Client Case')}
+              {nav('cases', <IconCases />, 'Client Case', undefined, '고객사 전용 솔루션')}
             </nav>
             <div className="util">
               <a role="button" tabIndex={0} href="#search" aria-haspopup="dialog" aria-label="Hub 검색" onClick={e => { e.preventDefault(); search(''); }}
@@ -991,7 +993,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
           </div>
           {/* menu-host: 메뉴 안을 누를 때 '바깥 누르면 닫기'가 먼저 메뉴를 닫아 클릭이 사라지지 않게 */}
           <div className="mktmenu menu-host" id="hub-mkmenu" hidden={menu !== 'market'} onMouseEnter={() => setMenu('market')}>
-            <div className="wrap"><div className="mk-grid">
+            <div className="wrap"><p className="mk-h">우리 업무에 쓰는 도구들</p><div className="mk-grid">
               <Go go={go} view="agents" className="mk-card"><span className="mk-top"><IconAgent /></span><b>Agent</b><span>반복되는 업무를 도와줄 AI가 필요할 때</span></Go>
               <Go go={go} view="skills" className="mk-card"><span className="mk-top"><IconSkill /></span><b>Skill</b><span>AI에 지침과 노하우를 더해 맞춤형 결과를 얻고 싶을 때</span></Go>
               <Go go={go} view="htools" className="mk-card"><span className="mk-top"><IconHtml /></span><b>HTML</b><span>업무를 더 쉽고 편리하게 해 주는 웹 도구가 필요할 때</span></Go>

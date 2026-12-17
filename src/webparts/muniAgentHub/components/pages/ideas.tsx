@@ -240,7 +240,7 @@ function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
   const kind = result && result.view === 'agent' ? 'agent' : result && result.view === 'skill' ? 'skill' : result && result.view === 'htool' ? 'html' : '';
   const kindLabel = kind === 'agent' ? 'Agent' : kind === 'skill' ? 'Skill' : kind === 'html' ? 'HTML' : '결과물';
   const mine = !!(i.author && i.author.id === api.me.id);
-  const srcLink = src ? <a className={'pn-srcln' + (st === 'done' ? ' pn-srcln-done' : '')} href={src} target="_blank" rel="noopener noreferrer" title={src}>{IC.out}<span>링크{host ? ' · ' + host : ''}</span></a> : null;
+  const srcLink = src ? <a className={'pn-srcln' + (st === 'done' ? ' pn-srcln-done' : '')} href={src} target="_blank" rel="noopener noreferrer" title={src}>{IC.out}<span>참고 링크{host ? ' · ' + host : ''}</span></a> : null;
   return (
     <div className="ib3-sh"><article style={catVars(i.category, ideaCats(api))} className={`pn ib3 t-etc ibx ibx-${st}${soon ? ' soon' : ''}${st === 'archived' ? ' archived' : ''}`}>
       <div className="pn-row"><span className="pn-ty">{catLabel(i)}</span>
@@ -413,10 +413,12 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
   );
   // 시안 문구 그대로
   const empty = fcase ? '이 사례에서 나온 아이디어가 이 탭에는 없어요.' : fcat ? <><b>{CAT_EMPTY[view][0]}</b><small>{CAT_EMPTY[view][1]}</small></>
-    : view === 'make' ? '아직 만들고 있는 아이디어가 없어요.' : view === 'done' ? '아직 완성된 아이디어가 없어요.' : view === 'arch' ? '보관된 아이디어가 없어요.' : '모으는 중인 아이디어가 없어요. 첫 번째 메모지에서 새로 올려 보세요.';
+    : view === 'make' ? '아직 만들고 있는 아이디어가 없어요.' : view === 'done' ? '아직 완성된 아이디어가 없어요.' : view === 'arch' ? '보관된 아이디어가 없어요.' : null;
+  // '참여 모으는 중'이 비어 있으면 안내 글 대신 첫 칸의 이름이 '첫 아이디어 올리기'로 바뀌어요
+  const newLabel = by.live.length ? '새 아이디어 올리기' : '첫 아이디어 올리기';
   return (
     <div className="wrap">
-      <div className="ptop"><div><span className="k">Idea Board</span><h1>Idea Board</h1><p>필요한 AI 도구 아이디어를 자유롭게 나누고, 관심 있는 동료들과 함께 만들어 보세요.</p></div></div>
+      <div className="ptop"><div><span className="k">Idea Board</span><h1>Idea Board</h1><p>필요한 AI 도구 아이디어를 자유롭게 나누고, 관심 있는 동료들과 함께 만들어 보세요</p></div></div>
       <div className="ib"><div className="ib-main">
         {/* 아이디어가 실현될 때까지 (단계 안내): 전체 폭 */}
         <div className="composer ibn-guide">
@@ -475,12 +477,12 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
             {picker.list}
             </div>
           ) : (
-            <div className="ibn-slot"><button type="button" className="ibn-plus" aria-label="새 아이디어 올리기" onClick={openCompose}>
+            <div className="ibn-slot"><button type="button" className="ibn-plus" aria-label={newLabel} onClick={openCompose}>
               <span className="ibn-in"><span className="ibn-dot" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg></span>
-                <b>새 아이디어 올리기</b><small>한 줄이면 충분해요</small></span>
+                <b>{newLabel}</b><small>한 줄이면 충분해요</small></span>
             </button></div>
           )) : null}
-          {rows.length ? rows.map(i => <Note key={i.id} api={api} idea={i} />) : <p className={'note' + (fcat && !fcase ? ' ib-none' : '')}>{empty}</p>}
+          {rows.length ? rows.map(i => <Note key={i.id} api={api} idea={i} />) : empty === null ? null : <p className={'note' + (fcat && !fcase ? ' ib-none' : '')}>{empty}</p>}
         </div>}
       </div></div>
     </div>
@@ -694,7 +696,7 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
             {pstage === 'open' && joined ? <button type="button" className="idp-main" title="만들기 시작했으면 눌러 주세요. 다음 단계로 넘어가요" onClick={() => api.toggleStart(i.id)}>만들기 시작하기</button> : null}
             {pstage === 'making' ? (canFinish ? (
               <>
-                <button type="button" className="idp-main" onClick={() => setDoneAsk(true)}>만들기 완료</button>
+                <button type="button" className="idp-main fin" onClick={() => setDoneAsk(true)}>만들기 완료</button>
                 <button type="button" className="idp-stop" onClick={() => api.toggleStart(i.id)}>만들기 중지</button>
               </>) : null) : null}
             {pstage === 'done' ? (result && rkind ? (

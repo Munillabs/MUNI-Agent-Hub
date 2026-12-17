@@ -4,11 +4,11 @@
    - 열 내부 이름은 README의 'SharePoint 목록'과 같습니다. */
 import { SPHttpClient, SPHttpClientResponse, ISPHttpClientOptions } from '@microsoft/sp-http';
 import {
-  IAgent, IAgentEdit, ICase, ICaseRef, IHtmlTool, IHubData, IHubLists, IIdea, IImage, IMe, INewCase, INewHtml, INewIdea, INewSkill, INewShot, INewThumb,
+  IAgent, IAgentEdit, ICase, ICaseRef, IHtmlTool, IHubData, IHubLists, IIdea, IImage, ILinkRef, IMe, INewCase, INewHtml, INewIdea, INewSkill, INewShot, INewThumb,
   IPerson, IReaction, ISkill, ISkillFile, IVersion, TargetType
 } from '../models/types';
 import {
-  IDEA_STATUS, compareText, extOf, runLabel, originalSkillName, parseCompare, parseProcess, parsePrompts, parseSolutions, processText, promptsText, solutionsText, splitLines, storedSkillName, useFromPattern
+  IDEA_STATUS, agentDetailLocked, compareText, extOf, runLabel, originalSkillName, parseCompare, parseProcess, parsePrompts, parseSolutions, processText, promptsText, solutionsText, splitLines, storedSkillName, useFromPattern
 } from '../models/rules';
 
 // SPHttpClient(v1)는 OData-Version 이 3.0 또는 4.0 이어야 합니다. odata=nometadata 는 OData 3.0 형식이라 3.0 으로 맞춥니다.
@@ -50,6 +50,11 @@ function choices(v: any): string[] {
 function lookups(v: any, field: string): string[] {
   const list: any[] = Object.prototype.toString.call(v) === '[object Array]' ? v : ((v && v.results) || []);
   return list.map(x => str(x && x[field])).filter(x => !!x);
+}
+/** 조회 열(여러 개)의 번호와 이름 */
+function refs(v: any, field: string): ILinkRef[] {
+  const list: any[] = Object.prototype.toString.call(v) === '[object Array]' ? v : ((v && v.results) || []);
+  return list.map(x => ({ id: Number(x && x.Id), title: str(x && x[field]) })).filter(x => x.id > 0);
 }
 function str(v: any): string { return v === null || v === undefined ? '' : String(v); }
 function num(v: any): number | undefined { return typeof v === 'number' && !isNaN(v) ? v : undefined; }
@@ -307,7 +312,7 @@ export class HubService {
       ['Owner', 'Sponsor', 'AttachmentFiles'],
       // 조회 열은 대상 목록이 바뀌거나 없으면 400 이 나므로 따로 읽어 봅니다
       // 조회수 열(ViewCount)도 아직 없을 수 있어 따로 읽어 봅니다 (묶음마다 따로 빠짐)
-      [{ select: ['LinkedAgents/AgentName', 'Skills/Title'], expand: ['LinkedAgents', 'Skills'] }, { select: HubService.VIEW_COLS },
+      [{ select: ['LinkedAgents/Id', 'LinkedAgents/AgentName', 'Skills/Id', 'Skills/Title'], expand: ['LinkedAgents', 'Skills'] }, { select: HubService.VIEW_COLS },
         // 상세 정보 'Agent 구성 정보' 열 4개 (scripts/add-agent-config-columns.js). 없으면 Config JSON 값을 씁니다
         { select: HubService.CONF_COLS },
         // 신청 상태(RequestStatus): '배포 완료'인 행만 보여요. 열이 없으면 이 조건은 건너뜁니다
@@ -326,6 +331,7 @@ export class HubService {
         knowledge: HubService.cfgLines(cfg && cfg.knowledge, ['where', 'type']),
         actions: HubService.cfgLines(cfg && cfg.tools, ['connector', 'kind']),
         linkedAgents: lookups(r.LinkedAgents, 'AgentName'), linkedSkills: lookups(r.Skills, 'Title'),
+        agentRefs: refs(r.LinkedAgents, 'AgentName'), skillRefs: refs(r.Skills, 'Title'),
         version: str(r.Version), changeNote: releases.length ? releases[0].note : '', releases,
         installLink: str(r.OpenUrl && (r.OpenUrl.Url || r.OpenUrl)), env: str(r.Env), opsStatus: str(r.OpsStatus),
         views: HubService.viewsOf(r).views, lastUsed: str(r.LastUsedOn),
@@ -357,6 +363,24 @@ export class HubService {
       const more = extra.map(k => str(x && x[k]).trim()).filter(s => !!s)[0] || '';
       return name && more ? `${name} · ${more}` : name || more;
     }).filter(s => !!s);
+  }
+  /** 수정 폼의 '이름 · 설명' 줄을 Config JSON 의 knowledge·tools 항목으로 되돌립니다. 안 바뀐 줄은 원래 항목(유형 같은 다른 값 포함)을 그대로 두고,
+      설명만 바뀐 줄은 같은 이름의 항목을 고칩니다. extra[0]에 설명을 적습니다 */
+  private static cfgMerge(list: any, lines: string[], extra: string[]): any[] {
+    const old: any[] = Object.prototype.toString.call(list) === '[object Array]' ? (list as any[]).slice() : [];
+    const take = (ok: (x: any) => boolean): any => { const i = old.map(ok).indexOf(true); return i < 0 ? undefined : old.splice(i, 1)[0]; };
+    const kept = lines.map(l => take(x => HubService.cfgLines([x], extra)[0] === l));
+    return lines.map((l, i) => {
+      if (kept[i] !== undefined) { return kept[i]; }
+      const was = take(x => { const n = x && typeof x === 'object' ? str(x.name).trim() : ''; return !!n && (l === n || l.indexOf(n + ' · ') === 0); });
+      const cut = was ? str(was.name).trim().length : l.indexOf(' · ');
+      const name = (cut > 0 ? l.slice(0, cut) : l).trim();
+      const more = cut > 0 ? l.slice(cut + 3).trim() : '';
+      const out: any = { ...(was || {}), name };
+      extra.forEach(k => { if (!more) { delete out[k]; } });
+      if (more) { out[extra[0]] = more; }
+      return out;
+    });
   }
   /** 'Agent 구성 정보' 열: 사용 대상 · 사용 모델 · 실행 방식 · 실행 일시 */
   private static readonly CONF_COLS = ['TargetUsers', 'AIModel', 'RunMode', 'RunSchedule'];
@@ -404,18 +428,31 @@ export class HubService {
     return out.sort((a, b) => a.slot - b.slot);
   }
   /** Agent 소개 고치기 (Owner). 한 줄 소개 · 이런 일을 해요 · 이렇게 말해 보세요 · 제작자 글 + 썸네일 · 결과 이미지 2장.
-      이름 · 지침 · 구성 정보 · 버전은 배포 흐름이 관리해서 건드리지 않습니다. */
+      상세 정보(사용 대상 · 모델 · 실행 방식 · 지침 · 지식 원본 · 도구 · 연결 에이전트)는 Agent Builder로 만든 Agent만, 바뀐 값만 저장합니다. 이름 · 버전은 건드리지 않습니다. */
   public async updateAgent(a: IAgent, e: IAgentEdit): Promise<void> {
     const list = this.lists.agents;
     await this.staged('info', async () => {
       const base: { [k: string]: unknown } = { Summary: e.summary, Does: e.does.join('\n'), Prompts: e.prompts.join('\n'), MakerNote: e.makerNote };
       // 사용 범위는 Hub 수정 폼에서 고칠 수 있어요 (여러 개 선택 열)
       if (e.scopes) { base.Scope = HubService.multi(e.scopes); }
+      if (e.areas) { base.TaskArea = HubService.multi(e.areas); }
+      if (e.outputs) { base.Output = HubService.multi(e.outputs); }
+      // 연결된 Skill은 두 제작 도구 모두 고칠 수 있어요
+      if (e.skillIds) { base.SkillsId = e.skillIds; }
+      // Copilot Studio로 만든 Agent: '상세 정보' 값(주요 사용자 · 모델 · 실행 방식 · 지침 · 연결 자료)은 저장하지 않습니다
+      if (agentDetailLocked(a.tool)) { await this.merge(list, a.id, base); return; }
       // 구성 정보(Config)는 JSON 하나에 지식 원본 · 도구도 들어 있어서, 지금 값을 읽어 세 항목만 바꿔 씁니다
       const d = await this.getJson(`${this.listUrl(list)}/items(${a.id})?$select=Config`, list);
       const raw = HubService.json(d && d.Config);
       const cfg = raw && typeof raw === 'object' && Object.prototype.toString.call(raw) !== '[object Array]' ? raw : {};
       const run = e.run.filter(x => !!x);
+      const dt = e.detail;
+      if (dt) {
+        if (dt.instructions !== undefined) { base.Instructions = dt.instructions; }
+        if (dt.agentIds) { base.LinkedAgentsId = dt.agentIds; }
+        if (dt.knowledge) { cfg.knowledge = HubService.cfgMerge(cfg.knowledge, dt.knowledge, ['where', 'type']); }
+        if (dt.actions) { cfg.tools = HubService.cfgMerge(cfg.tools, dt.actions, ['connector', 'kind']); }
+      }
       // 1) 'Agent 구성 정보' 열 4개에 저장. 예전 Config 값은 지워서, 칸을 비우면 예전 값이 다시 보이지 않게 합니다
       const old = { ...cfg };
       delete cfg.audience; delete cfg.model; delete cfg.run;

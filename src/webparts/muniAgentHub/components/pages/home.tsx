@@ -15,10 +15,10 @@ import { InlineSearch } from '../searchov';
 /** 홈 메인 문구: 들어올 때마다 5개 중 하나를 무작위로 보여 줘요 */
 const HERO_LINES: [string, string][] = [
   ['우리의 AI 경험이 모여', '함께 빛나는 곳, MUNIVERSE'],
-  ['매번 반복하는 업무,', '동료의 Agent가 도와줄지도 몰라요.'],
-  ['혼자 떠올린 아이디어도,', '나누면 함께 만들 수 있어요.'],
+  ['매번 반복하는 업무,', '동료의 Agent가 도와줄지도 몰라요'],
+  ['혼자 떠올린 아이디어도,', '나누면 함께 만들 수 있어요'],
   ['고객의 고민을 해결한 솔루션,', '어떤 사례가 있는지 살펴볼까요?'],
-  ['내가 만든 Agent,', '누군가가 찾던 도구일지도 몰라요.']
+  ['내가 만든 Agent,', '누군가가 찾던 도구일지도 몰라요']
 ];
 /** '[강조]' → <span class="c45-k"> */
 function Hl(props: { t: string }): JSX.Element {
@@ -193,7 +193,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
         <section className="zig" aria-labelledby="hub-stH" ref={zig} style={{ '--zp': zp + 'px' } as React.CSSProperties}>
           <h2 id="hub-stH" className="rv">처음이라면 이렇게 시작해요</h2>
           <div className={zr(0, false)}>
-            <div className="zbox rv"><span className="zn">01</span><h3>써 보기</h3><p>필요한 도구와 자료를 찾고, 바로 사용해 보세요.</p>
+            <div className="zbox rv"><span className="zn">01</span><h3>써 보기</h3><p>필요한 도구와 자료를 찾고, 바로 사용해 보세요</p>
               <Go go={api.go} view="market" className="btn pri b6-more b6-home">Marketplace 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}>
               <ul className="zfacts">
@@ -209,7 +209,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
             </div>
           </div>
           <div className={zr(1, true)}>
-            <div className="zbox rv"><span className="zn">02</span><h3>아이디어 나누기</h3><p>작은 아이디어를 공유하고, 동료와 함께 실제로 만들어 보세요.</p>
+            <div className="zbox rv"><span className="zn">02</span><h3>아이디어 나누기</h3><p>작은 아이디어를 공유하고, 동료와 함께 실제로 만들어 보세요</p>
               <Go go={api.go} view="ideas" className="btn pri b6-more b6-home">Idea Board 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}><p className="zlead rv">최근 올라온 아이디어</p>
               {recentIdeas.length ? <div className="c14-notes">{recentIdeas.map(i => {
@@ -225,7 +225,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
             </div>
           </div>
           <div className={zr(2, false)}>
-            <div className="zbox rv"><span className="zn">03</span><h3>고객사 사례 살펴보기</h3><p>과거 프로젝트에서 활용한 다양한 솔루션을 살펴보고,<br />새로운 업무 아이디어를 발견해 보세요.</p>
+            <div className="zbox rv"><span className="zn">03</span><h3>고객사 사례 살펴보기</h3><p>과거 프로젝트에서 활용한 다양한 솔루션을 살펴보고,<br />새로운 업무 아이디어를 발견해 보세요</p>
               <Go go={api.go} view="cases" className="btn pri b6-more b6-home">Client Case 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}><p className="zlead rv">최근 고객사 솔루션 사례</p>
               {recentSols.length ? (
@@ -244,7 +244,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
             </div>
           </div>
           <div className={zr(3, true)}>
-            <div className="zbox rv"><span className="zn">04</span><h3>직접 만들고 공유하기</h3><p>Agent를 올바르고 안전하게 만들어 동료들과 공유하세요.</p>
+            <div className="zbox rv"><span className="zn">04</span><h3>직접 만들고 공유하기</h3><p>Agent를 올바르고 안전하게 만들어 동료들과 공유하세요</p>
               <span className="zbtns"><Go go={api.go} view="maker" className="btn b6-more">Agent 등록 가이드 보기<ArrowMore /></Go>
                 <button type="button" className="btn pri b6-home" onClick={() => api.launchDesk()}>공유하러 가기 ↗</button></span></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}>

@@ -30,8 +30,8 @@ export function MarketView(props: { api: IHubApi }): JSX.Element {
   const tOf = (k: string): 'Agent' | 'Skill' | 'Html' => k === 'Agent' ? 'Agent' : k === 'Skill' ? 'Skill' : 'Html';
   return (
     <div className="wrap">
-      <div className="ptop mp"><div><h1>Marketplace</h1><p>동료들이 만든 AI 도구와 유용한 자료를 찾아 업무에 활용해 보세요.</p></div></div>
-      <InlineSearch api={api} scope="market" formId="mv-mkSearch" className="search mk-search" title="통합 검색" label="Marketplace 검색" placeholder="찾고 싶은 Agent, Skill, HTML을 한 번에 검색해 보세요." />
+      <div className="ptop mp"><div><h1>Marketplace</h1><p>동료들이 만든 AI 도구와 유용한 자료를 찾아 업무에 활용해 보세요</p></div></div>
+      <InlineSearch api={api} scope="market" formId="mv-mkSearch" className="search mk-search" title="통합 검색" label="Marketplace 검색" placeholder="찾고 싶은 Agent, Skill, HTML을 검색해 보세요" />
       <div className="fboards sec">
         <section className="fboard" aria-labelledby="hub-fb-hot"><header className="fb-h"><h2 id="hub-fb-hot">지금 인기</h2><span className="fb-sub">최근 30일</span></header>
           <div className="fb-cols" aria-hidden="true"><span>순위</span><span>구분</span><span>이름</span><span>평점</span><span>댓글</span></div>

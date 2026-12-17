@@ -100,7 +100,7 @@ export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
   return (
     <div className="wrap">
       <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: '나의 작업공간' }]} />
-      <div className="dh2"><div><h1>나의 작업공간</h1><p style={{ margin: 0, color: 'var(--ink2)' }}>내가 만든 것과 제안한 것을 한곳에서 봐요.</p></div></div>
+      <div className="dh2"><div><h1>나의 작업공간</h1><p style={{ margin: 0, color: 'var(--ink2)' }}>내가 만든 것과 제안한 것을 한곳에서 봐요</p></div></div>
       <div className="dgrid"><section className="dcard dtodo" aria-labelledby="hub-todo-h"><header><span className="dic t-n">{ICON.n}</span><h2 id="hub-todo-h">확인할 일 <span className="pill">{todo.length}</span></h2></header>
         {todo.length ? <ul className="mclist">{todo.map(n => (
           <li key={n.id}><span className="dn"><b>{n.title}</b><small>{n.sub} · {relDay(n.date, api.now)}</small></span>

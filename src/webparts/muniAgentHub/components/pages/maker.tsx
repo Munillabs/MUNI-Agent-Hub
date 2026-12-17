@@ -186,10 +186,10 @@ export function MakerLab(props: { api: IHubApi }): JSX.Element {
   return (
     <div className="wrap agd">
       <Crumb go={api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Marketplace', view: 'market' }, { label: 'Agent', view: 'agents' }, { label: 'Agent 등록 가이드' }]} />
-      <header className="agd-head"><h1>Agent 등록 가이드</h1><p>Agent를 만들고, 배포를 신청하고, Marketplace에 공유하기까지 필요한 과정을 안내해 드려요.</p></header>
+      <header className="agd-head"><h1>Agent 등록 가이드</h1><p>Agent를 만들고, 배포를 신청하고, Marketplace에 공유하기까지 필요한 과정을 안내해 드려요</p></header>
       <section className="agd-apply" aria-labelledby="hub-agd-ap">
         <span className="agd-ai" aria-hidden="true"><Ic n="spark" s={26} /></span>
-        <div className="agd-at"><h2 id="hub-agd-ap">배포 신청하기</h2><p>Agent 배포 신청은 배포 Agent에게 맡겨 주세요.<br />배포 완료 시, Marketplace에서 찾을 수 있어요.</p></div>
+        <div className="agd-at"><h2 id="hub-agd-ap">배포 신청하기</h2><p>Agent 배포 신청은 배포 Agent에게 맡겨 주세요. 배포 완료 시, Marketplace에서 찾을 수 있어요</p></div>
         <button type="button" className="agd-cta" onClick={() => api.launchDesk()}><Ic n="bot" s={22} />배포 Agent 열기</button>
       </section>
       <Deck api={api} />

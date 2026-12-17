@@ -86,7 +86,7 @@ export function BadgesPage(props: { api: IHubApi; series: ISeriesState[]; pick: 
   const tabRef = React.useRef<HTMLDivElement>(null);
   return (
     <div className="wrap">
-      <div className="ptop"><div><h1>배지 모음</h1><p>Hub에서 한 일이 배지로 남아요. 받은 배지 하나를 골라 프로필 배지로 쓸 수 있어요.</p></div>
+      <div className="ptop"><div><h1>배지 모음</h1><p>Hub에서 한 일이 배지로 남아요. 받은 배지 하나를 골라 프로필 배지로 쓸 수 있어요</p></div>
         <div className="bdg-sum"><div><span className="bdg-big" id="mv-bdgCnt">{got}<span>/ {all.length}</span></span><small>전체의 {all.length ? Math.round(got / all.length * 100) : 0}%를 모았어요</small></div>
           <div className="bdg-rep"><span className="bdg-em" style={{ width: 52, height: 52 }}>{rep && rep.top ? <BadgeArt art={rep.top.art} on={true} /> : null}</span>
             <span><small>프로필 배지</small><b>{rep && rep.top ? rep.top.n : '아직 없어요'}</b><button type="button" onClick={props.onOpenProfile}>바꾸기</button></span></div></div>

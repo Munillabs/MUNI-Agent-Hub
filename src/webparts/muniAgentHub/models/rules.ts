@@ -62,6 +62,8 @@ export function useFromPattern(pattern: string): string {
   const p = (pattern || '').trim();
   return CASE_USES.indexOf(p) >= 0 ? p : (OLD_PATTERN_USE[p] || '');
 }
+/** Copilot Studio로 만든 Agent는 '상세 정보'(모델 · 실행 방식 · 지침 · 연결 자료)를 Hub에서 고칠 수 없어요 (보기만) */
+export const agentDetailLocked = (tool: string): boolean => /copilot\s*studio/i.test(tool || '');
 /** Agent 실행 방식: 대화형은 늘 '사용자 요청 시', 자동 실행만 일시를 적습니다 */
 export const RUN_MODES: string[] = ['대화형', '자동 실행'];
 export const RUN_CHAT_WHEN = '사용자 요청 시';

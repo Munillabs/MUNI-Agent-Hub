@@ -2055,14 +2055,12 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 /* STEP 3 작은 글자는 로고 보라가 흰 바탕에서 옅어서 조금 진한 보라 */
 :root:not([data-theme=dark]) .idp .idp-steps li[data-i="2"] .idp-step:is(#_a#_b,span){color:#6B4BD0}
 
-/* Marketplace '지금 인기' ▲ · '새로 올라왔어요' new!: 들어오면 아래에서 위로 올라오며 나타남 (둘이 같은 움직임, 윗줄부터 차례로 한 번만).
-   목록이 화면 아래에 있으면 스크롤해서 보일 때 시작 */
-@keyframes fbrise{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:none}}
-.fboard .fb-list :is(.fb-up,.fb-newtag){display:inline-block;animation:fbrise .6s cubic-bezier(.2,.8,.2,1) .4s both}
-.fboard .fb-list li:nth-child(2) :is(.fb-up,.fb-newtag){animation-delay:.52s}
-.fboard .fb-list li:nth-child(3) :is(.fb-up,.fb-newtag){animation-delay:.64s}
-.fboard .fb-list li:nth-child(4) :is(.fb-up,.fb-newtag){animation-delay:.76s}
-.fboard.rv:not(.in) .fb-list :is(.fb-up,.fb-newtag){animation-play-state:paused}
+/* Marketplace '지금 인기' ▲ · '새로 올라왔어요' new!: 페이지에 들어오면 바로, 그 뒤로 3초마다 아래에서 위로 올라오며 나타남 (윗줄부터 차례로) */
+@keyframes fbrise{0%{opacity:0;transform:translateY(16px);animation-timing-function:cubic-bezier(.2,.8,.2,1)}20%{opacity:1;transform:none}94%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+.fboard .fb-list :is(.fb-up,.fb-newtag){display:inline-block;animation:fbrise 3s linear .3s infinite backwards}
+.fboard .fb-list li:nth-child(2) :is(.fb-up,.fb-newtag){animation-delay:.42s}
+.fboard .fb-list li:nth-child(3) :is(.fb-up,.fb-newtag){animation-delay:.54s}
+.fboard .fb-list li:nth-child(4) :is(.fb-up,.fb-newtag){animation-delay:.66s}
 @media(prefers-reduced-motion:reduce){.fboard .fb-list :is(.fb-up,.fb-newtag){animation:none!important}}
 
 /* 상세 '업데이트 기록' 머리줄: 버전 | 업데이트 내용 | 업데이트 일 (칸 너비는 아래 목록과 같고, 모양은 Marketplace '지금 인기' 머리줄과 같게) */
@@ -2216,10 +2214,10 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 #ideas .ibn-guide .ibg-step:is(#_a#_b#_c,li){display:flex;flex-direction:column;align-items:stretch;gap:14px;--gc:#1d56c0;--gb:#e6eefb}
 #ideas .ibn-guide .ibg-step:nth-child(2):is(#_a#_b#_c,li){--gc:#0b4a70;--gb:#ddebf4}
 #ideas .ibn-guide .ibg-step:nth-child(3):is(#_a#_b#_c,li){--gc:#5b3cc4;--gb:#eee9fc}
-#ideas .ibn-guide .ibg-hd{display:flex;align-items:center;gap:13px;min-width:0}
+#ideas .ibn-guide .ibg-hd{display:flex;align-items:center;gap:0;min-width:0}
 #ideas .ibn-guide .ibg-ic:is(#_a#_b#_c,span){width:50px;height:50px;background:var(--gb);color:var(--gc)}
 #ideas .ibn-guide .ibg-ic:is(#_a#_b#_c,span) svg{width:24px;height:24px}
-#ideas .ibn-guide .ibg-tx:is(#_a#_b#_c,span){gap:2px;padding:0}
+#ideas .ibn-guide .ibg-tx:is(#_a#_b#_c,span){gap:2px;margin:0 0 0 13px;padding:0}
 #ideas .ibn-guide .ibg-tx:is(#_a#_b#_c,span) small{font-size:12px;letter-spacing:.08em;color:var(--gc)}
 #ideas .ibn-guide .ibg-tx:is(#_a#_b#_c,span) b{margin:0;font-size:18px;line-height:1.4;color:#1b2630}
 #ideas .ibn-guide .ibg-ds{margin:0;max-width:250px;font-size:14px;line-height:1.6;color:#4a5560;word-break:keep-all;overflow-wrap:anywhere}
@@ -2231,3 +2229,72 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibn-guide .ibg-ds{color:#a9bccb}
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibn-guide .ibg-step+.ibg-step:is(#_a#_b#_c,li)::before{border-color:#6f8394}
 @media(max-width:700px){#ideas .ibn-guide .ibg-steps:is(#_a#_b,ol){gap:24px}#ideas .ibn-guide .ibg-step:is(#_a#_b#_c,li){gap:10px}#ideas .ibn-guide .ibg-step .ibg-ds{max-width:none}}
+
+/* Idea Board 단계 안내: > 를 앞 단계 제목 끝과 다음 동그라미의 한가운데에. 제목 줄을 단계 사이 간격(--gg)만큼 늘리고 남은 자리의 가운데에 둠 */
+#ideas .ibn-guide .ibg-steps{--gg:64px}
+@media(max-width:1100px){#ideas .ibn-guide .ibg-steps{--gg:40px}#ideas .ibn-guide .ibg-tx:is(#_a#_b#_c,span){margin-left:10px}#ideas .ibn-guide .ibg-tx:is(#_a#_b#_c,span) b{font-size:17px;letter-spacing:-.02em}}
+#ideas .ibn-guide .ibg-step+.ibg-step:is(#_a#_b#_c,li)::before{content:none!important}
+@media(min-width:701px){#ideas .ibn-guide .ibg-step:not(:last-child) .ibg-hd{margin-right:calc(-1*var(--gg))}
+#ideas .ibn-guide .ibg-step:not(:last-child) .ibg-hd::after{content:'';flex:none;box-sizing:border-box;width:8px;height:8px;margin:0 auto;border-top:1.5px solid #9db0bf;border-right:1.5px solid #9db0bf;transform:translateX(-2px) rotate(45deg)}}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibn-guide .ibg-step:not(:last-child) .ibg-hd::after{border-color:#6f8394}
+
+/* 아이디어 상세 '만들기 완료' 버튼: STEP 3 글자와 같은 보라 */
+.idp .idp-mk .idp-main.fin:is(#_a#_b,button){background:#6B4BD0;border-color:#6B4BD0;color:#fff}
+.idp .idp-mk .idp-main.fin:is(#_a#_b,button):hover{box-shadow:0 6px 16px rgba(107,75,208,.3)}
+
+/* 헤더: Marketplace 메뉴 제목 · Client Case 보라 말풍선 (시안 3. 연보라 #EEEDFE / #3C3489) */
+.hd .mktmenu .mk-h{margin:0 0 12px;font-size:18px;font-weight:800;line-height:1.4;color:#004772}
+.hd .gnav .nav-tip{position:absolute;left:50%;top:calc(100% - 6px);z-index:30;padding:7px 14px;border:1px solid #CDCAF4;border-radius:8px;background:#EEEDFE;box-shadow:0 6px 16px rgba(60,52,137,.16);color:#3C3489;font-size:13px;font-weight:700;line-height:1.4;letter-spacing:0;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-4px);transition:opacity .15s,transform .15s,visibility .15s}
+.hd .gnav .nav-tip::before{content:'';position:absolute;left:50%;top:-5px;width:8px;height:8px;margin-left:-4px;border-top:1px solid #CDCAF4;border-left:1px solid #CDCAF4;background:#EEEDFE;transform:rotate(45deg)}
+.hd .gnav a[aria-current=page] .nav-tip{top:calc(100% + 8px)}
+@media(hover:hover){.hd .gnav a:hover .nav-tip{opacity:1;visibility:visible;transform:translate(-50%,0)}}
+.hd .gnav a:focus-visible .nav-tip{opacity:1;visibility:visible;transform:translate(-50%,0)}
+@media(max-width:700px){.hd .gnav .nav-tip{display:none}}
+@media(prefers-reduced-motion:reduce){.hd .gnav .nav-tip{transition:none}}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .hd .mktmenu .mk-h{color:#eef4f8}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .hd .gnav .nav-tip{border-color:#6a62b8;background:#39336f;box-shadow:0 6px 16px rgba(0,0,0,.4);color:#E6E3FF}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .hd .gnav .nav-tip::before{border-color:#6a62b8;background:#39336f}
+
+/* Agent 수정 폼: 상세 정보 · Skill 연결 접는 칸 */
+.skf2 .ag-dt{border:0;margin:0;padding:0;min-width:0}
+.skf2 .ag-dt2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+@media(max-width:520px){.skf2 .ag-dt2{grid-template-columns:1fr}}
+.skf2 .ag-dt textarea{line-height:1.6}
+.skf2 .ag-lock{display:flex;align-items:flex-start;gap:8px;margin:0 0 18px;padding:12px 14px;border:1px solid #eccb7a;border-radius:10px;background:#fff6dd;font-size:14.5px;font-weight:700;line-height:1.5;color:#6b4700}
+.skf2 .ag-lock svg{flex:none;width:20px;height:20px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.skf2 .ag-dt[disabled] input,.skf2 .ffold-b input[disabled],.skf2 .ag-dt[disabled] select,.skf2 .ag-dt[disabled] textarea,.skf2 .lk-list{background:#f3f5f7!important;border-color:#e1e6ea!important;color:#5b6670!important;-webkit-text-fill-color:#5b6670;opacity:1;cursor:not-allowed}
+.skf2 .lk-list{list-style:none;margin:0;padding:4px 12px;border:1px solid #e1e6ea;border-radius:10px;font-size:15px;line-height:1.5}
+.skf2 .lk-list li{padding:7px 0;overflow-wrap:anywhere}
+.skf2 .lk-list li+li{border-top:1px solid #e1e6ea}
+.skf2 .lkp-on{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:0}
+.skf2 .lkp-on li{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:4px 4px 4px 12px;border-radius:999px;background:#e6edf1;font-size:13.5px;font-weight:600;line-height:1.4;color:#004772}
+.skf2 .lkp-on span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skf2 .lkp-on button{flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+.skf2 .lkp-on button:hover{background:rgba(0,71,114,.12)}
+.skf2 .lkp-on button:focus-visible{outline:2px solid #004772;outline-offset:1px}
+:root[data-theme=dark] .skf2 .ag-lock{background:#3a2f14;border-color:#7a6127;color:#ffdc8c}
+:root[data-theme=dark] .skf2 .ag-dt[disabled] input,:root[data-theme=dark] .skf2 .ffold-b input[disabled],:root[data-theme=dark] .skf2 .ag-dt[disabled] select,:root[data-theme=dark] .skf2 .ag-dt[disabled] textarea,:root[data-theme=dark] .skf2 .lk-list{background:rgba(255,255,255,.05)!important;border-color:#33414b!important;color:#a9b7c2!important;-webkit-text-fill-color:#a9b7c2}
+:root[data-theme=dark] .skf2 .lk-list li+li{border-top-color:#33414b}
+:root[data-theme=dark] .skf2 .lkp-on li{background:#21303a;color:#9cc7e6}
+
+/* Agent 등록 가이드: 카드는 위 '배포 신청하기' 상자와 같은 폭 + 16:9. 내용이 더 길면 카드가 늘어나고, 760px 이하에서는 내용 높이대로 */
+#maker .agd :is(.agd-apply,.agd-deck,.agd-stage){box-sizing:border-box;width:100%}
+#maker .agd .agd-at p{word-break:keep-all}
+@media(min-width:761px){#maker .agd .agd-slide{box-sizing:border-box;min-height:min(709px,calc((100cqw - 72px)*.5625 - 2px))}}
+@media(min-width:761px) and (max-width:900px){#maker .agd .agd-slide{grid-template-columns:minmax(0,180px) minmax(0,1fr)}#maker .agd .agd-body{padding:20px 44px 20px 28px}#maker .agd .agd-body h2{font-size:22px}#maker .agd .agd-lead{font-size:15px}#maker .agd .agd-ico{width:92px;height:92px;border-radius:26px}}
+@media(min-width:1200px){#maker .agd .agd-slide{grid-template-columns:minmax(0,400px) minmax(0,1fr)}#maker .agd .agd-body{zoom:1.2}#maker .agd .agd-no{left:30px;top:20px;font-size:116px}#maker .agd .agd-ico{width:148px;height:148px;border-radius:42px}#maker .agd .agd-ico svg{width:70px;height:70px}#maker .agd .agd-vis::after{width:260px;height:260px}}
+@media(min-width:1020px) and (max-width:1199px){#maker .agd .agd-apply{gap:14px;padding-left:18px}#maker .agd .agd-ai{width:36px}#maker .agd .agd-at{gap:16px}#maker .agd .agd-at p{padding-left:16px;font-size:14px}#maker .agd .agd-apply .agd-cta{padding:0 20px}}
+@media(min-width:1301px){#maker .agd .agd-slide{min-height:min(709px,calc((100cqw - 56px)*.5625 - 2px))}}
+
+/* Agent 수정 폼: 업무 카테고리는 두 줄로 나란히 */
+.skf2 .seg.seg2{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:520px){.skf2 .seg.seg2{grid-template-columns:1fr}}
+
+/* Agent 수정 폼 '연결 에이전트' · '연결된 Skill': '연결된 아이디어'와 같은 모양, 연결한 Skill은 ✕로 뺄 수 있어요 */
+.skf2 .field .sklk{margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.skf2 .sklk .lkp-on{margin:0;min-width:0}
+
+/* 접는 칸 제목 옆 '보기 전용': '선택'과 구분되게 테두리 + 자물쇠 */
+.skf2 .ffold-t em.ro{display:inline-flex;align-items:center;gap:4px;background:none;border:1px dashed #8a98a5;color:#56636f}
+.ffold-t em.ro svg{flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+:root[data-theme=dark] .skf2 .ffold-t em.ro{background:none;border-color:#7d8c99;color:#b9c6d1}

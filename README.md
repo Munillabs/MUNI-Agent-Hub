@@ -175,6 +175,8 @@ Hub가 읽는 열 (배포·심사용 나머지 열은 읽지 않습니다):
 | `LinkedAgents` | 조회 여러 개 (AgentList의 AgentName) | 연결된 Agent |
 | `Skills` | 조회 여러 개 (HubContents의 Title) | 연결된 Skill |
 
+> 💡 나의 작업공간의 'Agent 수정하기' → **상세 정보**에서 사용 모델 · 실행 방식 · `Instructions` · `Config`(`knowledge` · `tools`) · `LinkedAgents`를 고칩니다. `TargetUsers`는 **활용 방법**의 주요 사용자에서 고칩니다. `BuildTool`이 Copilot Studio인 Agent는 이 값들을 모두 보기만 합니다. `TaskArea`(업무 카테고리) · `Output`(결과물) · `Scope`(사용 대상)는 폼 본문에서, `Skills`는 **연결된 Skill**에서 두 제작 도구 모두 고칩니다.
+
 > 💡 `TargetUsers` · `AIModel` · `RunMode` · `RunSchedule`은 [scripts/add-agent-config-columns.js](scripts/add-agent-config-columns.js)를 콘솔에서 실행하면 없는 열만 추가합니다. 열이 없어도 Hub는 동작하고, 그동안은 `Config` JSON에 저장합니다.
 
 **썸네일**(`thumb.*`, Marketplace 카드), **프로필**(`icon.*`, 상세 화면 머리의 정사각형 그림 · Agent와 HTML · 없으면 썸네일을 씀)과 **결과 이미지**(`result1.*` 또는 `result-1.*`, `result2.*` 또는 `result-2.*`)는 항목의 **첨부 파일**입니다. 목록 설정 > 고급 설정에서 **첨부 파일**을, 평점 설정에서 **별 등급**을 켜 주세요.

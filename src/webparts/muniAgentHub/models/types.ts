@@ -52,6 +52,9 @@ export interface IAgent {
   actions: string[];
   linkedAgents: string[];
   linkedSkills: string[];
+  /** 연결 에이전트 · Skill의 목록 번호와 이름 (수정 폼에서 고를 때) */
+  agentRefs: ILinkRef[];
+  skillRefs: ILinkRef[];
   version: string;
   /** 가장 최근 업데이트 기록의 내용 */
   changeNote: string;
@@ -359,6 +362,18 @@ export interface INewSkill {
 }
 
 /** Hub에서 고치는 Agent 소개 (AgentList 항목). 이름 · 지침 · 구성 · 버전은 배포 흐름이 관리해서 여기서 고치지 않습니다 */
+/** 연결한 항목 하나 (조회 열의 번호와 이름) */
+export interface ILinkRef { id: number; title: string }
+/** 수정 폼 '상세 정보'에서 바뀐 값만 (Agent Builder로 만든 Agent만 고칠 수 있어요) */
+export interface IAgentDetailEdit {
+  instructions?: string;
+  /** '이름 · 위치' 줄 (Config JSON 의 knowledge) */
+  knowledge?: string[];
+  /** '이름 · 커넥터' 줄 (Config JSON 의 tools) */
+  actions?: string[];
+  /** 연결 에이전트 (LinkedAgents 조회 열의 번호) */
+  agentIds?: number[];
+}
 export interface IAgentEdit {
   summary: string;
   does: string[];
@@ -369,6 +384,12 @@ export interface IAgentEdit {
   model: string[];
   /** [실행 방식, 실행 조건] 예: ['대화형', '사용자 요청 시'] */
   run: string[];
+  /** 업무 카테고리(TaskArea) · 결과물(Output). 여러 개 선택, 바뀌었을 때만 */
+  areas?: string[];
+  outputs?: string[];
+  detail?: IAgentDetailEdit;
+  /** 연결한 Skill (Skills 조회 열의 번호). 바뀌었을 때만 */
+  skillIds?: number[];
   /** 사용 범위 (AgentList Scope, 여러 개 선택). 없으면 그대로 둡니다 */
   scopes?: string[];
   /** 업데이트 기록에 남길 내용 (폼에서 비우면 바뀐 항목으로 자동으로 채웁니다) */

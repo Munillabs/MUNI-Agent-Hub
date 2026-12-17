@@ -164,7 +164,7 @@ export function SearchOverlay(props: { api: IHubApi; open: boolean; scope: Scope
       if (e.shiftKey && a === F[0]) { e.preventDefault(); F[F.length - 1].focus(); } else if (!e.shiftKey && a === F[F.length - 1]) { e.preventDefault(); F[0].focus(); }
     }
   };
-  const ph = props.scope === 'market' ? '찾고 싶은 Agent, Skill, HTML을 한 번에 검색해 보세요.' : 'Agent, Skill, HTML, 아이디어, 사례를 한 번에 검색해 보세요.';
+  const ph = props.scope === 'market' ? '찾고 싶은 Agent, Skill, HTML을 검색해 보세요' : 'Agent, Skill, HTML, 아이디어, 사례를 검색해 보세요';
   return (
     <div className={'c11-sov' + (props.open ? ' on' : '')} role="dialog" aria-modal="true" aria-label={props.scope === 'market' ? 'Marketplace 검색' : 'Hub 검색'} aria-hidden={!props.open}
       onClick={e => { if (e.target === e.currentTarget) { props.onClose(); } }} onKeyDown={onKey}>

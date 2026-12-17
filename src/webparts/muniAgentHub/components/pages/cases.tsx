@@ -65,7 +65,7 @@ export function CaseLibrary(props: { api: IHubApi }): JSX.Element {
       {api.data.casesError ? <ListError what="Client Case" message={api.data.casesError} /> : <div className="ca">
         <div className="ca-srow">
           <label className="cf-search b4-f">{SearchIcon}<span className="sr">솔루션 검색</span>
-            <input type="search" id="mv-caseQ" placeholder="솔루션 이름이나 업무 키워드로 검색해 보세요." autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
+            <input type="search" id="mv-caseQ" placeholder="솔루션 이름이나 업무 키워드로 검색해 보세요" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
             {q ? <button type="button" className="cf-clear" aria-label="검색어 지우기" onClick={() => setQ('')}>✕</button> : null}
             <button type="button" className="b4-btn b6-sbtn" aria-label="검색" onClick={() => { const el = document.getElementById('mv-caseQ'); if (el) { el.focus(); } }}><Mag /></button></label>
         </div>
