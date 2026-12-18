@@ -1,7 +1,7 @@
 /* Home (MUNIVERSE 시안): 점 지구본 배너 + 검색, 지금 우리 MUNIVERSE를 빛내는 사람들, 처음이라면 이렇게 시작해요(01~04 지그재그) */
 import * as React from 'react';
 import { IAward, IRankRow, awards } from '../../models/activity';
-import { daysSince, newestFirst } from '../../models/rules';
+import { daysSince, monthDay, newestFirst } from '../../models/rules';
 import { HubView, IPerson } from '../../models/types';
 import { IHubApi } from '../api';
 import { Go, KindIco, KindTag } from '../ui';
@@ -26,7 +26,6 @@ function Hl(props: { t: string }): JSX.Element {
   return <>{parts.map((p, i) => /^\[.*\]$/.test(p) ? <span key={i} className="c45-k">{p.slice(1, -1)}</span> : p)}</>;
 }
 const SEARCH_EX = ['회의록 정리', '용어집', '제조 사례', '견적 계산기', '주간 보고 작성기'];
-const ymd = (iso: string): string => (iso || '').slice(0, 10).replace(/-/g, '/');
 
 /** 부문별 1위 카드 순서와 문구 (시안 c15) */
 const HOF: { k: string; u: string; sx: string }[] = [
@@ -130,7 +129,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
   const hero = React.useRef<HTMLElement>(null);
   const cue = React.useRef<HTMLAnchorElement>(null);
   const qIn = React.useRef<HTMLInputElement>(null);
-  useTypingPlaceholder(qIn, 'Hub 전체 검색', SEARCH_EX);
+  useTypingPlaceholder(qIn, '통합 검색', SEARCH_EX);
   // 검색창 펼침 모션: 보일 때마다 다시
   const sf = React.useRef<HTMLLabelElement>(null);
   const [sIn, setSIn] = React.useState(reducedMotion() ? 'b6-in b6-done' : '');
@@ -175,9 +174,9 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
         <span className="blob" style={{ width: 120, height: 120, right: '14%', bottom: -30, transform: 'rotate(12deg)' }} />
         <div className="wrap" style={{ position: 'relative' }}>
           <h1><Hl t={line[0]} /><br /><span className="hl"><Hl t={line[1]} /></span></h1>
-          <InlineSearch api={api} scope="all" formId="mv-homeSearch" className="search" label="Hub 전체 검색" placeholder="Hub 전체 검색"
+          <InlineSearch api={api} scope="all" formId="mv-homeSearch" className="search" label="통합 검색" placeholder="통합 검색"
             labelClass={'b6-sx ' + sIn} labelRef={sf} inputRef={qIn} noClose={true} />
-          <nav className="hero-links" aria-label="Hub 메뉴">
+          <nav className="hero-links" aria-label="주요 메뉴">
             <Go go={api.go} view="market"><b>Marketplace</b><span>{market}개</span></Go>
             <Go go={api.go} view="ideas"><b>Idea Board</b><span>공감 모으는 중 {gathering}개</span></Go>
             <Go go={api.go} view="cases"><b>Client Case</b><span>솔루션 {cases.reduce((n, c) => n + c.solutions.length, 0)}개</span></Go>
@@ -193,7 +192,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
         <section className="zig" aria-labelledby="hub-stH" ref={zig} style={{ '--zp': zp + 'px' } as React.CSSProperties}>
           <h2 id="hub-stH" className="rv">처음이라면 이렇게 시작해요</h2>
           <div className={zr(0, false)}>
-            <div className="zbox rv"><span className="zn">01</span><h3>써 보기</h3><p>필요한 도구와 자료를 찾고, 바로 사용해 보세요</p>
+            <div className="zbox rv"><span className="zn">01</span><h3>써 보기</h3><p>우리 조직에 필요한 도구와 자료를 찾고, 바로 사용해 보세요</p>
               <Go go={api.go} view="market" className="btn pri b6-more b6-home">Marketplace 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}>
               <ul className="zfacts">
@@ -204,7 +203,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
               {fresh.length ? <div className="znew"><p className="znew-h rv">새로 올라왔어요</p>
                 {fresh.map((x, k) => (
                   <Go key={x.k + x.id} go={api.go} view={x.view} id={x.id} className="znew-r rv" style={{ '--d': (k + 1) * 140 + 'ms' } as React.CSSProperties}>
-                    <span className={'zk has-kico ' + KIND[x.k][0]}><KindIco k={x.k} />{KIND[x.k][1]}</span><b>{x.title}</b><em>{ymd(x.created)}</em></Go>
+                    <span className={'zk has-kico ' + KIND[x.k][0]}><KindIco k={x.k} />{KIND[x.k][1]}</span><b>{x.title}</b><em>{monthDay(x.created)}</em></Go>
                 ))}</div> : null}
             </div>
           </div>

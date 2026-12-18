@@ -2,7 +2,7 @@
    종류 탭(전체 · Agent · Skill · HTML)은 머리글 아래 mksub 에 있습니다. */
 import * as React from 'react';
 import { IAgent, IHtmlTool, ISkill } from '../../models/types';
-import { AGENT_TOOLS, SKILL_AREAS, WORK_TYPES, contains, mmdd, newestFirst } from '../../models/rules';
+import { AGENT_TOOLS, SKILL_AREAS, WORK_TYPES, contains, mmdd, monthDay, newestFirst } from '../../models/rules';
 import { IHubApi } from '../api';
 import { Empty, Go, Highlight, IconAgent, IconHtml, IconSkill, KindTag, ListError, Pill } from '../ui';
 import { AgentThumbSvg } from '../mv';
@@ -15,9 +15,24 @@ const hash = (t: string): string => '#' + t.replace(/^#/, '').replace(/\s+/g, ''
 const hashSp = (t: string): string => '#' + t.replace(/^#/, '').trim();
 import { Applied, FilterState, Filters, IFilterGroup, ListSearch, anyOf, feed, heat, hotList } from './common';
 
-/** 리뷰 글(댓글) 수 */
-function commentCount(api: IHubApi, t: 'Agent' | 'Skill' | 'Html', id: number): number {
-  return api.reviews(t, id).filter(r => !!r.body.trim()).length;
+/** 목록 화면의 검색어 · 필터 · 정렬을 지금 방문 기록(history.state.mkList)에 적어 둬요.
+    상세로 갔다가 뒤로 가기로 돌아오면 그대로 다시 열리고, 메뉴로 새로 열면(새 기록) 처음 상태예요 */
+function useKept<T>(key: string, init: T): [T, React.Dispatch<React.SetStateAction<T>>] {
+  const [v, setV] = React.useState<T>(() => {
+    const kept = (window.history.state || {}).mkList;
+    return kept && kept[key] !== undefined ? kept[key] as T : init;
+  });
+  React.useEffect(() => {
+    try {
+      const st = window.history.state || {};
+      window.history.replaceState({ ...st, mkList: { ...(st.mkList || {}), [key]: v } }, '');
+    } catch (e) { /* 무시 */ }
+  }, [key, v]);
+  return [v, setV];
+}
+/** 리뷰 수: 상세 화면의 '리뷰 n'과 같은 수 (별점만 남긴 리뷰도 셈) */
+function reviewCount(api: IHubApi, t: 'Agent' | 'Skill' | 'Html', id: number): number {
+  return api.reviews(t, id).length;
 }
 
 /* ---------- Marketplace 첫 화면 ---------- */
@@ -34,12 +49,12 @@ export function MarketView(props: { api: IHubApi }): JSX.Element {
       <InlineSearch api={api} scope="market" formId="mv-mkSearch" className="search mk-search" title="통합 검색" label="Marketplace 검색" placeholder="찾고 싶은 Agent, Skill, HTML을 검색해 보세요" />
       <div className="fboards sec">
         <section className="fboard" aria-labelledby="hub-fb-hot"><header className="fb-h"><h2 id="hub-fb-hot">지금 인기</h2><span className="fb-sub">최근 30일</span></header>
-          <div className="fb-cols" aria-hidden="true"><span>순위</span><span>구분</span><span>이름</span><span>평점</span><span>댓글</span></div>
+          <div className="fb-cols" aria-hidden="true"><span>순위</span><span>구분</span><span>이름</span><span>평점</span><span>리뷰</span></div>
           <ul className="fb-list">{hot.map((h, k) => (
             <li key={h.kind + h.id}><Go go={api.go} view={h.view} id={h.id}>
               <span className="fb-rk">{(k < 9 ? '0' : '') + (k + 1)}</span><KindTag icon className="fb-k" k={h.kind} />
               <b className="fb-n"><span className="fb-t">{h.title}</span>{h.heat ? <span className="fb-up" aria-label="상승">▲</span> : null}</b>
-              <span className="fb-c3">{h.n ? `★ ${h.avg.toFixed(1)}` : '—'}</span><span className="fb-c4">{commentCount(api, tOf(h.kind), h.id)}</span>
+              <span className="fb-c3">{h.n ? `★ ${h.avg.toFixed(1)}` : '—'}</span><span className="fb-c4">{reviewCount(api, tOf(h.kind), h.id)}</span>
             </Go></li>))}</ul>
           {!hot.length ? <p className="note" style={{ margin: 16 }}>아직 올라온 것이 없어요.</p> : null}
         </section>
@@ -47,7 +62,7 @@ export function MarketView(props: { api: IHubApi }): JSX.Element {
           <div className="fb-cols" aria-hidden="true"><span>게시 날짜</span><span>구분</span><span>이름</span><span>등록자</span></div>
           <ul className="fb-list">{news.map(n => (
             <li key={n.kind + n.id}><Go go={api.go} view={n.view} id={n.id}>
-              <span className="fb-rk">{mmdd(n.date)}</span><KindTag icon className="fb-k" k={n.kind} />
+              <span className="fb-rk">{monthDay(n.date)}</span><KindTag icon className="fb-k" k={n.kind} />
               <b className="fb-n"><span className="fb-t">{n.title}</span>{isNew(n.date) ? <span className="fb-newtag">new!</span> : null}</b>
               <span className="fb-c3">{n.who}</span>
             </Go></li>))}</ul>
@@ -75,7 +90,7 @@ const scopeSel = (sel?: string[]): string[] | undefined => sel ? sel.map(x => SC
 const AGENT_WORKS: string[] = WORK_TYPES.concat(WORK_TYPES.indexOf('기타') < 0 ? ['기타'] : []);
 const workOk = (sel: string[] | undefined, types: string[]): boolean => !sel || !sel.length
   || sel.some(s => s === '기타' ? (!types.length || types.indexOf('기타') >= 0 || types.some(t => WORK_TYPES.indexOf(t) < 0)) : types.indexOf(s) >= 0);
-/* Agent 결과물 형태: 목록에 적힌 값(답변 · 문서 초안 · 표 …)을 이 묶음으로 나눠 걸러요 */
+/* Agent 결과물 유형: 목록에 적힌 값(답변 · 문서 초안 · 표 …)을 이 묶음으로 나눠 걸러요 */
 const AGENT_OUTS: string[] = ['결과물 없음(채팅 응답)', '문서(Word)', '스프레드시트(Excel)', '프레젠테이션(PowerPoint)', '메일·Teams 메시지', 'HTML', '이미지', '오디오·영상', '코드', '기타'];
 function outGroup(v: string): string {
   const x = (v || '').toLowerCase();
@@ -139,7 +154,7 @@ export function AgentCard(props: { api: IHubApi; agent: IAgent; q?: string }): J
         <h3><Go go={api.go} view="agent" id={a.id} className="stretch" style={{ textDecoration: 'none' }}><Highlight text={a.title} q={props.q || ''} /></Go></h3>
         <p><Highlight text={a.summary} q={props.q || ''} /></p>
         <div className="bpills">{a.tool ? <Pill>{hashSp(a.tool)}</Pill> : null}</div>
-        <div className="ft"><span>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</span><span>리뷰 {commentCount(api, 'Agent', a.id)}</span></div>
+        <div className="ft"><span>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</span><span>리뷰 {reviewCount(api, 'Agent', a.id)}</span></div>
       </div>
     </article>
   );
@@ -147,17 +162,17 @@ export function AgentCard(props: { api: IHubApi; agent: IAgent; q?: string }): J
 const AGENT_FILTERS: IFilterGroup[] = [
   { k: 'work', label: '업무 카테고리', items: AGENT_WORKS, open: true },
   { k: 'tool', label: '제작 도구', items: AGENT_TOOLS, single: true },
-  { k: 'out', label: '결과물 형태', items: AGENT_OUTS },
+  { k: 'out', label: '결과물 유형', items: AGENT_OUTS },
   SCOPE_GROUP,
   { k: 'skill', label: 'Skill 사용 여부', items: ['사용함', '사용 안 함'], single: true },
   STAR_GROUP
 ];
 export function AgentStore(props: { api: IHubApi }): JSX.Element {
   const { api } = props;
-  const [q, setQ] = React.useState('');
-  const [fl, setFl] = React.useState<FilterState>({});
-  const [sort, setSort] = React.useState('hot');
-  const [more, setMore] = React.useState(6);
+  const [q, setQ] = useKept('agent.q', '');
+  const [fl, setFl] = useKept<FilterState>('agent.fl', {});
+  const [sort, setSort] = useKept('agent.sort', 'hot');
+  const [more, setMore] = useKept('agent.more', 6);
   const rows = api.data.agents.filter(a => {
     const sk = fl.skill && fl.skill[0];
     return anyOf(fl.tool, [a.tool]) && workOk(fl.work, a.workTypes) && anyOf(fl.out, a.outputs.map(outGroup)) && anyOf(scopeSel(fl.scope), a.scopes)
@@ -244,9 +259,9 @@ const SKILL_FILTERS: IFilterGroup[] = [
 ];
 export function SkillStore(props: { api: IHubApi }): JSX.Element {
   const { api } = props;
-  const [q, setQ] = React.useState('');
-  const [fl, setFl] = React.useState<FilterState>({});
-  const [sort, setSort] = React.useState('hot');
+  const [q, setQ] = useKept('skill.q', '');
+  const [fl, setFl] = useKept<FilterState>('skill.fl', {});
+  const [sort, setSort] = useKept('skill.sort', 'hot');
   const rows = api.data.skills.filter(s => anyOf(fl.tool, s.tools) && anyOf(fl.area, s.areas) && anyOf(fl.kind, [s.kind]) && anyOf(extSel(fl.ext), [s.ext])
     && anyOf(scopeSel(fl.scope), s.scopes) && starOk(fl.star, api.rating('Skill', s.id).avg)
     && (!q.trim() || [s.title, s.summary, s.purpose, s.usage, s.fileName].some(x => contains(x, q.trim()))))
@@ -313,9 +328,9 @@ const HTML_FILTERS: IFilterGroup[] = [
 ];
 export function HtmlStore(props: { api: IHubApi }): JSX.Element {
   const { api } = props;
-  const [q, setQ] = React.useState('');
-  const [fl, setFl] = React.useState<FilterState>({});
-  const [sort, setSort] = React.useState('hot');
+  const [q, setQ] = useKept('html.q', '');
+  const [fl, setFl] = useKept<FilterState>('html.fl', {});
+  const [sort, setSort] = useKept('html.sort', 'hot');
   const rows = api.data.htmls.filter(h => {
     const text = [h.title, h.summary, h.workType, h.area, h.output, h.does.join(' ')].join(' ');
     return madeOk(fl.made, h.tools) && anyOf(fl.area, h.areas) && anyOf(fl.kind, [h.workType]) && anyOf(scopeSel(fl.scope), h.scopes)

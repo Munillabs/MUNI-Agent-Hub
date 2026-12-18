@@ -43,6 +43,8 @@ export interface IHubApi {
   addReview(t: TargetType, id: number, rating: number, body: string): Promise<boolean>;
   /** 내 리뷰의 별점·내용 고치기 */
   editReview(reviewId: string, rating: number, body: string): Promise<boolean>;
+  /** 내 리뷰 삭제 (Agent · Skill · HTML) */
+  deleteReview(reviewId: string): Promise<boolean>;
 
   /* 아이디어 */
   makers(ideaId: number): IPerson[];

@@ -1,6 +1,6 @@
 /* Idea Board (시안 그대로): 포스트잇 붙이기(한 줄 + 자세한 내용), 모집 중 · 제작 중 · 완성 · 보관함 / 아이디어 상세 */
 import * as React from 'react';
-import { IIdea, IPerson, IReaction } from '../../models/types';
+import { ICaseRef, IIdea, IPerson, IReaction } from '../../models/types';
 import { IDEA_ARCHIVE_DAYS, IDEA_CATS, IDEA_CAT_DESC, IDEA_CAT_PAL, IDEA_SCRAP, daysSince, daysToArchive, first, ideaStart, isEmail, mmdd } from '../../models/rules';
 import { IHubApi } from '../api';
 import { Avatar, Crumb, Empty, Go, ListError, Modal, OwnerActs, meCrumb, THUMB } from '../ui';
@@ -131,7 +131,7 @@ function FinishModal(props: { api: IHubApi; idea: IIdea; onClose: () => void; on
           {kind === 'link' ? (
             <div className="field"><label htmlFor="hub-fpick-url">결과물 주소</label>
               <input id="hub-fpick-url" type="url" inputMode="url" placeholder="https://" value={url} autoFocus={true} onChange={e => { setUrl(e.target.value); }} />
-              <span className="hint">Hub 밖에 있는 결과물이면 주소를 넣어 주세요. https:// 로 시작해야 해요.</span></div>
+              <span className="hint">MUNIVERSE 밖에 있는 결과물이면 주소를 넣어 주세요. https:// 로 시작해야 해요.</span></div>
           ) : <>
             <label className="fpick-q"><span className="sr">결과물 검색</span>
               <input type="search" placeholder="이름이나 소개로 찾기" value={q} autoFocus={true} onChange={e => setQ(e.target.value)} /></label>
@@ -361,11 +361,17 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
   const openCompose = (): void => { setComposing(true); setTimeout(() => { const t = document.getElementById('mv-noteText'); if (t) { t.focus(); } }, 0); };
   const closeCompose = (): void => { setComposing(false); setErr(''); };
   // Marketplace 빈 화면 · 사례에서 넘어오면 미리 걸러 둔 조건으로 시작합니다 (한 번 쓰면 비움)
+  // 그 밖에는 카테고리 필터 · 사례 조건 · 정렬을 지금 방문 기록(history.state.ideaList)에서 꺼내요:
+  // 아이디어를 열었다가 '뒤로'를 누르면 고른 필터 그대로, 메뉴로 새로 열면(새 기록) 처음 상태예요
   const preset = api.ideaPreset;
-  const [fcat, setFcat] = React.useState(preset && preset.cat ? preset.cat : '');
-  const [fcase, setFcase] = React.useState(preset ? preset.caseRef : undefined);
+  const kept = preset ? undefined : (window.history.state || {}).ideaList;
+  const [fcat, setFcat] = React.useState<string>(preset ? (preset.cat || '') : kept && typeof kept.cat === 'string' ? kept.cat : '');
+  const [fcase, setFcase] = React.useState(preset ? preset.caseRef : kept ? kept.caseRef as ICaseRef | undefined : undefined);
   React.useEffect(() => { if (api.ideaPreset) { api.clearIdeaPreset(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [sort, setSort] = React.useState<'new' | 'likes' | 'makers'>('new');
+  const [sort, setSort] = React.useState<'new' | 'likes' | 'makers'>(kept && (kept.sort === 'likes' || kept.sort === 'makers') ? kept.sort : 'new');
+  React.useEffect(() => {
+    try { window.history.replaceState({ ...(window.history.state || {}), ideaList: { cat: fcat, caseRef: fcase, sort } }, ''); } catch (e) { /* 무시 */ }
+  }, [fcat, fcase, sort]);
   const [colW, setColW] = React.useState(0);
   const wallRef = React.useRef<HTMLDivElement>(null);
   const linkRef = React.useRef<HTMLInputElement>(null);

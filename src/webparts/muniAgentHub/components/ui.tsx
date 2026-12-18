@@ -176,7 +176,7 @@ export function StarInput(props: { value: number; onChange: (n: number) => void;
 export function RatingSummary(props: { reviews: IReaction[]; avg: number; n: number }): JSX.Element {
   return (
     <div className="rating">
-      <div><div className="big">{props.n ? props.avg.toFixed(1) : '–'}</div><span style={{ fontSize: 13, color: 'var(--ink2)' }}>5점 만점 · 평가 {props.n}개</span></div>
+      <div><div className="big">{props.n ? props.avg.toFixed(1) : '–'}</div><span style={{ fontSize: 13, color: 'var(--ink2)' }}>5점 만점 (리뷰 {props.reviews.length}개)</span></div>
       <div className="bars">
         {[5, 4, 3, 2, 1].map(s => {
           const c = props.reviews.filter(r => Math.round(r.rating || 0) === s).length;
@@ -237,7 +237,7 @@ export function ReviewRow(props: { r: IReaction; me?: number; badge?: string; on
       <span>{lines.length > 1 ? lines.slice(1).join(' ') + ' · ' : ''}<Person p={r.author} />{r.created ? ' · ' + mmdd(r.created) : ''}</span></span>
       {props.onLike ? <CommentLike r={r} onToggle={props.onLike} /> : null}
       {props.onEdit ? (
-        <button type="button" className="rv-edit" onClick={open} aria-label="내 리뷰 고치기" title="고치기">
+        <button type="button" className="rv-edit" onClick={open} aria-label="내 리뷰 수정하기" title="수정하기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" /></svg>
         </button>
       ) : null}

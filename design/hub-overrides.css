@@ -2298,3 +2298,20 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 .skf2 .ffold-t em.ro{display:inline-flex;align-items:center;gap:4px;background:none;border:1px dashed #8a98a5;color:#56636f}
 .ffold-t em.ro svg{flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 :root[data-theme=dark] .skf2 .ffold-t em.ro{background:none;border-color:#7d8c99;color:#b9c6d1}
+
+/* 홈 '빛내는 사람들'의 인기 Agent 칸: 칸 전체를 눌러 그 Agent 상세로 (링크가 칸을 덮게) */
+#home .c15-hof li.c15-ag{position:relative;cursor:pointer}
+#home .c15-hof li.c15-ag .stretch{position:static}
+#home .c15-hof li.c15-ag .stretch::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:2}
+#home .c15-hof li.c15-ag .stretch:focus-visible{outline:none}
+#home .c15-hof li.c15-ag:has(.stretch:focus-visible){outline:3px solid var(--brand);outline-offset:2px}
+
+/* 상세 > 업데이트 기록 머리글(버전 · 업데이트 내용 · 업데이트 날짜)은 굵게 */
+.vl-cols span{font-weight:700!important}
+/* 리뷰 수정하기: '취소'를 '수정 저장' 단추와 같은 줄 가운데에 (입력 칸이 여러 줄로 늘어나도 첫 줄에 맞춰요) */
+.c16-row .c16-cx{flex:none;height:56px;display:inline-flex;align-items:center;align-self:flex-start;padding:0 4px}
+@media(max-width:600px){.c16-row .c16-cx{height:48px}}
+
+/* 다크 모드에서도 'Idea Board에 올리기' 메모지(밝은 종이) 안 글씨는 라이트와 같은 검정 */
+:root[data-theme=dark]:is(#_d,html) .ci-note textarea{color:#2b2b2b!important;-webkit-text-fill-color:#2b2b2b!important;caret-color:#2b2b2b!important;background:transparent!important}
+:root[data-theme=dark]:is(#_d,html) .ci-note .ci-cnt{color:#6b6b6b!important}

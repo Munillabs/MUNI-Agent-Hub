@@ -290,7 +290,7 @@ export function Globe(props: { pins: IGlobePin[]; dark: boolean; boxRef: React.R
             ctx.globalAlpha = pn.la * fade; ctx.textBaseline = 'alphabetic';
             const halo = (t: string, xx: number, yy: number): void => { ctx.lineJoin = 'round'; ctx.strokeStyle = DKM ? 'rgba(11,20,28,.9)' : 'rgba(255,255,255,.9)'; ctx.lineWidth = 3; ctx.strokeText(t, xx, yy); };
             ctx.font = FN(600, 12.5); const nw = ctx.measureText(nm).width;
-            const sub = mk ? `${mk}의 ${kn}` : kn;
+            const sub = mk ? `${kn} | ${mk} 제작` : kn;
             ctx.font = FN(400, 11); const mw = ctx.measureText(sub).width;
             const tw = Math.max(nw, mw), len = 34;
             let ex = r[0] + sg * len; const ey = Math.max(96, Math.min(H - 64, r[1]));

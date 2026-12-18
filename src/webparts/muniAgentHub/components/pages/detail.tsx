@@ -1,7 +1,7 @@
 /* 상세 화면 (시안 그대로): Agent · Skill · HTML — 머리말, 요약 지표, 탭(개요 · 상세 정보 · 리뷰 · 업데이트 기록) */
 import * as React from 'react';
 import { HubView, IAgent, IHtmlTool, IIdea, IImage, IPerson, ISkill, IVersion, TargetType } from '../../models/types';
-import { extLabel, first, isEmail, isHttpsUrl, mmdd, splitLines, ymd } from '../../models/rules';
+import { extLabel, first, isEmail, isHttpsUrl, mmdd, scopeName, splitLines, ymd } from '../../models/rules';
 import { IHubApi } from '../api';
 import { Clamp, Crumb, DetailTabs, Empty, Go, OwnerActs, RatingSummary, ideaStep, meCrumb, useViewportPin, THUMB } from '../ui';
 import { Person } from '../persona';
@@ -140,12 +140,19 @@ function Reviews(props: { api: IHubApi; t: TargetType; id: number; mine: boolean
     if (ok) { reset(); if (tx.current) { tx.current.style.height = ''; } }
   };
   const hideForm = iHave && !edit;
+  /** 내 리뷰 삭제 (확인 창을 거쳐요). 고치던 리뷰를 지우면 고치기 칸도 닫아요 */
+  const askRemove = (rid: string): void => {
+    api.confirm({
+      title: '이 리뷰를 삭제할까요?', body: '삭제한 리뷰는 복구할 수 없어요.', ok: '삭제', cancel: '취소',
+      onOk: () => { api.deleteReview(rid).then(ok => { if (ok && edit === rid) { reset(); } }, () => undefined); }
+    });
+  };
   return (
     <>
       <div className="sec-h c45-rvh" style={{ marginTop: 8 }}><h2>리뷰 {list.length}</h2></div>
       <RatingSummary reviews={list} avg={r.avg} n={r.n} />
       <form className={'c16-form' + (edit ? ' c16-edit' : '')} noValidate hidden={hideForm} onSubmit={e => { e.preventDefault(); submit().catch(() => undefined); }}>
-        <h3 className="c16-h" id={`hub-c16L-${props.id}`}>{edit ? '리뷰 고치기' : '리뷰 작성하기'}</h3>
+        <h3 className="c16-h" id={`hub-c16L-${props.id}`}>{edit ? '리뷰 수정하기' : '리뷰 작성하기'}</h3>
         <div className="c16-box">
           <div className="c16-stars" role="radiogroup" aria-labelledby={`hub-c16L-${props.id}`} ref={starRef}>
             {[1, 2, 3, 4, 5].map(v => (
@@ -177,7 +184,7 @@ function Reviews(props: { api: IHubApi; t: TargetType; id: number; mine: boolean
               {x.commentId ? <button type="button" className={'c37-like' + (x.likedByMe ? ' on' : '')} aria-pressed={!!x.likedByMe} aria-label={`좋아요 ${x.likes || 0}개`} onClick={() => api.toggleCommentLike(x.id)}>{THUMB}<span>{x.likes || 0}</span></button> : null}
               <p className="c35-who"><span className="cav b9-av" aria-hidden="true">{badge && badge !== 'photo' ? <BadgeMedal k={badge} size={22} ribbon={false} /> : <span className="c35-ini">{name.trim().charAt(0)}</span>}</span><b>{name}</b>{my ? <span className="cown">내 리뷰</span> : null}</p>
               <p className="chead c35-ft"><small>{x.created ? mmdd(x.created) : ''}</small>
-                {my ? <span className="c16-act"><button type="button" onClick={() => { setEdit(x.id); setN(st); setText(x.body); setErr(''); window.setTimeout(() => { if (tx.current) { tx.current.focus(); fit(tx.current); } }, 0); }}>수정</button></span> : null}</p>
+                {my ? <span className="c16-act"><button type="button" onClick={() => { setEdit(x.id); setN(st); setText(x.body); setErr(''); window.setTimeout(() => { if (tx.current) { tx.current.focus(); fit(tx.current); } }, 0); }}>수정</button><button type="button" onClick={() => askRemove(x.id)}>삭제</button></span> : null}</p>
             </div></li>
           );
         }) : <li className="cempty">아직 리뷰가 없어요.</li>}
@@ -203,7 +210,7 @@ function Updates(props: { api: IHubApi; t: 'Agent' | 'Skill' | 'Html'; id: numbe
     // 시안 c44: 버전 | 내용 | 날짜(오른쪽 회색). 최신이 맨 위.
     // Skill · HTML은 수정 창과 같은 저장된 버전(1.0, 1.1 …), Agent는 같은 형식으로 순서를 매겨요 (가장 오래된 기록이 1.0, 배포 버전은 올리면 보여요)
     <>
-      <div className="vl-cols"><span>버전</span><span>업데이트 내용</span><span>업데이트 일</span></div>
+      <div className="vl-cols"><span>버전</span><span>업데이트 내용</span><span>업데이트 날짜</span></div>
       <ul className="vlist big">
         {rows.map((v, k) => <li key={k} data-c44="1">{props.t === 'Agent' ? <b title={v.version ? `배포 버전: ${v.version}` : undefined}>{`1.${rows.length - 1 - k}`}</b> : <b>{v.version || '—'}</b>}<span className="c44-tx">{v.note || '—'}{props.t === 'Skill' && props.fileName && k === 0 ? ` (${props.fileName})` : ''}</span><span className="c44-dt">{mmdd(v.date)}</span></li>)}
       </ul>
@@ -250,9 +257,9 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
         </div>
       </header>
       <dl className="dp-meta">
-        <div><dt>평점</dt><dd><a href={`#${ib}-p-rv`} className="mlink" onClick={e => { e.preventDefault(); setTab('rv'); }}>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</a><span className="mh-cnt">(평가 {r.n}개)</span></dd></div>
-        <div><dt>카테고리</dt><dd className="mh-cat">{a.workType || '—'}</dd></div>
-        <div><dt>결과물</dt><dd>{a.output || '—'}</dd></div>
+        <div><dt>평점</dt><dd><a href={`#${ib}-p-rv`} className="mlink" onClick={e => { e.preventDefault(); setTab('rv'); }}>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</a><span className="mh-cnt">(리뷰 {api.reviews('Agent', a.id).length}개)</span></dd></div>
+        <div><dt>업무 카테고리</dt><dd className="mh-cat">{a.workType || '—'}</dd></div>
+        <div><dt>결과물 유형</dt><dd>{a.output || '—'}</dd></div>
         <div><dt>최근 업데이트</dt><dd>{mmdd(a.modified)}</dd></div>
       </dl>
       <DetailTabs idBase={ib} label="Agent 상세" value={tab} onChange={setTab}
@@ -274,12 +281,12 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
                 })}</ul></section>
             ) : null}
           </div>
-          <aside className="dp-side"><div className="box"><h3>정보</h3>
+          <aside className="dp-side"><div className="box"><h3>기본 정보</h3>
             <table className="kv"><tbody>
               <tr><th>담당자</th><td><Person p={a.owner} /></td></tr>
               <tr><th>부 담당자</th><td>{a.sponsor ? <Person p={a.sponsor} /> : '—'}</td></tr>
               <tr><th>처음 등록</th><td>{ymd(a.created)}</td></tr>
-              <tr><th>사용 대상</th><td>{a.scopes.length ? a.scopes.map(s => s.replace(/\s*(업무용|용)$/, '')).join(' · ') : '—'}</td></tr>
+              <tr><th>사용 대상</th><td>{a.scopes.length ? a.scopes.map(scopeName).join(' · ') : '—'}</td></tr>
               <LinkedIdeaRow api={api} kind="agent" id={a.id} title={a.title} />
             </tbody></table>
             <AskBtn api={api} who={[a.owner, a.sponsor]} label="담당자에게 Teams로 문의하기" tip={a.sponsor ? '담당자, 부 담당자에게 Teams 채팅을 열어요' : '담당자에게 Teams 채팅을 열어요'} /></div></aside>
@@ -364,8 +371,8 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
         </div>
       </header>
       <dl className="dp-meta">
-        <div><dt>평점</dt><dd><a href={`#${ib}-p-rv`} className="mlink" onClick={e => { e.preventDefault(); setTab('rv'); }}>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</a><span className="mh-cnt">(평가 {r.n}개)</span></dd></div>
-        <div><dt>카테고리</dt><dd className="mh-cat">{k.area || '—'}</dd></div>
+        <div><dt>평점</dt><dd><a href={`#${ib}-p-rv`} className="mlink" onClick={e => { e.preventDefault(); setTab('rv'); }}>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</a><span className="mh-cnt">(리뷰 {api.reviews('Skill', k.id).length}개)</span></dd></div>
+        <div><dt>업무 카테고리</dt><dd className="mh-cat">{k.area || '—'}</dd></div>
         <div><dt>공유 형식</dt><dd>{extLabel(k.ext)}</dd></div>
         <div><dt>최근 업데이트</dt><dd>{mmdd(k.modified)}</dd></div>
       </dl>
@@ -392,11 +399,11 @@ export function SkillPage(props: { api: IHubApi; skill?: ISkill }): JSX.Element 
             {!fon ? null : (!readable ? <p className="note">{fon && (fon.ext === 'zip' || fon.ext === 'skill') ? '묶음 파일(.zip · .skill)은' : 'Word 문서는'} '파일 다운로드'로 받아 확인해 주세요.</p> : err ? <p className="note">{err}</p> : text === undefined ? <p className="note">파일을 불러오는 중이에요</p> : <Clamp text={text} more="전체 보기" />)}
           </section>
         </div>
-        <aside className="dp-side"><div className="box"><h3>정보</h3>
+        <aside className="dp-side"><div className="box"><h3>기본 정보</h3>
           <table className="kv"><tbody>
             <tr><th>등록자</th><td><Person p={k.author} /></td></tr>
             <tr><th>처음 등록</th><td>{ymd(k.created)}</td></tr>
-            <tr><th>사용 대상</th><td>{k.scope || '—'}</td></tr>
+            <tr><th>사용 대상</th><td>{(k.scopes && k.scopes.length ? k.scopes : (k.scope || '').split(/\s*[·,]\s*/).filter(x => !!x)).map(scopeName).join(' · ') || '—'}</td></tr>
             {/* 활용 도구는 이제 입력받지 않아요. 예전에 고른 값이 있을 때만 보여요 */}
             {k.tools.length ? <tr><th>활용 도구</th><td>{k.tools.map((t, i) => <React.Fragment key={t}>{i ? <br /> : null}{t}</React.Fragment>)}</td></tr> : null}
             <LinkedIdeaRow api={api} kind="skill" id={k.id} title={k.title} />
@@ -456,9 +463,9 @@ export function HtmlPage(props: { api: IHubApi; tool?: IHtmlTool }): JSX.Element
         </div>
       </header>
       <dl className="dp-meta">
-        <div><dt>평점</dt><dd><a href={`#${ib}-p-rv`} className="mlink" onClick={e => { e.preventDefault(); setTab('rv'); }}>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</a><span className="mh-cnt">(평가 {r.n}개)</span></dd></div>
+        <div><dt>평점</dt><dd><a href={`#${ib}-p-rv`} className="mlink" onClick={e => { e.preventDefault(); setTab('rv'); }}>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</a><span className="mh-cnt">(리뷰 {api.reviews('Html', h.id).length}개)</span></dd></div>
         <div><dt>업무 카테고리</dt><dd className="mh-cat">{h.area || '—'}</dd></div>
-        <div><dt>결과물</dt><dd>{h.output || '—'}</dd></div>
+        <div><dt>결과물 유형</dt><dd>{h.output || '—'}</dd></div>
         <div><dt>최근 업데이트</dt><dd>{mmdd(h.modified)}</dd></div>
       </dl>
       <DetailTabs idBase={ib} label="HTML 상세" value={tab} onChange={setTab} tabs={[{ k: 'ov', label: '개요' }, { k: 'rv', label: '리뷰', n: r.n }, { k: 'up', label: '업데이트 기록' }]} />
@@ -482,11 +489,11 @@ export function HtmlPage(props: { api: IHubApi; tool?: IHtmlTool }): JSX.Element
             </section>
           ) : null}
         </div>
-        <aside className="dp-side"><div className="box"><h3>정보</h3>
+        <aside className="dp-side"><div className="box"><h3>기본 정보</h3>
           <table className="kv"><tbody>
             <tr><th>등록자</th><td><Person p={h.author} /></td></tr>
             <tr><th>처음 등록</th><td>{ymd(h.created)}</td></tr>
-            <tr><th>사용 대상</th><td>{h.scopes.length ? h.scopes.map(s => s.replace(/\s*(업무용|용)$/, '')).join(' · ') : '—'}</td></tr>
+            <tr><th>사용 대상</th><td>{h.scopes.length ? h.scopes.map(scopeName).join(' · ') : '—'}</td></tr>
             {/* 제작 도구는 이제 입력받지 않아요. 예전에 고른 값이 있을 때만 보여요 */}
             {h.madeWith ? <tr><th>제작 도구</th><td>{h.madeWith}</td></tr> : null}
             <LinkedIdeaRow api={api} kind="html" id={h.id} title={h.title} />

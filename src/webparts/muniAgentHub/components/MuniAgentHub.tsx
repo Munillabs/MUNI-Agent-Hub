@@ -93,6 +93,8 @@ const PAGE_ID: { [v: string]: string } = {
 };
 /** Home 자동 새로 고침 간격 (1분) */
 const REFRESH_MS = 60000;
+/** Client Case '사례 데이터 Excel' 버튼이 여는 주소 (웹 파트 설정 '사례 데이터 Excel 주소'를 비워 두면 이것). MuniAgentHub 사이트의 사례 데이터 Excel 파일 */
+const CASE_EXCEL_URL = 'https://munilabskr.sharepoint.com/:x:/s/MuniAgentHub/cQoH5eCD6lBHTJAbu40zivY8EgUB1lCq4k1KF8F9RE5oS00Tdw';
 const EMPTY: IHubData ={ agents: [], ideas: [], cases: [], reactions: [], skills: [], htmls: [] };
 /** 작성 중인 폼을 닫을 때 묻는 창 */
 const CLOSE_ASK = { title: '이대로 닫을까요?', body: '지금까지 작성한 내용은 저장되지 않아요.', ok: '닫기', cancel: '계속 작성' };
@@ -160,6 +162,18 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
   const [menu, setMenu] = React.useState<'' | 'market' | 'account' | 'notif'>('');
   const [readState, setReadState] = React.useState<IReadState>({ ids: [], all: '', del: [] });
   const rootRef = React.useRef<HTMLDivElement>(null);
+  /* 스크롤 위치 기억: 보던 위치를 지금 기록(history.state.hubY)에 적어 두었다가, 뒤로·앞으로 가기로 돌아오면 그 위치로 되돌려요 */
+  const saveTimer = React.useRef(0);
+  /** 되돌릴 위치 (뒤로 가기 직후 ~ 되돌리기 끝날 때까지). 이 동안에는 위치를 새로 적지 않아요 */
+  const restoreY = React.useRef<number | undefined>(undefined);
+  /** 뒤로·앞으로 가기마다 1씩 올라, 같은 화면으로 돌아와도 위치를 되돌리게 해요 */
+  const [backTick, setBackTick] = React.useState(0);
+  const saveScroll = React.useCallback((y?: number): void => {
+    window.clearTimeout(saveTimer.current);
+    if (restoreY.current !== undefined) { return; }
+    const v = y === undefined ? scrollTopOf(scrollHostOf(rootRef.current)) : y;
+    try { window.history.replaceState({ ...(window.history.state || {}), hubY: Math.round(v) }, ''); } catch (e) { /* 무시 */ }
+  }, []);
   /* 프로필 패널이 놓일 자리 = Hub가 실제로 보이는 영역 (웹 파트 상자 ∩ 스크롤 상자 ∩ 창, 위쪽 막대 아래).
      패널이 브라우저 화면 전체가 아니라 서비스 안에 담기게 합니다. */
   const [paneBox, setPaneBox] = React.useState<{ top: number; bottom: number; left: number; right: number } | undefined>(undefined);
@@ -255,7 +269,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       const [d, n] = await Promise.all([service.loadAll(), service.recordVisit(m.id, m.email).then(v => v, () => undefined)]);
       setData(n ? { ...d, visits: { ...(d.visits || {}), [m.id]: { name: m.name, count: n } } } : d);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Hub 데이터를 불러오지 못했어요.');
+      setError(e instanceof Error ? e.message : '데이터를 불러오지 못했어요.');
     } finally {
       setLoading(false);
     }
@@ -326,6 +340,10 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
         } });
         return;
       }
+      window.clearTimeout(saveTimer.current);
+      const y = (window.history.state || {}).hubY;
+      restoreY.current = typeof y === 'number' ? y : undefined;
+      if (restoreY.current !== undefined) { setBackTick(n => n + 1); }
       setRoute(readHash()); setModal(undefined); setMenu('');
     };
     window.addEventListener('popstate', onHash);
@@ -343,8 +361,10 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     if (r.from && RESULT_VIEWS.indexOf(view) >= 0) { r.fromIdea = cur.view === 'idea' ? cur.id : cur.view === view && cur.id === id ? cur.fromIdea : undefined; }
     // Idea Board 탭(ideaTab)은 그 기록에만 남겨요: 메뉴 등으로 새로 여는 Idea Board는 첫 탭부터.
     // 보드에서 아이디어·결과물로 들어간 길에는 보던 탭(ideaTabBack)을 들고 다니다가, 경로의 'Idea Board'로 돌아갈 때 다시 열어요
+    restoreY.current = undefined;
+    saveScroll();
     const prev = window.history.state || {};
-    const st = { ...prev }; delete st.ideaTab; delete st.ideaTabBack;
+    const st = { ...prev }; delete st.ideaTab; delete st.ideaTabBack; delete st.hubY; delete st.mkList; delete st.ideaList;
     const back = cur.view === 'ideas' ? prev.ideaTab : prev.ideaTabBack;
     if (back) {
       if (view === 'ideas') { if (cur.view === 'idea' || cur.from === 'ideas') { st.ideaTab = back; } }
@@ -357,7 +377,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     setRoute(r);
     const el = rootRef.current;
     if (el && el.getBoundingClientRect().top < 0) { el.scrollIntoView({ block: 'start' }); }
-  }, []);
+  }, [saveScroll]);
   /** Idea Board를 열 때 미리 걸러 둘 조건 (Marketplace 빈 화면의 카테고리, 사례의 '관련 아이디어 n개 보기') */
   const [ideaPreset, setIdeaPreset] = React.useState<IIdeaPreset | undefined>(undefined);
   const goHome = (): void => { go('home'); load().catch(() => undefined); };
@@ -373,7 +393,31 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
 
   /* 머리글: 홈 맨 위에서는 바탕 없음(hm-top), 홈에서는 스크롤해도 투명(c19-clear), 스크롤하면 b3-scr */
   const [hdTop, setHdTop] = React.useState(true);
-  useScrollTick(rootRef, y => { const t = y <= 4; setHdTop(p => p === t ? p : t); }, [route.view]);
+  useScrollTick(rootRef, y => {
+    const t = y <= 4; setHdTop(p => p === t ? p : t);
+    if (restoreY.current === undefined) { window.clearTimeout(saveTimer.current); saveTimer.current = window.setTimeout(() => saveScroll(y), 150); }
+  }, [route.view]);
+  /* 뒤로·앞으로 가기로 돌아오면 적어 둔 위치로. 내용이 늦게 차서 끝까지 못 내려가면 잠깐(최대 1.5초) 다시 시도하고,
+     그 사이 사용자가 직접 스크롤하면 멈춰요 */
+  React.useEffect(() => {
+    const y = restoreY.current;
+    if (y === undefined) { return undefined; }
+    let raf = 0;
+    const until = Date.now() + 1500;
+    const stop = (): void => {
+      window.cancelAnimationFrame(raf); restoreY.current = undefined;
+      ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(n => window.removeEventListener(n, stop, true));
+    };
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(n => window.addEventListener(n, stop, true));
+    const step = (): void => {
+      const host = scrollHostOf(rootRef.current);
+      if (host === window) { window.scrollTo(0, y); } else { (host as HTMLElement).scrollTop = y; }
+      if (Math.abs(scrollTopOf(host) - y) < 2 || Date.now() > until) { stop(); return; }
+      raf = window.requestAnimationFrame(step);
+    };
+    step();
+    return stop;
+  }, [backTick]);
   useReveal(rootRef, route.view + ':' + (route.id || '') + ':' + (loading ? 'l' : 'r'));
 
   /* 푸터 고정 (시안 c71): 내용이 짧은 화면(예: 상세 > 업데이트 기록)에서도 푸터가 화면 맨 아래에 있게,
@@ -518,6 +562,25 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       const mine: IReaction = { ...saved, rating, author: saved.author && saved.author.id ? saved.author : meAsPerson(), created: saved.created || new Date().toISOString() };
       setData(d => ({ ...d, reactions: d.reactions.filter(x => !(removed && x.id === rid)).concat([mine]) }));
       toast(removed ? '리뷰를 고쳤어요' : '고친 리뷰를 올렸어요. 이전 리뷰는 지우지 못했어요.');
+      return true;
+    } catch (e) { fail(e); return false; }
+  };
+
+  /** 내 리뷰 삭제. 리뷰 글(항목 댓글)을 지우고, 별점(목록의 별 등급, 1인 1개)은
+      남은 내 리뷰가 있으면 그 중 가장 최근 별점으로, 없으면 지워요 (안 지우면 다시 읽을 때 '별점만' 리뷰로 되살아나요) */
+  const deleteReview = async (rid: string): Promise<boolean> => {
+    const old = first(data.reactions, x => x.id === rid);
+    if (!me || !old || old.targetType === 'Idea' || !isMe(old.author)) { return false; }
+    const t = old.targetType;
+    try {
+      if (old.commentId) { await service.removeComment(t, old.targetId, old.commentId); }
+      const left = data.reactions.filter(x => x.id !== rid && x.targetType === t && x.targetId === old.targetId && x.kind === '리뷰' && isMe(x.author) && x.id.indexOf('rt:') !== 0)
+        .sort((x, y) => (y.created || '').localeCompare(x.created || ''));
+      let starLeft = false;
+      if (left.length) { if (left[0].rating) { await service.setRating(t, old.targetId, left[0].rating).catch(() => undefined); } }
+      else { await service.clearRating(t, old.targetId).catch(() => { starLeft = true; }); }
+      setData(d => ({ ...d, reactions: d.reactions.filter(x => x.id !== rid && !(!left.length && x.targetType === t && x.targetId === old.targetId && x.kind === '리뷰' && isMe(x.author) && x.id.indexOf('rt:') === 0)) }));
+      toast(starLeft ? '리뷰를 삭제했어요. 별점은 지우지 못했어요.' : '리뷰를 삭제했어요');
       return true;
     } catch (e) { fail(e); return false; }
   };
@@ -668,6 +731,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     rating: (t, id) => ratingOf(reviewsOf(t, id)),
     addReview,
     editReview,
+    deleteReview,
     makers: id => { const i = first(data.ideas, x => x.id === id); return i ? i.makers : []; },
     started: id => { const i = first(data.ideas, x => x.id === id); return i && i.startedOn ? { who: i.lead, date: i.startedOn } : undefined; },
     // 진행 책임자 구분 없이, 함께 만드는 사람이면 누구나 완성 · 중지할 수 있어요
@@ -812,7 +876,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       if (isHttpsUrl(u)) { window.open(u, '_blank', 'noopener'); toast('Teams에서 Launch Desk가 열려요'); } else { soon('Launch Desk 연결'); }
     },
     openCaseExcel: () => {
-      const u = (props.caseExcelUrl || '').trim();
+      const u = (props.caseExcelUrl || '').trim() || CASE_EXCEL_URL;
       if (isHttpsUrl(u)) { window.open(u, '_blank', 'noopener'); } else { soon('사례 데이터 Excel'); }
     },
     soon,
@@ -941,7 +1005,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       const t = modal.target;
       modalTitle = '오류 신고';
       modalWidth = 640;
-      modalSub = `${t.title} · 받는 사람: ${t.owner ? `담당자 ${t.owner.name}` : 'Hub 관리자'}${t.owner && props.adminEmail ? ' · 참조: Hub 관리자' : ''}`;
+      modalSub = `${t.title} · 받는 사람: ${t.owner ? `담당자 ${t.owner.name}` : '관리자'}${t.owner && props.adminEmail ? ' · 참조: 관리자' : ''}`;
       modalBody = <ReportForm target={t} adminEmail={props.adminEmail || ''} reporter={api.me.name} onCancel={closeModal} onSent={() => { closeModal(); toast('메일 앱을 열었어요. 화면 캡처를 첨부해 보내 주세요'); }} />;
     }
   }
@@ -977,7 +1041,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
               {nav('cases', <IconCases />, 'Client Case', undefined, '고객사 전용 솔루션')}
             </nav>
             <div className="util">
-              <a role="button" tabIndex={0} href="#search" aria-haspopup="dialog" aria-label="Hub 검색" onClick={e => { e.preventDefault(); search(''); }}
+              <a role="button" tabIndex={0} href="#search" aria-haspopup="dialog" aria-label="통합 검색" onClick={e => { e.preventDefault(); search(''); }}
                 onKeyDown={e => { if (e.key === ' ') { e.preventDefault(); search(''); } }}><IconSearch />검색</a>
               {/* 다크 모드 스위치: 검색 오른쪽 */}
               <ThemeSwitch dark={theme === 'dark'} onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
@@ -1014,10 +1078,10 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
 
       <main ref={mainRef} className="page on" id={'mv-' + PAGE_ID[route.view]} data-hub-page={PAGE_ID[route.view]} aria-label={TITLES[route.view] || 'Home'}>
         {error ? (
-          <div className="wrap"><div className="state err-state" role="alert"><b>Hub를 불러오지 못했어요</b><p>{error}</p>
+          <div className="wrap"><div className="state err-state" role="alert"><b>MUNIVERSE를 불러오지 못했어요</b><p>{error}</p>
             <button type="button" className="btn" onClick={() => { load().catch(() => undefined); }}>다시 시도</button></div></div>
         ) : loading && !api ? (
-          <div className="wrap"><div className="state" aria-busy="true"><span className="spin" aria-hidden="true" /><p>MUNI AI Hub를 불러오는 중이에요</p></div></div>
+          <div className="wrap"><div className="state" aria-busy="true"><span className="spin" aria-hidden="true" /><p>MUNIVERSE를 불러오는 중이에요</p></div></div>
         ) : <>
           {data.reactionsError ? <div className="wrap"><p className="note" role="status" style={{ margin: '16px 0 0', color: '#b42318' }}>별점 · 공감 · 댓글 일부를 불러오지 못했어요. {data.reactionsError}</p></div> : null}
           {body}
@@ -1029,10 +1093,10 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
         /* 홈이 아닌 화면: 예전처럼 한 줄짜리 작은 푸터 (도움말 링크 + 저작권) */
         <footer className="sfoot" ref={footRef}><div className="wrap"><nav aria-label="도움말">
           <a href="#guide" onClick={e => { e.preventDefault(); go('maker'); }}>Agent 등록 가이드</a>
-          <a href="#" onClick={e => { e.preventDefault(); soon('Hub 운영 기준'); }}>Hub 운영 기준</a>
+          <a href="#" onClick={e => { e.preventDefault(); soon('운영 기준'); }}>운영 기준</a>
           <a href="#" onClick={e => { e.preventDefault(); soon('문의 채널'); }}>문의 (Teams 채널)</a>
           <a href="#" onClick={e => { e.preventDefault(); soon('개인정보·보안 안내'); }}>개인정보·보안 안내</a>
-        </nav><span>© MUNI LABS · AI Hub</span></div></footer>
+        </nav><span>© 2026 MUNI LABS. All rights reserved.</span></div></footer>
       ) : (
       /* 홈: 사이트맵 푸터 */
       <footer className="sfoot smap" ref={footRef}><div className="wrap">
@@ -1057,9 +1121,9 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
             <div className="smap-bot">
               <nav className="smap-pol" aria-label="운영 안내">
                 <a href="#" className="em" onClick={e => { e.preventDefault(); soon('개인정보·보안 안내'); }}>개인정보·보안 안내</a>
-                <a href="#" onClick={e => { e.preventDefault(); soon('Hub 운영 기준'); }}>Hub 운영 기준</a>
+                <a href="#" onClick={e => { e.preventDefault(); soon('운영 기준'); }}>운영 기준</a>
               </nav>
-              <span className="smap-copy">© MUNI LABS · AI Hub</span>
+              <span className="smap-copy">© 2026 MUNI LABS. All rights reserved.</span>
             </div>
           </div>
         </div>

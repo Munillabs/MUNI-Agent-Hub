@@ -143,7 +143,7 @@ export function awards(d: IHubData, me: IPerson, now: Date): IAward[] {
       tieLabels: [{ label: '조회', fmt: n => n + '회' }, { label: '평가', fmt: n => n + '개' }, { label: '리뷰 글', fmt: n => n + '개' }] },
     { k: 'review', title: '리뷰 마스터', icon: '⭐', crit: '다른 사람 Agent·Skill·HTML에 남긴 리뷰 + 아이디어에 남긴 댓글 수', unit: '리뷰', rows: rank(reviewer) },
     { k: 'share', title: '공유 MVP', icon: '📚', crit: 'Marketplace에 올린 Skill·HTML 수', unit: 'Skill·HTML 공유', rows: rank(sharer) },
-    { k: 'visit', title: '단골 방문자', icon: '👣', crit: 'Hub를 방문한 날 수 (하루에 한 번만 셈)', unit: '방문', rows: rank(visitor), fmt: n => n + '일' }
+    { k: 'visit', title: '단골 방문자', icon: '👣', crit: 'MUNIVERSE를 방문한 날 수 (하루에 한 번만 셈)', unit: '방문', rows: rank(visitor), fmt: n => n + '일' }
   ];
   list.forEach(a => {
     if (a.k === 'pop') {

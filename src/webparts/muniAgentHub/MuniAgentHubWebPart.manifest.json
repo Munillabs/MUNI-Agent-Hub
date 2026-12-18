@@ -12,7 +12,7 @@
   "preconfiguredEntries": [{
     "groupId": "5c03119e-3074-46fd-976b-c60198311f70",
     "group": { "default": "Advanced" },
-    "title": { "default": "MUNI AI Hub" },
+    "title": { "default": "MUNIVERSE" },
     "description": { "default": "Agent·Skill을 찾고, 아이디어를 모으고, 사례를 나눕니다." },
     "officeFabricIconFontName": "Robot",
     "properties": {

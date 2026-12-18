@@ -213,6 +213,18 @@ export function daysSince(iso: string, now: Date): number {
   return Math.max(0, Math.floor((now.getTime() - d.getTime()) / 86400000));
 }
 /** ISO 날짜 → 'YYYY/MM/DD' (화면 표시용. 이름은 예전 MM/DD 때 그대로) */
+/** '새로 올라왔어요'(Marketplace 전체 · 홈 01)의 게시 날짜: MM/DD. 다른 화면은 mmdd(yyyy/mm/dd) */
+/** 사용 대상(Scope 열 값) → 화면 이름 (필터와 같은 이름) */
+export function scopeName(v: string): string {
+  const s = (v || '').trim();
+  return /^사내/.test(s) ? '사내 구성원' : /^고객/.test(s) ? '고객사 및 외부 사용자' : s;
+}
+export function monthDay(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) { return ''; }
+  const p = (n: number): string => (n < 10 ? '0' : '') + n;
+  return p(d.getMonth() + 1) + '/' + p(d.getDate());
+}
 export function mmdd(iso: string): string {
   const d = new Date(iso);
   if (isNaN(d.getTime())) { return ''; }
@@ -220,12 +232,12 @@ export function mmdd(iso: string): string {
   // MUNIVERSE 시안(c43): 화면의 날짜는 모두 yyyy/mm/dd
   return d.getFullYear() + '/' + (m < 10 ? '0' : '') + m + '/' + (day < 10 ? '0' : '') + day;
 }
-/** ISO 날짜 → 'YYYY-MM-DD' */
+/** ISO 날짜 → 'YYYY/MM/DD' (화면 날짜는 모두 이 형식) */
 export function ymd(iso: string): string {
   const d = new Date(iso);
   if (isNaN(d.getTime())) { return ''; }
   const m = d.getMonth() + 1, day = d.getDate();
-  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  return d.getFullYear() + '/' + (m < 10 ? '0' : '') + m + '/' + (day < 10 ? '0' : '') + day;
 }
 export function newestFirst(a: string, b: string): number {
   return (b || '').localeCompare(a || '');

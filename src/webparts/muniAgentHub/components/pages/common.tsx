@@ -12,14 +12,24 @@ export type FilterState = { [k: string]: string[] };
 
 export function Filters(props: { groups: IFilterGroup[]; value: FilterState; onChange: (v: FilterState) => void; note?: React.ReactNode; idBase: string; label: string }): JSX.Element {
   const set = (k: string, v: string[]): void => { const n = { ...props.value }; n[k] = v; props.onChange(n); };
+  // 펼친 묶음: 처음에는 open 표시한 묶음만. 머리의 '모두 펼치기'로 한 번에 펼치고, 다 펼쳐져 있으면 '모두 접기'
+  // (선택 지우기는 목록 위 선택 칩 줄의 '모두 지우기'에 있어요)
+  const [opened, setOpened] = React.useState<{ [k: string]: boolean }>(() => {
+    const o: { [k: string]: boolean } = {};
+    props.groups.forEach(g => { o[g.k] = !!g.open; });
+    return o;
+  });
+  const allOpen = props.groups.every(g => !!opened[g.k]);
+  const openAll = (on: boolean): void => { const o: { [k: string]: boolean } = {}; props.groups.forEach(g => { o[g.k] = on; }); setOpened(o); };
   return (
     <aside className="filters drill" aria-label={props.label}>
-      <div className="fhead"><b>필터</b><button type="button" className="freset" onClick={() => props.onChange({})}>모두 지우기</button></div>
+      <div className="fhead"><b>필터</b><button type="button" className="freset" aria-expanded={allOpen} onClick={() => openAll(!allOpen)}>{allOpen ? '모두 접기' : '모두 펼치기'}</button></div>
       {props.groups.map(g => {
         const cur = props.value[g.k] || [];
         const n = g.single ? (cur[0] && cur[0] !== '전체' ? 1 : 0) : cur.length;
         return (
-          <details key={g.k} className="fd" open={g.open}>
+          <details key={g.k} className="fd" open={!!opened[g.k]}
+            onToggle={e => { const on = (e.currentTarget as HTMLDetailsElement).open; setOpened(o => o[g.k] === on ? o : { ...o, [g.k]: on }); }}>
             <summary><span>{g.label}</span>{n ? <em className="fdn">{n}</em> : null}<i className="chev" aria-hidden="true" /></summary>
             <fieldset><legend className="sr">{g.label}</legend>
               {(g.single ? ['전체'].concat(g.items) : g.items).map((x, i) => (

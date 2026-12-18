@@ -166,14 +166,14 @@ export function SearchOverlay(props: { api: IHubApi; open: boolean; scope: Scope
   };
   const ph = props.scope === 'market' ? '찾고 싶은 Agent, Skill, HTML을 검색해 보세요' : 'Agent, Skill, HTML, 아이디어, 사례를 검색해 보세요';
   return (
-    <div className={'c11-sov' + (props.open ? ' on' : '')} role="dialog" aria-modal="true" aria-label={props.scope === 'market' ? 'Marketplace 검색' : 'Hub 검색'} aria-hidden={!props.open}
+    <div className={'c11-sov' + (props.open ? ' on' : '')} role="dialog" aria-modal="true" aria-label={props.scope === 'market' ? 'Marketplace 검색' : '통합 검색'} aria-hidden={!props.open}
       onClick={e => { if (e.target === e.currentTarget) { props.onClose(); } }} onKeyDown={onKey}>
       {props.open ? (
         <div className="c11-sbox" ref={box}>
           <p className="sx-foot"><button type="button" className="c11-x" onClick={props.onClose}>닫기</button></p>
           <form className="c11-sf" role="search" onSubmit={e => { e.preventDefault(); if (!qq) { if (inp.current) { inp.current.focus(); } return; } saveRecent(qq); const r = box.current && box.current.querySelector('.sx-row') as HTMLElement; if (r) { r.focus(); } }}>
             <svg className="c11-ic" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6" /><path d="M10.5 10.5L14 14" /></svg>
-            <label className="sr" htmlFor="mv-c11Q">{props.scope === 'market' ? 'Marketplace 검색' : 'Hub 검색'}</label>
+            <label className="sr" htmlFor="mv-c11Q">{props.scope === 'market' ? 'Marketplace 검색' : '통합 검색'}</label>
             <input id="mv-c11Q" ref={inp} type="text" enterKeyHint="search" name="q" autoComplete="off" placeholder={ph} aria-controls="mv-sxRes" value={q} onChange={e => { setQ(e.target.value); setF('all'); }} />
             <button type="button" className="sx-clr" aria-label="검색어 지우기" hidden={!q} onClick={() => { setQ(''); if (inp.current) { inp.current.focus(); } }}>✕</button>
             <button type="submit" aria-label="검색"><Mag size={18} /></button>

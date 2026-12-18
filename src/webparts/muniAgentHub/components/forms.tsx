@@ -5,7 +5,7 @@ import {
   CASE_INDUSTRIES, CASE_USES, HTML_KINDS, HTML_MAX_BYTES, HTML_OUTPUTS, IDEA_CATS, IDEA_CAT_DESC, IDEA_SCRAP, OUTPUTS, REPORT_KINDS, SCOPES, SKILL_AREAS, SKILL_EXTS, SKILL_PACK_MAX_BYTES, SKILL_KINDS, SKILL_MAX_BYTES,
   RUN_CHAT_WHEN, RUN_MODES, SOLUTION_KINDS, WORK_TYPES, agentDetailLocked,
   compareVersion, extOf, fileSize, first, isEmail, isVersion, looksLikeSecret, nextVersion, periodLabel, periodOptions,
-  splitLines
+  splitLines, ymd
 } from '../models/rules';
 
 import { AgentThumbSvg } from './mv';
@@ -256,7 +256,7 @@ function uploadFailure(e: unknown, lib: string, cols: string[]): IUploadFailure 
       '이름이 다르면 웹 파트 설정의 목록 이름을 맞춰 주세요.'] };
   }
   if (status === 401 || status === 403) {
-    return { title: '올릴 권한이 없어요', detail: msg, tips: [`'${lib}'에 편집(기여) 권한이 필요해요. Hub 관리자에게 권한을 요청해 주세요.`] };
+    return { title: '올릴 권한이 없어요', detail: msg, tips: [`'${lib}'에 편집(기여) 권한이 필요해요. 관리자에게 권한을 요청해 주세요.`] };
   }
   if (err.stage === 'file' && /(attach|첨부)/i.test(msg)) {
     return { title: '파일을 첨부하지 못했어요', detail: msg, tips: [
@@ -277,7 +277,7 @@ function uploadFailure(e: unknown, lib: string, cols: string[]): IUploadFailure 
   }
   return { title: err.stage === 'file' ? '파일을 올리지 못했어요' : 'SharePoint에 저장하지 못했어요', detail: msg, tips: [
     '잠시 뒤 다시 올려 주세요.',
-    '계속 안 되면 아래 \'자세한 내용\'을 Hub 관리자에게 보내 주세요.'] };
+    '계속 안 되면 아래 \'자세한 내용\'을 관리자에게 보내 주세요.'] };
 }
 function UploadError(props: { f?: IUploadFailure }): JSX.Element {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -1080,7 +1080,7 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
     { const l = splitLines(f.does); const m = checkLines(l, { what: '이런 일을 해요', min: 1, max: DOES_MAX, len: 80 }); if (m) { e.does = m; } else if (l.some(looksLikeSecret)) { e.does = SECRET_MSG; } }
     { const m = checkText(f.changeNote, { what: '변경 내용', max: 120, req: pub }); if (m) { e.changeNote = m; } }
     if (SHOW_HTML_KIND && !f.workType) { e.workType = '종류를 골라 주세요.'; }
-    if (!f.output.trim()) { e.output = '결과물을 골라 주세요.'; }
+    if (!f.output.trim()) { e.output = '결과물 유형을 골라 주세요.'; }
     if (!f.area) { e.area = '업무 카테고리를 골라 주세요.'; }
     if (f.makerNote.trim().length > 1000) { e.makerNote = `1000자 이하로 적어 주세요. (지금 ${f.makerNote.trim().length}자)`; }
     else if (looksLikeSecret(f.makerNote)) { e.makerNote = SECRET_MSG; }
@@ -1153,7 +1153,7 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
         <Field id="hub-ht-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-ht-desc" maxLength={SUMMARY_MAX} placeholder="예: 품목·수량만 넣으면 표준 단가로 견적표 작성" value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
         <div className="row2">
           <Field id="hub-ht-area" k="area" label="업무 카테고리" req={true} errors={errors}><select id="hub-ht-area" value={f.area} title={f.area ? IDEA_CAT_DESC[f.area] : undefined} onChange={e => set('area', e.target.value)} {...inv(errors, 'area')}><option value="">선택해 주세요</option>{SKILL_AREAS.map(x => <option key={x}>{x}</option>)}</select></Field>
-          <Field id="hub-ht-out" k="output" label="결과물" req={true} errors={errors}><select id="hub-ht-out" value={f.output} onChange={e => set('output', e.target.value)} {...inv(errors, 'output')}><option value="">선택해 주세요</option>{HTML_OUTPUTS.concat(f.output && HTML_OUTPUTS.indexOf(f.output) < 0 ? [f.output] : []).map(x => <option key={x}>{x}</option>)}</select></Field>
+          <Field id="hub-ht-out" k="output" label="결과물 유형" req={true} errors={errors}><select id="hub-ht-out" value={f.output} onChange={e => set('output', e.target.value)} {...inv(errors, 'output')}><option value="">선택해 주세요</option>{HTML_OUTPUTS.concat(f.output && HTML_OUTPUTS.indexOf(f.output) < 0 ? [f.output] : []).map(x => <option key={x}>{x}</option>)}</select></Field>
         </div>
         {SHOW_HTML_KIND ? <Field id="hub-ht-type" k="workType" label="종류" req={true} errors={errors}><select id="hub-ht-type" value={f.workType} onChange={e => set('workType', e.target.value)} {...inv(errors, 'workType')}><option value="">선택해 주세요</option>{HTML_KINDS.map(x => <option key={x}>{x}</option>)}</select></Field> : null}
         <Field id="hub-ht-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} errors={errors}><LinesInput max={DOES_MAX} id="hub-ht-does" placeholder="예: 품목 · 수량만 넣으면 표준 단가로 견적표를 만들어요 (Enter로 다음 항목)" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="내용 추가" /></Field>
@@ -1334,14 +1334,14 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Skill
         <Field id="hub-ag-pr" k="prompts" label={<>이렇게 말해 보세요<Req /><span className="lmax">최대 {PROMPTS_MAX}개</span></>} hint="한 칸에 '제목|프롬프트' 형식으로 써 주세요. 상세 화면에서 위에 제목, 아래에 프롬프트로 보여요" errors={errors}><LinesInput max={PROMPTS_MAX} id="hub-ag-pr" value={f.prompts} onChange={v => set('prompts', v)} invalid={!!errors.prompts} add="내용 추가" /></Field>
         <CheckSet id="hub-ag-area" k="area" label="업무 카테고리" req={true} hint="해당하는 카테고리를 모두 선택해 주세요." className="seg2" options={WORK_TYPES} tip={IDEA_CAT_DESC} value={areas} error={errors.area}
           onChange={v => { setAreas(v); setErrors(er => { const n = { ...er }; delete n.area; return n; }); }} />
-        <CheckSet id="hub-ag-out" k="output" label="결과물" hint="이 Agent가 만들어 주는 결과물을 모두 선택해 주세요." options={OUTPUTS} value={outs} onChange={setOuts} />
+        <CheckSet id="hub-ag-out" k="output" label="결과물 유형" hint="이 Agent가 만들어 주는 결과물을 모두 선택해 주세요." options={OUTPUTS} value={outs} onChange={setOuts} />
         <fieldset className={'field' + (errors.scope ? ' bad' : '')} data-f="scope" style={{ border: 0, padding: 0, margin: '0 0 20px' }} aria-describedby="hub-ag-scope-h"><legend>사용 대상<Req /></legend>
           <span className="scope-hint" id="hub-ag-scope-h">해당하는 대상을 모두 선택해 주세요.</span>
           <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
             <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => { setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x)); setErrors(er => { const n = { ...er }; delete n.scope; return n; }); }} /> {scopeLabel(x)}</label>
           ))}</div><span className="err">{errors.scope}</span></fieldset>
         <div className="aglock" aria-label="고칠 수 없는 정보">
-          {[['담당자', cur.owner ? cur.owner.name : '—'], ['부 담당자', cur.sponsor ? cur.sponsor.name : '—'], ['처음 등록', (cur.created || '').slice(0, 10) || '—']].map(([k, v]) => (
+          {[['담당자', cur.owner ? cur.owner.name : '—'], ['부 담당자', cur.sponsor ? cur.sponsor.name : '—'], ['처음 등록', ymd(cur.created || '') || '—']].map(([k, v]) => (
             <div key={k} className="aglock-r"><span className="aglock-k">{k}</span><span className="aglock-v" aria-disabled="true">{v}</span></div>
           ))}
         </div>
@@ -1650,7 +1650,7 @@ export function ReportForm(props: { target: IReportTarget; adminEmail: string; r
     const e: Errors = {};
     if (!f.kind) { e.kind = '문제 종류를 골라 주세요.'; }
     if (!f.what.trim()) { e.what = '내용을 적어 주세요.'; }
-    if (!to && !cc) { e.what = '받는 사람 메일 주소가 없어요. 웹 파트 설정에 Hub 관리자 메일을 넣어 주세요.'; }
+    if (!to && !cc) { e.what = '받는 사람 메일 주소가 없어요. 웹 파트 설정에 관리자 메일을 넣어 주세요.'; }
     setErrors(e);
     if (Object.keys(e).length) { focusFirstError(ref.current); return; }
     // 메일 앱(mailto)은 글자만 넘길 수 있어서, 접수 메일처럼 구역을 나눈 텍스트 서식으로 씁니다

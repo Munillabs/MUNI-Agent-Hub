@@ -102,7 +102,7 @@ export class HubService {
       throw new HubError(`'${listTitle}' 목록을 찾을 수 없습니다. 사이트에 목록이 있는지, 웹 파트 설정의 목록 이름이 맞는지 확인해 주세요.`, 404, listTitle);
     }
     if (res.status === 401 || res.status === 403) {
-      throw new HubError(`${listTitle ? `'${listTitle}' 목록에 ` : ''}접근 권한이 없습니다. Hub 운영 담당자에게 권한을 요청해 주세요.`, res.status, listTitle);
+      throw new HubError(`${listTitle ? `'${listTitle}' 목록에 ` : ''}접근 권한이 없습니다. 운영 담당자에게 권한을 요청해 주세요.`, res.status, listTitle);
     }
     throw new HubError(detail || `SharePoint 요청이 실패했습니다 (${res.status}).`, res.status, listTitle);
   }
@@ -492,7 +492,7 @@ export class HubService {
     const f = await this.getJson(`${this.listUrl(list)}/fields/getbyinternalnameortitle('OpsStatus')?$select=Choices,TypeAsString`, list);
     const opts: string[] = (f && f.Choices) || [];
     const to = opts.filter(c => /중단/.test(c))[0] || opts.filter(c => /폐기/.test(c))[0];
-    if (!to) { throw new HubError("AgentList 운영 상태(OpsStatus)에 '중단'이나 '폐기' 값이 없어 Hub에서 내릴 수 없어요. 목록 관리자에게 알려 주세요.", 400, list); }
+    if (!to) { throw new HubError("AgentList 운영 상태(OpsStatus)에 '중단'이나 '폐기' 값이 없어 MUNIVERSE에서 내릴 수 없어요. 목록 관리자에게 알려 주세요.", 400, list); }
     // 선택(Choice)은 값 하나, 여러 개 선택(MultiChoice)은 배열로 저장합니다
     await this.merge(list, id, { OpsStatus: f && f.TypeAsString === 'MultiChoice' ? [to] : to });
     return to;
@@ -901,6 +901,10 @@ export class HubService {
   /** 내 별점 (1~5). 이미 매겼으면 바뀝니다. */
   public setRating(t: 'Agent' | 'Skill' | 'Html', itemId: number, rating: number): Promise<void> {
     return this.reputation(t, 'SetRating', itemId, Math.max(1, Math.min(5, Math.round(rating))));
+  }
+  /** 내 별점 지우기 (0으로 매기면 SharePoint가 내 평가를 없애요) */
+  public clearRating(t: 'Agent' | 'Skill' | 'Html', itemId: number): Promise<void> {
+    return this.reputation(t, 'SetRating', itemId, 0);
   }
   /** 항목 댓글 달기 (Agent·Skill·HTML 리뷰 글, 아이디어 댓글) */
   public async addComment(t: TargetType, itemId: number, text: string): Promise<IReaction> {

@@ -40,7 +40,7 @@ export function BadgeDialog(props: { api: IHubApi; series: ISeriesState[]; stepI
         <div id="mv-bdgDlgIn">
           <div className="b3-k"><span className="bdg-em"><BadgeArt art={b.art} on={on} hidden={b.hid} /></span><h2 id="hub-bdgDlgT">{q ? '???' : b.n}</h2>
             {meta.length ? <p className="b3-meta2">{meta.join(' · ')}</p> : null}
-            {q ? <p className="b3-guide">어떻게 받는지는 비밀이에요.<br />Hub를 쓰다 보면 우연히 받아요.</p>
+            {q ? <p className="b3-guide">어떻게 받는지는 비밀이에요.<br />MUNIVERSE를 쓰다 보면 우연히 받아요.</p>
               : on ? <>
                 <p className="b3-guide">{b.d}.{b.date ? <small>{dateOf(b.date)}에 획득했어요</small> : null}</p>
                 {nextAfter ? <><p className="b3-guide b3-nextg"><span className="b3-how">다음 단계: {nextAfter.n}</span>{nextAfter.c}.</p>{bar(nextAfter)}</> : x.again ? <p className="b3-guide b3-nextg"><small>{x.again}</small></p> : null}
@@ -86,7 +86,7 @@ export function BadgesPage(props: { api: IHubApi; series: ISeriesState[]; pick: 
   const tabRef = React.useRef<HTMLDivElement>(null);
   return (
     <div className="wrap">
-      <div className="ptop"><div><h1>배지 모음</h1><p>Hub에서 한 일이 배지로 남아요. 받은 배지 하나를 골라 프로필 배지로 쓸 수 있어요</p></div>
+      <div className="ptop"><div><h1>배지 모음</h1><p>MUNIVERSE에서 한 일이 배지로 남아요. 받은 배지 하나를 골라 프로필 배지로 쓸 수 있어요</p></div>
         <div className="bdg-sum"><div><span className="bdg-big" id="mv-bdgCnt">{got}<span>/ {all.length}</span></span><small>전체의 {all.length ? Math.round(got / all.length * 100) : 0}%를 모았어요</small></div>
           <div className="bdg-rep"><span className="bdg-em" style={{ width: 52, height: 52 }}>{rep && rep.top ? <BadgeArt art={rep.top.art} on={true} /> : null}</span>
             <span><small>프로필 배지</small><b>{rep && rep.top ? rep.top.n : '아직 없어요'}</b><button type="button" onClick={props.onOpenProfile}>바꾸기</button></span></div></div>
@@ -130,7 +130,7 @@ export function BadgesPage(props: { api: IHubApi; series: ISeriesState[]; pick: 
             return (
               <div key={c.k} className="b4-k ba-k"><h3>{c.n}<span>{L.filter(b => b.have).length} / {L.length}</span></h3>
                 {c.k === 'hidden' ? <>
-                  <p className="ba-hhow">조건은 비밀이에요. Hub를 여러 방법으로 쓰다 보면 뜻밖에 받아요.</p>
+                  <p className="ba-hhow">조건은 비밀이에요. MUNIVERSE를 여러 방법으로 쓰다 보면 뜻밖에 받아요.</p>
                   <ul className="bdg-cells ba-hid">{L.map(b => <Cell key={b.id} b={b} next={false} onOpen={setOpen} />)}</ul>
                 </> : S.map(s => {
                   const ni = s.steps.findIndex(b => !b.have);
