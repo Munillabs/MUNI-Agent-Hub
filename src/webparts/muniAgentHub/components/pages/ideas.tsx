@@ -644,7 +644,7 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
             </> : !editing ? <span className="who"><Av p={i.author} me={api.me.id} badge={api.avatarOf(i.author)} /><b><Person p={i.author} fallback="" /></b><span>{days ? `${days}일 전 올림` : '오늘 올림'}</span></span> : null}
             {!editing && i.caseRef ? <span className="ib3-srcw ci-srcw">📚 Client Case · {(() => { const ref = i.caseRef!; const c = first(api.data.cases, x => x.id === ref.caseId); const k = c ? c.solutions.map(x => x.name).indexOf(ref.sol) : -1;
               return c ? <Go go={api.go} view="case" id={c.id} sub={k > 0 ? k : undefined}>{ref.sol} →</Go> : <span>{ref.sol}</span>; })()}</span> : null}
-            {!editing && srcUrl(i) ? <span className="ib3-srcw"><span className="ids-reflab">참고 링크</span><a className="ib3-src" href={srcUrl(i)} target="_blank" rel="noopener noreferrer">{LINK}원문 보기</a></span> : null}
+            {!editing && srcUrl(i) ? <span className="ib3-srcw"><span className="ids-reflab">참고 링크</span><a className="ib3-src" href={srcUrl(i)} target="_blank" rel="noopener noreferrer">{LINK}<span className="ib3-url">{srcUrl(i)}</span></a></span> : null}
             {!editing && mine && !srcUrl(i) ? <button type="button" className="ids-addlink" onClick={() => startEdit(true)}>{LINK}참고한 링크 추가</button> : null}
             {editing ? (
               <label className="ids-elink">{LINK}<span className="sr">참고 링크 (선택)</span>

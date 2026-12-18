@@ -301,6 +301,11 @@ export function compareVersion(a: string, b: string): number {
   }
   return 0;
 }
+/** Agent 화면 버전: 업데이트 기록 순서로 1.0, 1.1, 1.2 … (상세 화면 '업데이트 기록' 탭과 같은 번호) */
+export function agentVersion(a: { releases: { version: string; note: string }[]; version: string }): string {
+  const n = a.releases.length || (a.version ? 1 : 0);
+  return n ? `1.${n - 1}` : '1.0';
+}
 /** 다음 버전 제안: 1.0 → 1.1, 1.2.3 → 1.2.4 */
 export function nextVersion(v: string): string {
   if (!isVersion(v)) { return '1.0'; }

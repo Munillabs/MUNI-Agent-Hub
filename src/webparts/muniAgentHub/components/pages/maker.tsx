@@ -47,6 +47,7 @@ function GuideDoc(props: { api: IHubApi }): JSX.Element {
   const { api } = props;
   const [cur, setCur] = React.useState('top');
   const root = React.useRef<HTMLDivElement>(null);
+  const toc = React.useRef<HTMLElement>(null);
   const jump = (k: string): void => {
     const el = document.getElementById(idOf(k));
     if (el) { el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); }
@@ -66,6 +67,16 @@ function GuideDoc(props: { api: IHubApi }): JSX.Element {
       const sh = host === window ? document.documentElement.scrollHeight : (host as HTMLElement).scrollHeight;
       if (scrollTopOf(host) + vh >= sh - 4) { k = 's2'; }
       setCur(p => p === k ? p : k);
+      // 목차 고정: SharePoint 안쪽 상자에서는 sticky가 풀릴 수 있어 직접 위치를 맞춰요
+      const nav = toc.current, box = root.current;
+      if (nav && box) {
+        let y = 0;
+        if (window.matchMedia('(min-width:761px)').matches) {
+          const r = box.getBoundingClientRect();
+          y = Math.max(0, Math.min(top + 96 - r.top, r.height - nav.offsetHeight));
+        }
+        nav.style.transform = y ? 'translateY(' + Math.round(y) + 'px)' : '';
+      }
     };
     const on = (): void => { if (!raf) { raf = window.requestAnimationFrame(spy); } };
     const rehost = (): void => { const h = scrollHostOf(root.current); if (h !== host) { host.removeEventListener('scroll', on); host = h; host.addEventListener('scroll', on, { passive: true } as AddEventListenerOptions); } on(); };
@@ -145,7 +156,7 @@ function GuideDoc(props: { api: IHubApi }): JSX.Element {
         </section>
       </div>
 
-      <nav className="agd2-toc" aria-label="이 페이지 내용">
+      <nav className="agd2-toc" ref={toc} aria-label="이 페이지 내용">
         <p className="agd2-tt">이 페이지 내용</p>
         <ul>{TOC.map(t => (
           <li key={t.k}><button type="button" className={(t.sub ? 'sub' : '') + (cur === t.k ? ' on' : '')} aria-current={cur === t.k ? 'location' : undefined} onClick={() => jump(t.k)}>{t.label}</button></li>))}</ul>

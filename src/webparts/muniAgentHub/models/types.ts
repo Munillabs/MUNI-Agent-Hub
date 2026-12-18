@@ -391,6 +391,8 @@ export interface IAgentEdit {
   scopes?: string[];
   /** 업데이트 기록에 남길 내용 (폼에서 비우면 바뀐 항목으로 자동으로 채웁니다) */
   changeNote?: string;
+  /** true면 업데이트 기록에 새 줄(새 버전)을 더하고, 아니면 가장 최근 줄의 내용만 바꿔요 (Agent Builder 상세 정보를 고쳤을 때 true) */
+  bump?: boolean;
   thumb?: INewThumb;
   dropThumb?: boolean;
   /** 새 프로필 (첨부 파일 icon.<ext>) */

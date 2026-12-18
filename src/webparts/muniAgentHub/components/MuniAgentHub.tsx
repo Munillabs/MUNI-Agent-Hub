@@ -994,7 +994,8 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       modalBody = <HtmlForm key={modal.id || 0} tool={cur} existingTitles={data.htmls.map(h => h.title)} libName={service.listName('contents')} ideas={myMaking} linked={cur && !cur.draft ? linkedIdeas('html', cur.id, cur.title) : undefined} onCancel={requestClose} onDirty={markDirty} ask={setAsk} onSubmit={(h, ideaId) => submitHtml(h, cur ? cur.id : undefined, ideaId)} />;
     } else if (modal.kind === 'case') {
       const cur = modal.id ? first(data.cases, x => x.id === modal.id) : undefined;
-      modalTitle = cur ? '사례 고치기' : '사례 올리기';
+      modalTitle = cur ? '사례 수정하기' : '사례 올리기';
+      modalWidth = 720;
       modalBody = <CaseForm key={modal.id || 0} now={now} item={cur} onCancel={closeModal} onSubmit={c => submitCase(c, cur ? cur.id : undefined)} />;
     } else if (modal.kind === 'idea') {
       const cur = first(data.ideas, x => x.id === modal.id);
@@ -1010,10 +1011,12 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     }
   }
 
-  /** tip: 마우스를 올리거나 키보드로 고르면 메뉴 아래에 뜨는 보라 말풍선. 열려 있던 Marketplace 메뉴와 겹치지 않게 그 메뉴는 닫아요 */
+  /** 다른 메뉴(Idea Board 등)·로고·오른쪽 아이콘으로 마우스가 넘어가면 Marketplace 메뉴를 닫아요 */
+  const closeMk = (): void => { if (menu === 'market') { setMenu(''); } };
+  /** tip: 마우스를 올리거나 키보드로 고르면 메뉴 아래에 뜨는 보라 말풍선 */
   const nav = (v: HubView, icon: JSX.Element, label: string, cls?: string, tip?: string): JSX.Element => (
     <a key={v} href={'#' + v} className={cls} aria-current={navOn === v ? 'page' : undefined}
-      onMouseEnter={tip ? () => { if (menu === 'market') { setMenu(''); } } : undefined} onFocus={tip ? () => { if (menu === 'market') { setMenu(''); } } : undefined}
+      onMouseEnter={closeMk} onFocus={closeMk}
       onClick={e => { e.preventDefault(); if (v === 'home') { goHome(); } else { go(v); } }}>{icon}{label}{tip ? <span className="nav-tip">{tip}</span> : null}</a>
   );
   const groups: string[] = [];
@@ -1026,7 +1029,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
         <header className={'hd' + (route.view === 'home' ? ' c19-clear' : '') + (route.view === 'home' && hdTop ? ' hm-top' : '') + (!hdTop ? ' b3-scr' : '') + (menu === 'market' ? ' b3-open' : '')}
           onMouseLeave={() => { if (menu === 'market') { setMenu(''); } }}>
           <div className="wrap">
-            <a className="logo" href="#home" title="홈으로" aria-label="MUNIVERSE 홈" onClick={e => { e.preventDefault(); goHome(); }}>
+            <a className="logo" href="#home" title="홈으로" aria-label="MUNIVERSE 홈" onMouseEnter={closeMk} onClick={e => { e.preventDefault(); goHome(); }}>
               {customLogo && !customLogoFailed
                 ? <img src={logoSrc} alt="" style={{ height: 24, width: 'auto', display: 'block' }} onError={() => { if (logoSrc !== MUNI_LOGO) { setCustomLogoFailed(true); } }} />
                 : <span className="lg-mark"><i /></span>}
@@ -1040,7 +1043,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
               {/* 순서: Marketplace · Idea Board · Client Case (Agent 등록 가이드는 상단 메뉴에서 뺌) */}
               {nav('cases', <IconCases />, 'Client Case', undefined, '고객사 전용 솔루션')}
             </nav>
-            <div className="util">
+            <div className="util" onMouseEnter={closeMk}>
               <a role="button" tabIndex={0} href="#search" aria-haspopup="dialog" aria-label="통합 검색" onClick={e => { e.preventDefault(); search(''); }}
                 onKeyDown={e => { if (e.key === ' ') { e.preventDefault(); search(''); } }}><IconSearch />검색</a>
               {/* 다크 모드 스위치: 검색 오른쪽 */}

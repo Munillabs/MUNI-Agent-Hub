@@ -470,18 +470,19 @@ export class HubService {
     await this.applyThumb(list, a.id, a.thumb, e.thumb, e.dropThumb);
     await this.applyThumb(list, a.id, a.icon, e.icon, e.dropIcon, 'icon');
     await this.saveShots('Agent', a.id, a.images, e.shots || [], e.dropShots || []);
-    if (e.changeNote) { await this.addAgentRelease(a.id, e.changeNote); }
+    if (e.changeNote) { await this.addAgentRelease(a.id, e.changeNote, !!e.bump); }
   }
-  /** Hub에서 Agent를 고치면 업데이트 기록(AgentList Releases JSON)에 한 줄을 더합니다. 버전은 마지막 배포 버전을 그대로 쓰고
+  /** Hub에서 Agent를 고치면 업데이트 기록(AgentList Releases JSON)을 남깁니다. 상세 정보를 고치면(bump) 한 줄을 더하고(새 버전), 아니면 가장 최근 줄의 내용만 바꿔요. 버전은 마지막 배포 버전을 그대로 쓰고
       (화면의 1.0.0.n 번호는 기록 순서로 매겨요), 최근 20개만 남깁니다. Releases 열이 없거나 못 쓰면 기록만 건너뜁니다. */
-  private async addAgentRelease(id: number, note: string): Promise<void> {
+  private async addAgentRelease(id: number, note: string, bump: boolean): Promise<void> {
     const list = this.lists.agents;
     try {
       const d = await this.getJson(`${this.listUrl(list)}/items(${id})?$select=Releases`, list);
       const old = HubService.json(d && d.Releases);
       const rows: { v: string; d: string; n: string }[] = Object.prototype.toString.call(old) === '[object Array]' ? (old as any[]).map(x => ({ v: str(x && x.v), d: str(x && x.d), n: str(x && x.n) })) : [];
       const last = rows[rows.length - 1];
-      rows.push({ v: last ? last.v : '', d: new Date().toISOString().slice(0, 10), n: note });
+      // 새 버전(상세 정보 수정)이거나 기록이 없으면 한 줄 더하고, 아니면 가장 최근 줄의 내용만 바꿔요 (Skill · HTML과 같아요)
+      if (bump || !last) { rows.push({ v: last ? last.v : '', d: new Date().toISOString().slice(0, 10), n: note }); } else { last.n = note; }
       await this.merge(list, id, { Releases: JSON.stringify(rows.slice(-20)) });
     } catch (err) { /* 기록은 보조 정보라 실패해도 저장은 성공으로 둡니다 */ }
   }

@@ -2246,7 +2246,7 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 .hd .mktmenu .mk-h{margin:0 0 12px;font-size:18px;font-weight:800;line-height:1.4;color:#004772}
 .hd .gnav .nav-tip{position:absolute;left:50%;top:calc(100% - 6px);z-index:30;padding:7px 14px;border:1px solid #CDCAF4;border-radius:8px;background:#EEEDFE;box-shadow:0 6px 16px rgba(60,52,137,.16);color:#3C3489;font-size:13px;font-weight:700;line-height:1.4;letter-spacing:0;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-4px);transition:opacity .15s,transform .15s,visibility .15s}
 .hd .gnav .nav-tip::before{content:'';position:absolute;left:50%;top:-5px;width:8px;height:8px;margin-left:-4px;border-top:1px solid #CDCAF4;border-left:1px solid #CDCAF4;background:#EEEDFE;transform:rotate(45deg)}
-.hd .gnav a[aria-current=page] .nav-tip{top:calc(100% + 8px)}
+.hd .gnav a[aria-current=page] .nav-tip{top:calc(100% + 3px)}
 @media(hover:hover){.hd .gnav a:hover .nav-tip{opacity:1;visibility:visible;transform:translate(-50%,0)}}
 .hd .gnav a:focus-visible .nav-tip{opacity:1;visibility:visible;transform:translate(-50%,0)}
 @media(max-width:700px){.hd .gnav .nav-tip{display:none}}
@@ -2336,7 +2336,7 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 .agd2-cols h2,.agd2-cols h3,.agd2-cols p,.agd2-cols ul,.agd2-cols ol,.agd2-cols table{margin:0}
 .agd2-cols ul,.agd2-cols ol{padding:0;list-style:none}
 /* 오른쪽 목차 */
-.agd2-toc{position:sticky;top:96px;align-self:start}
+.agd2-toc{position:relative;align-self:start;will-change:transform}
 .agd2-tt{margin:0 0 20px!important;font-size:19px;line-height:1.4;font-weight:600;color:var(--g-ink)}
 .agd2-toc ul{border-left:1px solid var(--g-rule)}
 .agd2-toc button{position:relative;display:block;width:100%;padding:9px 0 9px 28px;border:0;background:none;text-align:left;font:inherit;font-size:15px;line-height:1.45;font-weight:600;color:var(--g-ink);cursor:pointer}
@@ -2344,7 +2344,8 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 .agd2-toc button.sub{padding-left:48px;font-size:14px;font-weight:500;color:var(--g-sub)}
 .agd2-toc button.on{color:var(--g-blue)}
 .agd2-toc button.on::before{content:"";position:absolute;left:-1px;top:2px;bottom:2px;width:4px;background:var(--g-blue);border-radius:2px}
-@media (max-width:980px){.agd2-cols{grid-template-columns:minmax(0,1fr);gap:32px}.agd2-toc{position:static;order:-1}.agd2-toc button.sub{display:none}}
+@media (max-width:1180px){.agd2-cols{grid-template-columns:minmax(0,1fr) 220px;gap:40px}}
+@media (max-width:760px){.agd2-cols{grid-template-columns:minmax(0,1fr);gap:32px}.agd2-toc{order:-1;transform:none!important}}
 /* 전체 흐름 */
 .agd2-lead{padding-bottom:48px}
 .agd2-lead h2{font-size:26px;line-height:1.4;font-weight:800;letter-spacing:-.02em;color:var(--g-ink)}
@@ -2402,3 +2403,23 @@ table.agd2-tb{width:100%;border-collapse:collapse;font-size:15px;line-height:1.6
 .agd2-cnt{margin-top:10px!important;font-size:14px;color:var(--g-sub)}
 .agd2-note{margin-top:14px!important;font-size:14px;color:var(--g-sub)}
 .agd2-cols button:focus-visible,.agd2-chk input:focus-visible{outline:3px solid #1C7CC4;outline-offset:2px}
+/* Idea 상세 참고 링크: '원문 보기' 대신 주소를 그대로 보여주고, 길면 줄바꿈 */
+#idea .idboard .ib3-srcw:is(#_a,span):is(#_b,span){max-width:100%;align-items:flex-start!important}
+#idea .idboard .ib3-srcw .ids-reflab:is(#_a,span){flex:none}
+#idea .idboard .ib3-srcw .ib3-src:is(#_a,a):is(#_b,a){min-width:0;align-items:flex-start;white-space:normal}
+#idea .idboard .ib3-srcw .ib3-src:is(#_a,a) svg{margin-top:2px!important}
+.ib3-src .ib3-url{min-width:0;overflow-wrap:anywhere;word-break:break-all;white-space:normal}
+/* 모든 폼(등록·수정 모달, 아이디어 쓰기, 사례로 아이디어 제안): 가장 작은 글자 13px, 가장 좁은 간격 4px */
+:is(.modal,.ci-dlg,#noteForm):is(#_a,*):is(#_b,*) :is(.lmax,.lines-cnt,.ffold-t em,.ffold-s,.hint,.scope-hint,.drop b,.drop span:not(:has(svg)),.thumbprev span,.ib3-ddb b.ph,.ci-cnt,.ib2-cnt,.ci3-need,.ci3-card small,.ci3-card em,.ci3-card .kpill,.shot-fmt,.fwarn,.ferr,.err,.miss-note){font-size:13px!important}
+:is(.modal,.ci-dlg,#noteForm):is(#_a,*):is(#_b,*) .lines-a{gap:4px!important}
+:is(.modal,.ci-dlg,#noteForm):is(#_a,*):is(#_b,*) .scope-hint{margin-top:4px!important}
+:is(.modal,.ci-dlg,#noteForm):is(#_a,*):is(#_b,*) textarea.noteText{margin-top:4px!important}
+:is(.modal,.ci-dlg,#noteForm):is(#_a,*):is(#_b,*) .ib3-ck input{margin-top:4px!important;margin-bottom:4px!important}
+:is(.modal,.ci-dlg,#noteForm):is(#_a,*):is(#_b,*) .drop>svg{flex:none!important}
+/* 모달: 내용이 짧으면(아이디어 수정하기 등) 화면 가운데에, 길면 지금처럼 위에서부터 */
+.modal.on>.mbox{margin-top:auto;margin-bottom:auto}
+/* 아이디어 수정하기: 아이디어 칸을 실제로 쓰는 것처럼 넓게 */
+#ieForm textarea#hub-ie-title{min-height:120px;resize:vertical;line-height:1.6;padding:12px 14px}
+/* 업데이트 기록: 파일을 새로 올리기 전(Skill · HTML)에는 변경 내용 칸을 버전 칸처럼 회색으로 */
+.upd-rec input:disabled{background:#F3F4F6!important;color:#8A939C!important;cursor:not-allowed}
+:root[data-theme=dark] .upd-rec input:disabled{background:rgba(255,255,255,.06)!important;color:#8A99A8!important}
