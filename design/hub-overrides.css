@@ -2315,3 +2315,90 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 /* 다크 모드에서도 'Idea Board에 올리기' 메모지(밝은 종이) 안 글씨는 라이트와 같은 검정 */
 :root[data-theme=dark]:is(#_d,html) .ci-note textarea{color:#2b2b2b!important;-webkit-text-fill-color:#2b2b2b!important;caret-color:#2b2b2b!important;background:transparent!important}
 :root[data-theme=dark]:is(#_d,html) .ci-note .ci-cnt{color:#6b6b6b!important}
+
+/* 카테고리 고르기 목록(.ib3-lb)은 다크 모드에서도 밝은 종이 그대로: 상세 · 사례 화면의 다크 글자색(흰색 강제)이 덮지 않게
+   카테고리 이름은 그 카테고리 색(--pc), 설명은 회색으로 되돌려요 */
+:root[data-theme=dark]:is(#_d,html):is(#_e,html):is(#_f,html) .ib3-lb{background:#fff!important;border-color:#e3e3e3!important;color:#2b2b2b!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html):is(#_f,html) .ib3-lb li b{color:var(--pc,#2b2b2b)!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html):is(#_f,html) .ib3-lb li small{color:#6b6b6b!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html):is(#_f,html) .ib3-lb li.act,:root[data-theme=dark]:is(#_d,html):is(#_e,html):is(#_f,html) .ib3-lb li:hover{background:#f3f6f8!important}
+
+/* 본문(.page)은 화면 전환 애니메이션(pageIn) 때문에 한 층으로 묶여, 그 안의 펼침 목록(카테고리 고르기 등)이 뒤에 오는 푸터에 가려졌어요.
+   본문 층을 푸터보다 한 단계 위로 올려 목록이 푸터 앞에 오게 해요 (푸터는 z-index 없음) */
+.page{position:relative;z-index:1}
+
+/* ===== Agent 등록 가이드: 스크롤형 안내 문서 + 오른쪽 목차 (시안 'Agent 등록 가이드 프로토타입 (스크롤형)') =====
+   위쪽(경로 · 제목 · 배포 신청하기 상자)은 그대로. 카드 없이 선과 글자로 구간을 나눠요 */
+.agd2-cols{--g-ink:#1D2D3E;--g-sub:#556372;--g-rule:#D5DADF;--g-blue:#0066FF;--g-hov:#F8F9FA;margin-top:48px;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:72px;align-items:start;color:var(--g-ink);font-size:16px;line-height:1.75}
+:root[data-theme=dark] .agd2-cols{--g-ink:#E6EDF4;--g-sub:#A9B8C6;--g-rule:rgba(255,255,255,.14);--g-blue:#6FB2FF;--g-hov:rgba(255,255,255,.04)}
+.agd2-doc{min-width:0;max-width:780px}
+.agd2-cols section[id]{scroll-margin-top:96px}
+.agd2-cols h2,.agd2-cols h3,.agd2-cols p,.agd2-cols ul,.agd2-cols ol,.agd2-cols table{margin:0}
+.agd2-cols ul,.agd2-cols ol{padding:0;list-style:none}
+/* 오른쪽 목차 */
+.agd2-toc{position:sticky;top:96px;align-self:start}
+.agd2-tt{margin:0 0 20px!important;font-size:19px;line-height:1.4;font-weight:600;color:var(--g-ink)}
+.agd2-toc ul{border-left:1px solid var(--g-rule)}
+.agd2-toc button{position:relative;display:block;width:100%;padding:9px 0 9px 28px;border:0;background:none;text-align:left;font:inherit;font-size:15px;line-height:1.45;font-weight:600;color:var(--g-ink);cursor:pointer}
+.agd2-toc button:hover{color:var(--g-blue)}
+.agd2-toc button.sub{padding-left:48px;font-size:14px;font-weight:500;color:var(--g-sub)}
+.agd2-toc button.on{color:var(--g-blue)}
+.agd2-toc button.on::before{content:"";position:absolute;left:-1px;top:2px;bottom:2px;width:4px;background:var(--g-blue);border-radius:2px}
+@media (max-width:980px){.agd2-cols{grid-template-columns:minmax(0,1fr);gap:32px}.agd2-toc{position:static;order:-1}.agd2-toc button.sub{display:none}}
+/* 전체 흐름 */
+.agd2-lead{padding-bottom:48px}
+.agd2-lead h2{font-size:26px;line-height:1.4;font-weight:800;letter-spacing:-.02em;color:var(--g-ink)}
+.agd2-sum{margin-top:6px!important;color:var(--g-sub)}
+.agd2-flow{margin-top:20px;border-top:1px solid var(--g-rule)}
+.agd2-flow button{display:grid;grid-template-columns:72px minmax(0,230px) minmax(0,1fr);gap:16px;align-items:baseline;width:100%;padding:16px 0;border:0;border-bottom:1px solid var(--g-rule);background:none;text-align:left;font:inherit;color:var(--g-ink);cursor:pointer}
+.agd2-flow button:hover b{color:var(--g-blue)}
+.agd2-k{font-size:14px;font-weight:700;color:var(--g-sub)}
+.agd2-flow b{font-size:16px;font-weight:700}
+.agd2-d{font-size:14.5px;line-height:1.6;color:var(--g-sub)}
+@media (max-width:640px){.agd2-flow button{grid-template-columns:minmax(0,1fr);gap:2px}}
+/* 단계 · 구간 */
+.agd2-part{border-top:3px solid var(--g-ink);padding:28px 0 8px;margin-bottom:56px}
+.agd2-part:last-child{margin-bottom:0}
+.agd2-ph{display:flex;align-items:baseline;gap:18px}
+.agd2-num{font-size:15px;font-weight:700;color:var(--g-blue);white-space:nowrap}
+.agd2-ph h2{font-size:30px;line-height:1.35;font-weight:800;letter-spacing:-.02em;color:var(--g-ink)}
+.agd2-intro{margin-top:8px!important;color:var(--g-sub)}
+.agd2-sec{padding:36px 0;border-top:1px solid var(--g-rule)}
+.agd2-intro+.agd2-sec{margin-top:28px}
+.agd2-sec:last-child{padding-bottom:12px}
+.agd2-sec h3{display:flex;align-items:baseline;gap:12px;font-size:21px;line-height:1.45;font-weight:700;letter-spacing:-.01em;color:var(--g-ink)}
+.agd2-n{font-size:14px;font-weight:700;color:var(--g-sub);min-width:28px}
+.agd2-t{margin-top:8px!important;padding-left:40px!important;color:var(--g-sub)}
+.agd2-t0{color:var(--g-ink)}
+.agd2-body{margin-top:16px;padding-left:40px}
+@media (max-width:640px){.agd2-body,.agd2-t{padding-left:0!important}.agd2-ph{flex-direction:column;gap:2px}}
+.agd2-steps{counter-reset:s;border-top:1px solid var(--g-rule)}
+.agd2-steps li{counter-increment:s;position:relative;padding:12px 0 12px 36px;border-bottom:1px solid var(--g-rule)}
+.agd2-steps li::before{content:counter(s);position:absolute;left:0;top:12px;font-weight:700;color:var(--g-blue)}
+.agd2-steps b{display:block;font-weight:700;color:var(--g-ink)}
+.agd2-steps span{display:block;font-size:14.5px;color:var(--g-sub)}
+table.agd2-tb{width:100%;border-collapse:collapse;font-size:15px;line-height:1.6}
+.agd2-tb th,.agd2-tb td{text-align:left;vertical-align:top;padding:12px 16px 12px 0;border-bottom:1px solid var(--g-rule);color:var(--g-ink);background:none}
+.agd2-tb thead th{padding-top:0;font-size:13px;font-weight:700;color:var(--g-sub);border-bottom:1px solid var(--g-ink)}
+.agd2-tb th[scope=row]{width:130px;font-weight:700}
+.agd2-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#1F7A3D}
+.agd2-dot.ask{background:#C27A00}.agd2-dot.no{background:#C62828}
+.agd2-flowline{margin:0 0 14px!important;font-size:15px;color:var(--g-ink)}
+.agd2-link{margin-top:12px;min-height:44px;padding:0;border:0;background:transparent;color:var(--g-blue);font:inherit;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:6px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.agd2-pcard{border:1px solid var(--g-ink);border-radius:4px;padding:16px 18px;max-width:420px}
+.agd2-lb{font-size:12.5px;font-weight:700;color:var(--g-sub)}
+.agd2-pcard b{display:block;margin-top:2px;font-size:17px;color:var(--g-ink)}
+.agd2-pcard p{margin-top:4px!important;font-size:15px;line-height:1.6;color:var(--g-ink)}
+.agd2-pcard .agd2-tags{margin-top:8px!important;font-size:13.5px;color:var(--g-blue)}
+.agd2-tips{margin-top:16px!important;display:flex;flex-direction:column;gap:6px}
+.agd2-tips li{position:relative;padding-left:18px;font-size:15px;color:var(--g-ink)}
+.agd2-tips li::before{content:"";position:absolute;left:2px;top:.75em;width:6px;height:2px;background:var(--g-ink)}
+.agd2-chk{border-top:1px solid var(--g-rule)}
+.agd2-chk label{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 0;border-bottom:1px solid var(--g-rule);font-size:15.5px;color:var(--g-ink);cursor:pointer}
+.agd2-chk label:hover{background:var(--g-hov)}
+.agd2-chk input{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border:2px solid #6B7783;border-radius:3px;background:#fff;display:grid;place-content:center;cursor:pointer}
+.agd2-chk input:checked{background:var(--g-blue);border-color:var(--g-blue)}
+.agd2-chk input:checked::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.agd2-cnt{margin-top:10px!important;font-size:14px;color:var(--g-sub)}
+.agd2-note{margin-top:14px!important;font-size:14px;color:var(--g-sub)}
+.agd2-cols button:focus-visible,.agd2-chk input:focus-visible{outline:3px solid #1C7CC4;outline-offset:2px}

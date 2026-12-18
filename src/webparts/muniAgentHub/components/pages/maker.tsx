@@ -1,8 +1,8 @@
-/* Agent 등록 가이드: 배포 신청 안내 + 좌우로 넘기는 가이드 카드 7장 (시안 'Agent 등록 가이드 프로토타입') */
+/* Agent 등록 가이드: 배포 신청 안내 + 스크롤로 읽는 안내 문서와 오른쪽 목차 (시안 'Agent 등록 가이드 프로토타입 (스크롤형)') */
 import * as React from 'react';
 import { IHubApi } from '../api';
 import { Crumb } from '../ui';
-import { reducedMotion } from '../mv';
+import { reducedMotion, scrollHostOf, scrollTopOf } from '../mv';
 
 /* ---------- 아이콘 ---------- */
 const ICONS: { [k: string]: JSX.Element } = {
@@ -24,160 +24,133 @@ const ICONS: { [k: string]: JSX.Element } = {
 };
 const Ic = (p: { n: string; s: number }): JSX.Element => <svg aria-hidden="true" width={p.s} height={p.s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[p.n]}</svg>;
 
-/* ---------- 카드 내용 (문구는 초안: 실제 규칙이 정해지면 여기만 고치면 돼요) ---------- */
-interface ISlide { name: string; icon: string; tone: string; eyebrow: string; title: string; lead: string; body: JSX.Element }
-const Rows = (p: { rows: [number, string, string][] }): JSX.Element => (
-  <ol className="agd-rows agd-blk">{p.rows.map(([n, b, d]) => <li key={n}><span className="agd-n">{n}</span><div><b>{b}</b><span className="agd-d">{d}</span></div></li>)}</ol>
-);
+/* ---------- 안내 문서 (문구는 초안: 실제 규칙이 정해지면 여기만 고치면 돼요) ---------- */
 const CHECKS = ['테스트 대화로 동작을 확인했어요', '쓰는 커넥터·MCP가 허용 또는 승인된 목록에 있어요', 'Profile Card 소개를 적어 뒀어요'];
 /** 신청 전 체크리스트 (저장하지 않는 확인용) */
 function CheckList(): JSX.Element {
   const [on, setOn] = React.useState<boolean[]>(CHECKS.map(() => false));
   return <>
-    <div className="agd-chk agd-blk">{CHECKS.map((t, k) => (
-      <label key={k} className={on[k] ? 'on' : undefined}><input type="checkbox" checked={on[k]} onChange={e => { const v = e.target.checked; setOn(on.map((x, i) => i === k ? v : x)); }} />{t}</label>))}</div>
-    <p className="agd-cnt" aria-live="polite">{on.filter(Boolean).length} / {CHECKS.length} 확인했어요</p>
+    <div className="agd2-chk">{CHECKS.map((t, k) => (
+      <label key={k}><input type="checkbox" checked={on[k]} onChange={e => { const v = e.target.checked; setOn(on.map((x, i) => i === k ? v : x)); }} />{t}</label>))}</div>
+    <p className="agd2-cnt" aria-live="polite">{on.filter(Boolean).length} / {CHECKS.length} 확인했어요</p>
   </>;
 }
-const slidesOf = (api: IHubApi): ISlide[] => [
-  {
-    name: '전체 흐름', icon: 'route', tone: 'navy', eyebrow: '전체 흐름', title: 'Agent를 올리기까지 3단계예요', lead: '지금 보는 카드 7장이 1단계예요. 끝까지 넘기면 배포를 신청할 수 있어요.',
-    body: <Rows rows={[
-      [1, '시작 가이드', '만들기 전에 알아둘 것을 카드로 읽어요. (지금 보는 화면)'],
-      [2, '배포 신청하기', 'Copilot Studio Agent는 배포 관리자에게 신청해요.'],
-      [3, 'Marketplace에 공유하기', 'Profile Card를 등록하면 Store에서 동료가 찾아 써요. Agent Builder Agent는 여기부터 시작해요.']]} />
-  },
-  {
-    name: '처음 Agent 만들기', icon: 'bot', tone: 'purple', eyebrow: '처음 만들기 · 10분', title: 'Agent Builder로 첫 Agent를 만들어요', lead: '복잡한 설정 없이 대화하듯 만들 수 있어서, 처음이라면 여기서 시작하는 걸 권해요.',
-    body: <Rows rows={[
-      [1, '이름과 역할을 한 줄로 정해요', '예: 회의록에서 할 일만 뽑아 주는 도우미'],
-      [2, '지시문과 참고 자료를 넣어요', '어떻게 답할지, 어떤 자료를 볼지 적어 줘요.'],
-      [3, '테스트 대화로 확인해요', '실제로 쓸 질문 두세 개를 던져 보고 고쳐요.']]} />
-  },
-  {
-    name: '환경과 배포 규칙', icon: 'shield', tone: 'green', eyebrow: '환경과 배포 규칙', title: 'Dev에서 만들고, Prod는 배포 관리자가 올려요', lead: '내가 만든 Agent가 바로 모두에게 열리지는 않아요. 배포 관리자가 확인한 뒤에 올라가요.',
-    body: <div className="agd-env agd-blk">
-      <div className="agd-box"><h3><Ic n="hammer" s={18} />Dev</h3><p>만들고 테스트하는 곳이에요. 누구나 자유롭게 써 볼 수 있어요.</p></div>
-      <div className="agd-to"><span>배포 관리자</span><Ic n="arrow" s={22} /></div>
-      <div className="agd-box prod"><h3><Ic n="globe" s={18} />Prod</h3><p>동료들이 실제로 쓰는 곳이에요. 배포 관리자만 올려요.</p></div>
-    </div>
-  },
-  {
-    name: '커넥터와 MCP', icon: 'plug', tone: 'amber', eyebrow: '커넥터 · MCP', title: '써도 되는 커넥터와 MCP를 확인해요', lead: '연결하려는 도구가 아래 세 가지 중 어디에 있는지 먼저 봐 주세요.',
-    body: <>
-      <ul className="agd-tri agd-blk">
-        <li className="ok"><span className="agd-tg">허용</span><span className="agd-d">신청 없이 바로 써도 돼요.</span></li>
-        <li className="ask"><span className="agd-tg">승인 필요</span><span className="agd-d">승인을 받은 뒤에 쓸 수 있어요.</span></li>
-        <li className="no"><span className="agd-tg">차단</span><span className="agd-d">쓸 수 없어요. 다른 방법을 찾아야 해요.</span></li>
-      </ul>
-      <button type="button" className="agd-link" onClick={() => api.soon('커넥터·MCP 전체 목록')}>전체 목록 보기<Ic n="arrow" s={16} /></button>
-    </>
-  },
-  {
-    name: 'Profile Card 작성법', icon: 'card', tone: 'pink', eyebrow: 'Profile Card', title: 'Store 카드에 보이는 소개를 이렇게 써요', lead: '동료는 이 카드 한 장만 보고 써 볼지 정해요. 짧고 구체적으로 적어 주세요.',
-    body: <div className="agd-pc agd-blk">
-      <div className="agd-pcard" role="group" aria-label="Profile Card 예시"><div className="agd-pt"><span className="agd-pi"><Ic n="bot" s={20} /></span><b>회의록 할 일 도우미</b></div><p>회의록을 붙여 넣으면 할 일과 담당자를 표로 정리해 줘요.</p><div className="agd-tags"><span>회의 후</span><span>업무 정리</span></div></div>
-      <ul className="agd-tips">{['이름에 하는 일이 보이게 써요.', '소개는 한두 문장으로 줄여요.', '언제 쓰면 좋은지 태그로 달아 줘요.'].map(t => <li key={t}><Ic n="tick" s={18} /><span>{t}</span></li>)}</ul>
-    </div>
-  },
-  {
-    name: '신청 전 체크리스트', icon: 'list', tone: 'navy', eyebrow: '신청 전 점검', title: '신청하기 전에 세 가지만 확인해요', lead: '체크하지 않아도 신청은 할 수 있어요. 빠뜨린 게 없는지 훑어보는 용도예요.',
-    body: <CheckList />
-  },
-  {
-    name: '배포 신청', icon: 'rocket', tone: 'purple', eyebrow: '마지막 카드', title: '준비가 끝났다면 배포를 신청해요', lead: '신청하면 배포 관리자가 확인하고, 올라간 뒤에는 Marketplace에 공유할 수 있어요.',
-    body: <>
-      <Rows rows={[
-        [2, '배포 신청하기', 'Copilot Studio Agent는 아래 버튼으로 신청해요.'],
-        [3, 'Marketplace에 공유하기', 'Profile Card를 등록하면 Store에 보여요.']]} />
-      <button type="button" className="agd-cta agd-final" onClick={() => api.launchDesk()}><Ic n="bot" s={20} />배포 신청하기</button>
-      <p className="agd-note">Agent Builder로 만든 Agent는 신청 없이 Profile Card 등록부터 하면 돼요.</p>
-    </>
-  }
+/** 목차 순서 (구간 id 끝 글자). 주소의 #은 화면 이동에 쓰이므로, 목차는 단추로 그 구간까지 스크롤만 해요 */
+const TOC: { k: string; label: string; sub?: boolean }[] = [
+  { k: 'top', label: '전체 흐름' }, { k: 's1', label: '1단계 시작 가이드' },
+  { k: 'c1', label: 'Agent 만들기', sub: true }, { k: 'c2', label: '환경과 배포 규칙', sub: true }, { k: 'c3', label: '커넥터와 MCP', sub: true },
+  { k: 'c4', label: 'Profile Card 작성법', sub: true }, { k: 'c5', label: '신청 전 점검', sub: true }, { k: 's2', label: '2단계 배포 신청하기' }
 ];
+const idOf = (k: string): string => 'hub-agd2-' + k;
 
-/* ---------- 카드 넘기기: 화살표 단추 · 점 · 좌우 화살표 키 · 밀어서 넘기기 ---------- */
-function Deck(props: { api: IHubApi }): JSX.Element {
-  const slides = slidesOf(props.api);
-  const last = slides.length - 1;
-  const [idx, setIdx] = React.useState(0);
-  const cur = React.useRef(0);
-  const track = React.useRef<HTMLDivElement>(null);
-  /** 단추로 넘기는 동안에는 스크롤 위치로 카드를 다시 계산하지 않아요 */
-  const lock = React.useRef(0);
-  const set = (i: number): void => { cur.current = i; setIdx(i); };
-  const hold = (ms: number): void => { window.clearTimeout(lock.current); lock.current = window.setTimeout(() => { lock.current = 0; }, ms); };
-  const go = (to: number): void => {
-    const el = track.current;
-    const i = Math.max(0, Math.min(last, to));
-    const still = reducedMotion();
-    set(i);
-    hold(still ? 80 : 1300);
-    if (el) { el.scrollTo({ left: i * el.clientWidth, behavior: still ? 'auto' : 'smooth' }); }
+function GuideDoc(props: { api: IHubApi }): JSX.Element {
+  const { api } = props;
+  const [cur, setCur] = React.useState('top');
+  const root = React.useRef<HTMLDivElement>(null);
+  const jump = (k: string): void => {
+    const el = document.getElementById(idOf(k));
+    if (el) { el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); }
+    setCur(k);
   };
-
-  // 손가락 · 트랙패드로 밀어서 넘겼을 때 점과 숫자를 맞춤, 폭이 바뀌면 보던 카드에 그대로
+  // 스크롤 위치에 따라 목차의 지금 구간을 표시 (SharePoint는 창이 아니라 안쪽 상자가 스크롤돼요)
   React.useEffect(() => {
-    const el = track.current;
-    if (!el) { return undefined; }
+    let host = scrollHostOf(root.current);
     let raf = 0;
-    const sync = (): void => {
-      const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
-      if (i !== cur.current && i >= 0 && i <= last) { set(i); }
+    const spy = (): void => {
+      raf = 0;
+      const vh = host === window ? window.innerHeight : (host as HTMLElement).clientHeight;
+      const top = host === window ? 0 : (host as HTMLElement).getBoundingClientRect().top;
+      const line = top + vh * 0.3;
+      let k = 'top';
+      TOC.forEach(t => { const el = document.getElementById(idOf(t.k)); if (el && el.getBoundingClientRect().top <= line) { k = t.k; } });
+      const sh = host === window ? document.documentElement.scrollHeight : (host as HTMLElement).scrollHeight;
+      if (scrollTopOf(host) + vh >= sh - 4) { k = 's2'; }
+      setCur(p => p === k ? p : k);
     };
-    const onScroll = (): void => { window.cancelAnimationFrame(raf); raf = window.requestAnimationFrame(() => { if (!lock.current) { sync(); } }); };
-    const onEnd = (): void => { window.clearTimeout(lock.current); lock.current = 0; sync(); };
-    let w = el.clientWidth;
-    const onSize = (): void => { if (el.clientWidth === w) { return; } w = el.clientWidth; hold(150); el.scrollTo({ left: cur.current * w, behavior: 'auto' }); };
-    el.addEventListener('scroll', onScroll);
-    el.addEventListener('scrollend', onEnd);
-    const ro = 'ResizeObserver' in window ? new ResizeObserver(onSize) : undefined;
-    if (ro) { ro.observe(el); } else { window.addEventListener('resize', onSize); }
-    return () => {
-      window.cancelAnimationFrame(raf); window.clearTimeout(lock.current);
-      el.removeEventListener('scroll', onScroll); el.removeEventListener('scrollend', onEnd);
-      if (ro) { ro.disconnect(); } else { window.removeEventListener('resize', onSize); }
-    };
+    const on = (): void => { if (!raf) { raf = window.requestAnimationFrame(spy); } };
+    const rehost = (): void => { const h = scrollHostOf(root.current); if (h !== host) { host.removeEventListener('scroll', on); host = h; host.addEventListener('scroll', on, { passive: true } as AddEventListenerOptions); } on(); };
+    host.addEventListener('scroll', on, { passive: true } as AddEventListenerOptions);
+    window.addEventListener('resize', rehost);
+    const t = window.setTimeout(rehost, 500);
+    spy();
+    return () => { host.removeEventListener('scroll', on); window.removeEventListener('resize', rehost); window.clearTimeout(t); if (raf) { window.cancelAnimationFrame(raf); } };
   }, []);
-
-  // 좌우 화살표 키 (글을 쓰는 칸 · 열린 창 안에서는 넘기지 않아요)
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if ((e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) { return; }
-      const t = e.target as Element | null;
-      if (t && t.closest && t.closest('input:not([type=checkbox]),textarea,select,[contenteditable=true],[role=dialog],[role=menu],[role=listbox],[role=tablist]')) { return; }
-      if (document.querySelector('[role=dialog][aria-modal=true]')) { return; }
-      e.preventDefault();
-      go(cur.current + (e.key === 'ArrowRight' ? 1 : -1));
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
-
-  // 보이지 않는 카드는 Tab · 화면 읽기에서 빼요 (React 17은 inert 속성을 몰라서 직접 넣음)
-  React.useEffect(() => {
-    if (!track.current) { return; }
-    Array.prototype.forEach.call(track.current.children, (s: Element, i: number) => { if (i === idx) { s.removeAttribute('inert'); } else { s.setAttribute('inert', ''); } });
-  }, [idx]);
-
-  return (
-    <section className="agd-deck" aria-label="시작 가이드" aria-roledescription="카드 캐러셀">
-      <div className="agd-stage">
-        <div className="agd-track" ref={track} tabIndex={0} role="group" aria-label="가이드 카드. 좌우 화살표 키로 넘겨요">
-          {slides.map((s, k) => (
-            <section key={s.name} className={'agd-slide t-' + s.tone} aria-roledescription="카드" aria-label={`${k + 1} / ${slides.length} ${s.name}`} aria-hidden={k !== idx}>
-              <div className="agd-vis" aria-hidden="true"><span className="agd-no">{`0${k + 1}`}</span><div className="agd-ico"><Ic n={s.icon} s={52} /></div></div>
-              <div className="agd-body"><p className="agd-eye">{s.eyebrow}</p><h2>{s.title}</h2><p className="agd-lead">{s.lead}</p>{s.body}</div>
-            </section>))}
-        </div>
-        <button type="button" className="agd-arw l" aria-label="이전 카드" disabled={idx === 0} onClick={() => go(idx - 1)}><Ic n="left" s={28} /></button>
-        <button type="button" className={'agd-arw r' + (idx === last ? ' rs' : '')} aria-label={idx === last ? '처음으로 돌아가기' : '다음 카드'} title={idx === last ? '처음으로' : undefined} onClick={() => go(idx === last ? 0 : idx + 1)}><Ic n={idx === last ? 'restart' : 'right'} s={28} /></button>
-      </div>
-      <div className="agd-bot">
-        <div className="agd-dots" role="group" aria-label="카드 선택">{slides.map((s, k) => <button key={s.name} type="button" aria-label={`${k + 1}번째 카드로 이동: ${s.name}`} aria-current={k === idx ? 'true' : undefined} onClick={() => go(k)}><i /></button>)}</div>
-        <span className="agd-pg" aria-live="polite"><b>{idx + 1}</b> / {slides.length}</span>
-      </div>
+  const Sec = (p: { k: string; n: string; title: string; lead: string; children: React.ReactNode }): JSX.Element => (
+    <section className="agd2-sec" id={idOf(p.k)} aria-labelledby={idOf(p.k) + 'h'}>
+      <h3 id={idOf(p.k) + 'h'}><span className="agd2-n">{p.n}</span>{p.title}</h3>
+      <p className="agd2-t">{p.lead}</p>
+      <div className="agd2-body">{p.children}</div>
     </section>
+  );
+  return (
+    <div className="agd2-cols" ref={root}>
+      <div className="agd2-doc">
+        <section className="agd2-lead" id={idOf('top')} aria-labelledby="hub-agd2-ovh">
+          <h2 id="hub-agd2-ovh">Agent를 올리기까지 2단계예요</h2>
+          <p className="agd2-sum">단계를 누르면 해당 안내로 바로 이동해요</p>
+          <div className="agd2-flow">
+            <button type="button" onClick={() => jump('s1')}><span className="agd2-k">1단계</span><b>시작 가이드</b><span className="agd2-d">만들기 전에 알아둘 것을 읽어요</span></button>
+            <button type="button" onClick={() => jump('s2')}><span className="agd2-k">2단계</span><b>배포 신청하기</b><span className="agd2-d">Copilot Studio Agent는 배포 관리자에게 신청해요</span></button>
+          </div>
+        </section>
+
+        <section className="agd2-part" id={idOf('s1')} aria-labelledby="hub-agd2-h1s">
+          <div className="agd2-ph"><span className="agd2-num">1단계</span><h2 id="hub-agd2-h1s">시작 가이드</h2></div>
+          <p className="agd2-intro">만들기 전에 알아둘 것을 순서대로 읽어요</p>
+          <Sec k="c1" n="1-1" title="Agent Builder로 첫 Agent를 만들어요" lead="복잡한 설정 없이 대화하듯 만들 수 있어서, 처음이라면 여기서 시작하는 걸 권해요. 약 10분이 걸려요">
+            <ol className="agd2-steps">
+              <li><b>이름과 역할을 한 줄로 정해요</b><span>예: 회의록에서 할 일만 뽑아 주는 도우미</span></li>
+              <li><b>지시문과 참고 자료를 넣어요</b><span>어떻게 답할지, 어떤 자료를 볼지 적어 줘요</span></li>
+              <li><b>테스트 대화로 확인해요</b><span>실제로 쓸 질문 두세 개를 던져 보고 고쳐요</span></li>
+            </ol>
+          </Sec>
+          <Sec k="c2" n="1-2" title="Dev에서 만들고, Prod는 배포 관리자가 올려요" lead="내가 만든 Agent가 바로 모두에게 열리지는 않아요. 배포 관리자가 확인한 뒤에 올라가요">
+            <p className="agd2-flowline"><b>Dev</b> → 배포 관리자 확인 → <b>Prod</b></p>
+            <table className="agd2-tb"><thead><tr><th>환경</th><th>설명</th></tr></thead><tbody>
+              <tr><th scope="row">Dev</th><td>만들고 테스트하는 곳이에요. 누구나 자유롭게 써 볼 수 있어요</td></tr>
+              <tr><th scope="row">Prod</th><td>동료들이 실제로 쓰는 곳이에요. 배포 관리자만 올려요</td></tr>
+            </tbody></table>
+          </Sec>
+          <Sec k="c3" n="1-3" title="써도 되는 커넥터와 MCP를 확인해요" lead="연결하려는 도구가 아래 세 가지 중 어디에 있는지 먼저 봐 주세요">
+            <table className="agd2-tb"><thead><tr><th>상태</th><th>의미</th></tr></thead><tbody>
+              <tr><th scope="row"><span className="agd2-dot ok" />허용</th><td>신청 없이 바로 써도 돼요</td></tr>
+              <tr><th scope="row"><span className="agd2-dot ask" />승인 필요</th><td>승인을 받은 뒤에 쓸 수 있어요</td></tr>
+              <tr><th scope="row"><span className="agd2-dot no" />차단</th><td>쓸 수 없어요. 다른 방법을 찾아야 해요</td></tr>
+            </tbody></table>
+            <button type="button" className="agd2-link" onClick={() => api.soon('커넥터·MCP 전체 목록')}>전체 목록 보기<Ic n="arrow" s={16} /></button>
+          </Sec>
+          <Sec k="c4" n="1-4" title="Store 카드에 보이는 소개를 이렇게 써요" lead="동료는 이 카드 한 장만 보고 써 볼지 정해요. 짧고 구체적으로 적어 주세요">
+            <div className="agd2-pcard" role="group" aria-label="Profile Card 예시"><span className="agd2-lb">Profile Card 예시</span><b>회의록 할 일 도우미</b><p>회의록을 붙여 넣으면 할 일과 담당자를 표로 정리해 줘요</p><p className="agd2-tags">#회의 후 &nbsp;#업무 정리</p></div>
+            <ul className="agd2-tips">
+              <li>이름에 하는 일이 보이게 써요</li>
+              <li>소개는 한두 문장으로 줄여요</li>
+              <li>언제 쓰면 좋은지 태그로 달아 줘요</li>
+              <li>Profile Card를 작성하면 그 내용이 Marketplace Store에 그대로 공유돼요. 따로 공유 절차는 없어요</li>
+              <li>Agent Builder로 만든 Agent는 신청 없이 Profile Card 작성부터 시작해요</li>
+            </ul>
+          </Sec>
+          <Sec k="c5" n="1-5" title="신청하기 전에 세 가지만 확인해요" lead="체크하지 않아도 신청은 할 수 있어요. 빠뜨린 게 없는지 훑어보는 용도예요">
+            <CheckList />
+          </Sec>
+        </section>
+
+        <section className="agd2-part" id={idOf('s2')} aria-labelledby="hub-agd2-h2s">
+          <div className="agd2-ph"><span className="agd2-num">2단계</span><h2 id="hub-agd2-h2s">배포 신청하기</h2></div>
+          <p className="agd2-intro">준비가 끝났다면 배포를 신청해요. 신청하면 배포 관리자가 확인해요</p>
+          <div className="agd2-sec agd2-last">
+            <p className="agd2-t0">Copilot Studio Agent는 배포 관리자에게 신청해요</p>
+            <div style={{ marginTop: 16 }}><button type="button" className="agd-cta" onClick={() => api.launchDesk()}><Ic n="bot" s={20} />배포 Agent 열기</button></div>
+            <p className="agd2-note">Agent Builder로 만든 Agent는 신청 없이 Profile Card 등록부터 하면 돼요</p>
+          </div>
+        </section>
+      </div>
+
+      <nav className="agd2-toc" aria-label="이 페이지 내용">
+        <p className="agd2-tt">이 페이지 내용</p>
+        <ul>{TOC.map(t => (
+          <li key={t.k}><button type="button" className={(t.sub ? 'sub' : '') + (cur === t.k ? ' on' : '')} aria-current={cur === t.k ? 'location' : undefined} onClick={() => jump(t.k)}>{t.label}</button></li>))}</ul>
+      </nav>
+    </div>
   );
 }
 
@@ -192,7 +165,7 @@ export function MakerLab(props: { api: IHubApi }): JSX.Element {
         <div className="agd-at"><h2 id="hub-agd-ap">배포 신청하기</h2><p>Agent 배포 신청은 배포 Agent에게 맡겨 주세요. 배포 완료 시, Marketplace에서 찾을 수 있어요</p></div>
         <button type="button" className="agd-cta" onClick={() => api.launchDesk()}><Ic n="bot" s={22} />배포 Agent 열기</button>
       </section>
-      <Deck api={api} />
+      <GuideDoc api={api} />
     </div>
   );
 }

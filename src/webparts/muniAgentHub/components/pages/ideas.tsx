@@ -323,7 +323,7 @@ export function useCatPicker(cats: string[], value: string, onPick: (v: string) 
       {cats.map((k, j) => (
         <li key={k} id={'hub-ib3o' + j} role="option" aria-selected={k === value} className={j === act ? 'act' : undefined}
           onClick={() => pick(j)} onMouseMove={() => { if (act !== j) { setAct(j); } }}>
-          <span className="ib3-lt"><b style={{ color: palOf(k, cats)![1], background: `linear-gradient(transparent 55%,${palOf(k, cats)![2]} 55%)` }}>{k}</b>{IDEA_CAT_DESC[k] ? <small>{IDEA_CAT_DESC[k]}</small> : null}</span>
+          <span className="ib3-lt"><b style={{ color: palOf(k, cats)![1], '--pc': palOf(k, cats)![1], background: `linear-gradient(transparent 55%,${palOf(k, cats)![2]} 55%)` } as React.CSSProperties}>{k}</b>{IDEA_CAT_DESC[k] ? <small>{IDEA_CAT_DESC[k]}</small> : null}</span>
         </li>
       ))}
     </ul>
