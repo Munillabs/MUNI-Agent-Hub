@@ -849,7 +849,8 @@ export class HubService {
     }
     return out;
   }
-  /** 리뷰: 별점을 남긴 사람의 가장 최근 댓글에 그 별점을 붙입니다. 댓글 없이 별점만 남긴 사람은 별점만 한 줄. */
+  /** 리뷰: 별점을 남긴 사람의 가장 최근 댓글에 그 별점을 붙입니다.
+      댓글 없이 별점만 있으면 빼요: 리뷰를 삭제한 뒤 SharePoint 에 남은 별점이 되살아나지 않게 */
   private static pairReviews(stars: IReaction[], comments: IReaction[]): IReaction[] {
     const same = (a?: IPerson, b?: IPerson): boolean => !!a && !!b && (a.id && b.id ? a.id === b.id : !!a.email && a.email.toLowerCase() === b.email.toLowerCase());
     const out = comments.slice();
@@ -857,9 +858,9 @@ export class HubService {
       const theirs = out.filter(c => c.id.indexOf('cm:') === 0 && c.targetId === s.targetId && same(c.author, s.author));
       // Hub에서 남긴 리뷰는 댓글에 별점이 있으므로 그대로 둡니다.
       if (theirs.some(c => !!c.rating)) { return; }
-      // SharePoint 화면에서 별점만 누르고 댓글을 따로 단 경우: 가장 최근 댓글에 그 별점을 붙이고, 댓글이 없으면 별점만 한 줄
+      // SharePoint 화면에서 별점만 누르고 댓글을 따로 단 경우: 가장 최근 댓글에 그 별점을 붙임
       const latest = theirs.sort((x, y) => y.created.localeCompare(x.created))[0];
-      if (latest) { latest.rating = s.rating; } else { out.push(s); }
+      if (latest) { latest.rating = s.rating; }
     });
     return out;
   }

@@ -570,13 +570,14 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       if (old.commentId) { await service.removeComment(t, old.targetId, old.commentId).catch(() => { removed = false; }); }
       const mine: IReaction = { ...saved, rating, author: saved.author && saved.author.id ? saved.author : meAsPerson(), created: saved.created || new Date().toISOString() };
       setData(d => ({ ...d, reactions: d.reactions.filter(x => !(removed && x.id === rid)).concat([mine]) }));
-      toast(removed ? '리뷰를 고쳤어요' : '고친 리뷰를 올렸어요. 이전 리뷰는 지우지 못했어요.');
+      toast(removed ? '리뷰를 수정했어요' : '수정한 리뷰를 올렸어요. 이전 리뷰는 지우지 못했어요.');
       return true;
     } catch (e) { fail(e); return false; }
   };
 
   /** 내 리뷰 삭제. 리뷰 글(항목 댓글)을 지우고, 별점(목록의 별 등급, 1인 1개)은
-      남은 내 리뷰가 있으면 그 중 가장 최근 별점으로, 없으면 지워요 (안 지우면 다시 읽을 때 '별점만' 리뷰로 되살아나요) */
+      남은 내 리뷰가 있으면 그 중 가장 최근 별점으로, 없으면 지워요.
+      SharePoint 가 별점 지우기를 받아 주지 않아도, Hub 는 리뷰 글이 없는 별점을 세지 않아서(HubService.pairReviews) 되살아나지 않아요 */
   const deleteReview = async (rid: string): Promise<boolean> => {
     const old = first(data.reactions, x => x.id === rid);
     if (!me || !old || old.targetType === 'Idea' || !isMe(old.author)) { return false; }
@@ -585,11 +586,10 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       if (old.commentId) { await service.removeComment(t, old.targetId, old.commentId); }
       const left = data.reactions.filter(x => x.id !== rid && x.targetType === t && x.targetId === old.targetId && x.kind === '리뷰' && isMe(x.author) && x.id.indexOf('rt:') !== 0)
         .sort((x, y) => (y.created || '').localeCompare(x.created || ''));
-      let starLeft = false;
       if (left.length) { if (left[0].rating) { await service.setRating(t, old.targetId, left[0].rating).catch(() => undefined); } }
-      else { await service.clearRating(t, old.targetId).catch(() => { starLeft = true; }); }
+      else { await service.clearRating(t, old.targetId).catch(() => undefined); }
       setData(d => ({ ...d, reactions: d.reactions.filter(x => x.id !== rid && !(!left.length && x.targetType === t && x.targetId === old.targetId && x.kind === '리뷰' && isMe(x.author) && x.id.indexOf('rt:') === 0)) }));
-      toast(starLeft ? '리뷰를 삭제했어요. 별점은 지우지 못했어요.' : '리뷰를 삭제했어요');
+      toast('리뷰를 삭제했어요');
       return true;
     } catch (e) { fail(e); return false; }
   };
@@ -648,7 +648,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     if (agents) { setData(d => ({ ...d, agents, agentsError: undefined })); }
     setModal(undefined);
     go('agent', a.id);
-    toast('Agent 소개를 고쳤어요.' + idea);
+    toast('Agent 소개를 수정했어요.' + idea);
   };
   const submitHtml = async (h: INewHtml, editId?: number, ideaId?: number): Promise<void> => {
     const cur = editId ? first(data.htmls, x => x.id === editId) || first(data.htmlDrafts || [], x => x.id === editId) : undefined;
@@ -669,7 +669,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       const cases = await service.getCases().catch(() => undefined);
       if (cases) { setData(d => ({ ...d, cases, casesError: undefined })); }
       go('case', id);
-      toast(editId ? '사례를 고쳤어요.' : '사례를 올렸어요.');
+      toast(editId ? '사례를 수정했어요.' : '사례를 올렸어요.');
       return true;
     } catch (e) { fail(e); return false; }
   };
@@ -778,7 +778,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       try {
         await service.updateIdea(id, idea);
         patchIdea(id, i => ({ ...i, ...idea, detail: idea.detail || '', pain: idea.pain || '', frequency: idea.frequency || '', category: idea.category !== undefined ? idea.category : i.category, source: idea.source !== undefined ? idea.source : i.source, caseRef: idea.source ? undefined : i.caseRef }));
-        toast('아이디어를 고쳤어요'); return true;
+        toast('아이디어를 수정했어요'); return true;
       } catch (e) { fail(e); return false; }
     },
     deleteIdea: async id => {
@@ -791,7 +791,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
         await addIdeaComment(old.targetId, body.trim());
         let removed = true;
         await removeComment(old).catch(() => { removed = false; });
-        toast(removed ? '댓글을 고쳤어요' : '고친 댓글을 올렸어요. 이전 댓글은 지우지 못했어요.');
+        toast(removed ? '댓글을 수정했어요' : '수정한 댓글을 올렸어요. 이전 댓글은 지우지 못했어요.');
         return true;
       } catch (e) { fail(e); return false; }
     },
@@ -1008,15 +1008,15 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       modalBody = <CaseForm key={modal.id || 0} now={now} item={cur} onCancel={closeModal} onSubmit={c => submitCase(c, cur ? cur.id : undefined)} />;
     } else if (modal.kind === 'idea') {
       const cur = first(data.ideas, x => x.id === modal.id);
-      modalTitle = '아이디어 고치기';
+      modalTitle = '아이디어 수정하기';
       modalWidth = 560;
       modalBody = cur ? <IdeaEditForm idea={cur} cats={withEtc(data.ideaCats && data.ideaCats.length ? data.ideaCats : IDEA_CATS)} onCancel={closeModal} onSubmit={async idea => { const ok = await api.updateIdea(cur.id, idea); if (ok) { closeModal(); } return ok; }} /> : null;
     } else {
       const t = modal.target;
       modalTitle = '오류 신고';
       modalWidth = 640;
-      modalSub = `${t.title} · 받는 사람: ${t.owner ? `담당자 ${t.owner.name}` : '관리자'}${t.owner && props.adminEmail ? ' · 참조: 관리자' : ''}`;
-      modalBody = <ReportForm target={t} adminEmail={props.adminEmail || ''} reporter={api.me.name} onCancel={closeModal} onSent={() => { closeModal(); toast('메일 앱을 열었어요. 화면 캡처를 첨부해 보내 주세요'); }} />;
+      modalSub = `${t.owner ? '담당자' : '관리자'}에게 오류 내용을 메일로 알려요`;
+      modalBody = <ReportForm target={t} adminEmail={props.adminEmail || ''} reporter={api.me.name} onCancel={closeModal} onSent={() => { closeModal(); toast('Outlook 앱을 열었어요. 화면 캡처를 첨부해 보내 주세요'); }} />;
     }
   }
 

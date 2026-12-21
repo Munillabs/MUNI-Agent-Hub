@@ -1,7 +1,7 @@
 /* Idea Board (시안 그대로): 포스트잇 붙이기(한 줄 + 자세한 내용), 모집 중 · 제작 중 · 완성 · 보관함 / 아이디어 상세 */
 import * as React from 'react';
 import { ICaseRef, IIdea, IPerson, IReaction } from '../../models/types';
-import { IDEA_ARCHIVE_DAYS, IDEA_CATS, IDEA_CAT_DESC, IDEA_CAT_PAL, IDEA_SCRAP, daysSince, daysToArchive, first, ideaStart, isEmail, mmdd } from '../../models/rules';
+import { IDEA_ARCHIVE_DAYS, IDEA_CATS, IDEA_CAT_DESC, IDEA_CAT_PAL, IDEA_SCRAP, daysSince, daysToArchive, first, ideaStart, isEmail, mmdd, relDate } from '../../models/rules';
 import { IHubApi } from '../api';
 import { Avatar, Crumb, Empty, Go, ListError, Modal, OwnerActs, meCrumb, THUMB } from '../ui';
 import { Person } from '../persona';
@@ -177,7 +177,10 @@ function FinishModal(props: { api: IHubApi; idea: IIdea; onClose: () => void; on
     - 제작 중: 제작자 얼굴 + 'N명이 함께 만들고 있어요' · 제작 완료: 완성일 + 결과물 박스 + 링크 · 보관됨: 보관 사유
     - 링크가 있으면 '링크 · 사이트 주소' 줄이 보여요 (포스트잇 모양은 그대로) */
 const CMT = <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>;
+/** 손바닥 그림 (STEP 2 함께 만들기 · 포스트잇의 모집 중 안내) */
+const HAND = <><path d="M18 11V6a2 2 0 0 0-4 0" /><path d="M14 10V4a2 2 0 0 0-4 0v2" /><path d="M10 10.5V6a2 2 0 0 0-4 0v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></>;
 const IC = {
+  hand: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{HAND}</svg>,
   lock: <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>,
   check: <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>,
   chev: <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>,
@@ -199,7 +202,7 @@ const TAB_IC: { [v: string]: JSX.Element } = {
 const GSVG = (d: JSX.Element): JSX.Element => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
 const GUIDE_STEPS: { ic: JSX.Element; title: React.ReactNode; desc: React.ReactNode }[] = [
   { ic: GSVG(<><path d="M12 5v14" /><path d="M5 12h14" /></>), title: '아이디어 올리기', desc: '직접 만들기 어려운 AI 도구 아이디어를 자유롭게 작성해요' },
-  { ic: GSVG(<><path d="M18 11V6a2 2 0 0 0-4 0" /><path d="M14 10V4a2 2 0 0 0-4 0v2" /><path d="M10 10.5V6a2 2 0 0 0-4 0v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></>), title: '함께 만들기', desc: "'함께해요'를 눌러 제작에 참여해요. 여러 명이 함께 만들 수 있어요" },
+  { ic: GSVG(HAND), title: '함께 만들기', desc: <>'함께해요'를 눌러 제작에 참여해요.<br />여러 명이 함께 만들 수 있어요</> },
   { ic: GSVG(<><path d="M6.5 20.5v-17" /><path d="M6.5 3.5h11l-2 4 2 4h-11" /></>), title: '완성하고 공유하기', desc: '실제 AI 도구를 제작하고 완성된 결과물을 동료들과 공유해요' }
 ];
 /** 제작자 얼굴 하나: MUNIVERSE 프로필과 같게 (고른 배지 → 프로필 사진 → 이름 첫 글자) */
@@ -210,8 +213,6 @@ function Face(props: { p: IPerson; me: number; badge?: string; src: string }): J
   if (props.src && !bad) { return <i title={p.name} style={{ overflow: 'hidden', padding: 0 }}><img src={props.src} alt="" onError={() => setBad(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: '50%' }} /></i>; }
   return <i title={p.name} className={p.id === props.me ? 'me' : undefined}>{(p.name || '?').trim().charAt(0)}</i>;
 }
-/** 제작 완료일을 'N일 전'으로 보여 주는 기간(일). 이보다 오래되면 MM/DD, 해가 바뀌었으면 YYYY/MM */
-const DONE_REL_DAYS = 7;
 /** 포스트잇 공감 버튼 하트 (프로토타입과 같은 모양, 누르면 채워짐) */
 const LIKE_HEART = (on: boolean): JSX.Element => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>;
 function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
@@ -228,15 +229,6 @@ function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
   const src = st !== 'archived' ? srcUrl(i) : '';
   const host = ((): string => { try { return new URL(src).hostname.replace(/^www\./, ''); } catch (e) { return ''; } })();
   const ymd = (s?: string): string => { const d = s ? new Date(s) : undefined; return d && !isNaN(d.getTime()) ? `${d.getFullYear()}/${('0' + (d.getMonth() + 1)).slice(-2)}/${('0' + d.getDate()).slice(-2)}` : ''; };
-  /** 제작 완료일 표시: 최근(DONE_REL_DAYS일 이내)은 'N일 전' · 올해는 MM/DD · 해가 바뀐 건 YYYY/MM */
-  const doneLabel = (s?: string): string => {
-    const d = s ? new Date(s) : undefined;
-    if (!d || isNaN(d.getTime())) { return ''; }
-    const p2 = (x: number): string => ('0' + x).slice(-2);
-    const days = Math.floor((new Date(api.now.getFullYear(), api.now.getMonth(), api.now.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
-    if (days >= 0 && days < DONE_REL_DAYS) { return days === 0 ? '오늘' : `${days}일 전`; }
-    return d.getFullYear() === api.now.getFullYear() ? `${p2(d.getMonth() + 1)}/${p2(d.getDate())}` : `${d.getFullYear()}/${p2(d.getMonth() + 1)}`;
-  };
   const kind = result && result.view === 'agent' ? 'agent' : result && result.view === 'skill' ? 'skill' : result && result.view === 'htool' ? 'html' : '';
   const kindLabel = kind === 'agent' ? 'Agent' : kind === 'skill' ? 'Skill' : kind === 'html' ? 'HTML' : '결과물';
   const mine = !!(i.author && i.author.id === api.me.id);
@@ -244,11 +236,11 @@ function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
   return (
     <div className="ib3-sh"><article style={catVars(i.category, ideaCats(api))} className={`pn ib3 t-etc ibx ibx-${st}${soon ? ' soon' : ''}${st === 'archived' ? ' archived' : ''}`}>
       <div className="pn-row"><span className="pn-ty">{catLabel(i)}</span>
-        {st === 'done' && i.doneAt ? <time className="pn-old ibx-date" dateTime={(i.doneAt || '').slice(0, 10)} title={`제작 완료일 ${ymd(i.doneAt)}`}>{doneLabel(i.doneAt)}</time>
+        {st === 'done' && i.doneAt ? <time className="pn-old ibx-date" dateTime={(i.doneAt || '').slice(0, 10)} title={`제작 완료일 ${ymd(i.doneAt)}`}>{relDate(i.doneAt, api.now)}</time>
           : soon ? <span className="pn-old" title="3개월 동안 만들 사람이 없으면 보관함으로 옮겨져요">{left}일 뒤 보관</span> : null}</div>
       <Go go={api.go} view="idea" id={i.id} className="open"><b>{i.title}</b></Go>
       {st !== 'done' ? srcLink : null}
-      {st === 'live' ? <Go go={api.go} view="idea" id={i.id} className="ibx-msg ibx-open" label="함께 만들 사람 모집 중, 상세 화면에서 함께하기">{IC.check}<span><strong>함께 만들 사람 모집 중</strong>{c ? ` · ${c}명 참여` : ''}</span>{IC.chev}</Go> : null}
+      {st === 'live' ? <Go go={api.go} view="idea" id={i.id} className="ibx-msg ibx-open" label="함께 만들 사람 모집 중, 상세 화면에서 함께하기">{IC.hand}<span><strong>함께 만들 사람 모집 중</strong>{c ? ` · ${c}명 참여` : ''}</span>{IC.chev}</Go> : null}
       {st === 'making' ? (
         <div className="ibx-rise-w"><div className="ibx-rise">
           <span className="avs" role="img" aria-label={`제작자 ${c}명`}>{makers.slice(0, 3).map(p => <Face key={p.id} p={p} me={api.me.id} badge={api.avatarOf(p)} src={api.photoOf(p)} />)}</span>
@@ -474,8 +466,8 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
                 <label className="sr" htmlFor="mv-noteLink">링크 (선택)</label>
                 <input ref={linkRef} id="mv-noteLink" type="url" inputMode="url" aria-describedby="mv-noteLinkPh" autoComplete="off" value={link} onChange={e => setLink(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); post(e).catch(() => undefined); } }} />
-                {/* 안내 문구가 메모지 폭보다 길어 한 줄 placeholder로는 잘려요: 두 줄로 겹쳐 보여 주고 입력하면 숨겨요 */}
-                <span className="ib3-ph" id="mv-noteLinkPh" hidden={!!link}>기사·영상 등 참고한 페이지 주소를 붙여 넣어 주세요.</span>
+                {/* 입력칸 위에 한 줄로 겹쳐 보여 주는 안내 문구: 입력하면 숨겨요 */}
+                <span className="ib3-ph" id="mv-noteLinkPh" hidden={!!link}>기사·영상 등 참고한 링크를 붙여주세요.</span>
                 <button type="button" className="x" aria-label="링크 지우기" hidden={!link} onClick={() => { setLink(''); if (linkRef.current) { linkRef.current.focus(); } }}><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#8c8c8c" strokeWidth="2.6" strokeLinecap="round" /></svg></button>
               </div>
               <div className="ib3-ft"><span className="ib2-cnt" id="mv-noteCnt" aria-live="polite">{text.length} / 60</span><button className="btn sm pri" type="submit" disabled={busy || !text.trim()}>게시</button></div>
@@ -547,6 +539,8 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   const [busy, setBusy] = React.useState(false);
   const [doneAsk, setDoneAsk] = React.useState(false);
   const [editing, setEditing] = React.useState(false);
+  /** '참고한 링크 추가'로 열었을 때: 카드는 그대로 두고 링크 칸만 보여 줘요 */
+  const [linking, setLinking] = React.useState(false);
   const [eTitle, setETitle] = React.useState('');
   const [eCat, setECat] = React.useState('');
   const [eLink, setELink] = React.useState('');
@@ -574,21 +568,25 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   // 진행 단계에서 빛나는 STEP: 1 올림 → 2 내가 '함께 만들게요'를 눌렀거나 제작이 시작됨 → 3 완성
   const pcur = pstage === 'done' ? 2 : pstage === 'making' || joined ? 1 : 0;
   const rkind = result && result.view === 'agent' ? 'agent' : result && result.view === 'skill' ? 'skill' : result && result.view === 'htool' ? 'html' : '';
-  /** 메모장 안에서 바로 고치기 (카테고리 · 아이디어 · 참고 링크). focusLink: '참고 링크 추가'로 열면 링크 칸에 바로 커서 */
-  const startEdit = (focusLink?: boolean): void => {
-    setETitle(i.title); setECat(i.category || ''); setELink(srcUrl(i)); setEditing(true);
-    if (focusLink) { setTimeout(() => { if (eLinkRef.current) { eLinkRef.current.focus(); } }, 0); }
+  /** 메모장 안에서 바로 고치기 (카테고리 · 아이디어 · 참고 링크) */
+  const startEdit = (): void => { setETitle(i.title); setECat(i.category || ''); setELink(srcUrl(i)); setLinking(false); setEditing(true); };
+  /** 참고 링크만 추가 (제목 · 카테고리는 그대로) */
+  const startLink = (): void => {
+    setELink(''); setLinking(true);
+    setTimeout(() => { if (eLinkRef.current) { eLinkRef.current.focus(); } }, 0);
   };
+  const stopEdit = (): void => { setEditing(false); setLinking(false); };
   const saveEdit = async (): Promise<void> => {
-    const t = eTitle.replace(/\s+/g, ' ').trim();
+    if (eBusy || (linking && !eLink.trim())) { return; }
+    const t = linking ? i.title : eTitle.replace(/\s+/g, ' ').trim();
     if (!t) { api.toast('아이디어를 한 줄 적어 주세요'); return; }
     const l = eLink.trim();
     // 링크를 비우면 참고 링크가 지워져요 (사례에서 온 아이디어는 사례 연결이 그대로 남아요)
     const source = l ? (/^https?:\/\//i.test(l) ? l : 'https://' + l) : '';
     setEBusy(true);
-    const ok = await api.updateIdea(i.id, { title: t, category: eCat, source, caseRef: i.caseRef, detail: i.detail, pain: i.pain, frequency: i.frequency, minutes: i.minutes });
+    const ok = await api.updateIdea(i.id, { title: t, category: linking ? i.category : eCat, source, caseRef: i.caseRef, detail: i.detail, pain: i.pain, frequency: i.frequency, minutes: i.minutes });
     setEBusy(false);
-    if (ok) { setEditing(false); }
+    if (ok) { setEditing(false); setLinking(false); }
   };
   // Teams 채팅 대상: 올린 사람 + 함께해요 누른 사람 (나는 빼고, 메일이 있는 사람만, 중복 없이)
   const chat = ([i.author] as (IPerson | undefined)[]).concat(makers)
@@ -645,14 +643,15 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
             {!editing && i.caseRef ? <span className="ib3-srcw ci-srcw">📚 Client Case · {(() => { const ref = i.caseRef!; const c = first(api.data.cases, x => x.id === ref.caseId); const k = c ? c.solutions.map(x => x.name).indexOf(ref.sol) : -1;
               return c ? <Go go={api.go} view="case" id={c.id} sub={k > 0 ? k : undefined}>{ref.sol} →</Go> : <span>{ref.sol}</span>; })()}</span> : null}
             {!editing && srcUrl(i) ? <span className="ib3-srcw"><span className="ids-reflab">참고 링크</span><a className="ib3-src" href={srcUrl(i)} target="_blank" rel="noopener noreferrer">{LINK}<span className="ib3-url">{srcUrl(i)}</span></a></span> : null}
-            {!editing && mine && !srcUrl(i) ? <button type="button" className="ids-addlink" onClick={() => startEdit(true)}>{LINK}참고한 링크 추가</button> : null}
-            {editing ? (
-              <label className="ids-elink">{LINK}<span className="sr">참고 링크 (선택)</span>
-                <input ref={eLinkRef} type="url" inputMode="url" placeholder="링크 (선택)" autoComplete="off" value={eLink} onChange={e => setELink(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); saveEdit().catch(() => undefined); } else if (e.key === 'Escape') { setEditing(false); } }} /></label>
+            {/* 사례에서 온 아이디어는 링크와 사례 연결이 같은 칸(ScrapSource)이라, 링크를 넣으면 사례 연결이 지워져서 버튼을 숨겨요 */}
+            {!editing && !linking && mine && !srcUrl(i) && !i.caseRef ? <button type="button" className="ids-addlink" onClick={startLink}>{LINK}참고한 링크 추가</button> : null}
+            {editing || linking ? (
+              <label className="ids-elink">{LINK}<span className="sr">{linking ? '참고 링크' : '참고 링크 (선택)'}</span>
+                <input ref={eLinkRef} type="url" inputMode="url" placeholder={linking ? '기사·영상 등 참고한 링크를 붙여주세요.' : '링크 (선택)'} autoComplete="off" value={eLink} onChange={e => setELink(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); saveEdit().catch(() => undefined); } else if (e.key === 'Escape') { stopEdit(); } }} /></label>
             ) : null}
-            {editing ? (
-              <div className="c42-bar"><button type="button" className="c42-x" onClick={() => setEditing(false)}>취소</button><button type="button" className="c42-ok" disabled={eBusy} onClick={() => { saveEdit().catch(() => undefined); }}>{eBusy ? '저장 중…' : '저장'}</button></div>
+            {editing || linking ? (
+              <div className="c42-bar"><button type="button" className="c42-x" onClick={stopEdit}>취소</button><button type="button" className="c42-ok" disabled={eBusy || (linking && !eLink.trim())} onClick={() => { saveEdit().catch(() => undefined); }}>{eBusy ? '저장 중…' : linking ? '등록' : '저장'}</button></div>
             ) : null}
           </article>{editing ? ePicker.list : null}</div>
         </div>

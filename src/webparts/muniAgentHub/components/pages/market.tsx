@@ -2,7 +2,7 @@
    종류 탭(전체 · Agent · Skill · HTML)은 머리글 아래 mksub 에 있습니다. */
 import * as React from 'react';
 import { IAgent, IHtmlTool, ISkill } from '../../models/types';
-import { AGENT_TOOLS, SKILL_AREAS, WORK_TYPES, contains, mmdd, monthDay, newestFirst } from '../../models/rules';
+import { AGENT_TOOLS, SKILL_AREAS, WORK_TYPES, contains, mmdd, monthDay, newestFirst, relDate } from '../../models/rules';
 import { IHubApi } from '../api';
 import { Empty, Go, Highlight, IconAgent, IconHtml, IconSkill, KindTag, ListError, Pill } from '../ui';
 import { AgentThumbSvg } from '../mv';
@@ -233,7 +233,7 @@ export function SkillCard(props: { api: IHubApi; skill: ISkill; q?: string }): J
   const preview = useSkillPreview(api, k);
   return (
     <article className="card bc bc-s skcard cl">
-      <div className="bcov"><KindTag icon className="btag" k="Skill">Skill</KindTag><span className="bdate">{mmdd(k.modified)} 업데이트</span>
+      <div className="bcov"><KindTag icon className="btag" k="Skill">Skill</KindTag><span className="bdate" title={mmdd(k.modified)}>{relDate(k.modified, api.now)} 업데이트</span>
         {/* 카드에는 썸네일 대신 늘 지침 본문 앞부분을 보여 줍니다 (썸네일은 상세 머리에만) */}
         <div className="bpaper"><span className="skql">지침 미리보기</span><p>{preview}</p></div></div>
       <div className="bbd">
@@ -289,19 +289,22 @@ export function SkillStore(props: { api: IHubApi }): JSX.Element {
 }
 
 /* ---------- HTML 목록 ---------- */
+/** 카드 태그: 외부 AI로 만든 것만 표시해요. 그 밖(Copilot · Cowork 등)은 태그 없음 */
+const madeTags = (tools: string[]): string[] => ([['Claude', /^claude/i], ['ChatGPT', /^chat\s*gpt/i]] as [string, RegExp][])
+  .filter(x => tools.some(t => x[1].test(t.trim()))).map(x => `외부 AI (${x[0]})`);
 export function HtmlCard(props: { api: IHubApi; tool: IHtmlTool; q?: string }): JSX.Element {
   const { api, tool: h } = props;
   const r = api.rating('Html', h.id);
   return (
     <article className={'card bc bc-h cl' + (h.thumb ? ' hfull' : '')}>
-      <div className="bcov"><KindTag icon className="btag" k="HTML">HTML</KindTag><span className="bdate">{mmdd(h.modified)} 업데이트</span>
+      <div className="bcov"><KindTag icon className="btag" k="HTML">HTML</KindTag><span className="bdate" title={mmdd(h.modified)}>{relDate(h.modified, api.now)} 업데이트</span>
         {/* 썸네일이 있으면 Agent 카드처럼 그림이 위쪽을 꽉 채우고, 없으면 브라우저 창 모양 */}
         {h.thumb ? <div className="bthumb hthumb sharp-host" aria-hidden="true" style={thumbBg(h.thumb.url, h.modified)}><SharpLayer src={`${h.thumb.url}?v=${encodeURIComponent(h.modified)}`} fit="contain" bg="#fff" /></div>
           : <div className="bshot" aria-hidden="true"><div className="bsbar"><i /><i /><i /><span>{h.title}</span></div><div className="aprev"><i /><i /><i /></div></div>}</div>
       <div className="bbd">
         <h3><Go go={api.go} view="htool" id={h.id} className="stretch" style={{ textDecoration: 'none' }}><Highlight text={h.title} q={props.q || ''} /></Go></h3>
         <p><Highlight text={h.summary} q={props.q || ''} /></p>
-        <div className="bpills">{h.madeWith ? <Pill>{hash(h.tools[0] + '로 제작')}</Pill> : null}<Pill>#사내실행</Pill></div>
+        <div className="bpills">{madeTags(h.tools).map(x => <Pill key={x}>{hashSp(x)}</Pill>)}</div>
         <div className="ft"><span>{r.n ? `★ ${r.avg.toFixed(1)}` : '★ –'}</span><span className="aown">{h.author ? h.author.name : ''}</span></div>
       </div>
     </article>

@@ -166,7 +166,7 @@ function Reviews(props: { api: IHubApi; t: TargetType; id: number; mine: boolean
             <textarea id={`hub-c16T-${props.id}`} ref={tx} className="c16-tx" rows={1} maxLength={200} autoComplete="off" placeholder="이 콘텐츠를 사용해 본 경험을 공유해 주세요."
               value={text} onChange={e => { setText(e.target.value); fit(e.target); }} />
             <button type="button" className="c16-cx" hidden={!edit} onClick={reset}>취소</button>
-            <button className="btn pri c16-ok" disabled={busy}>{busy ? '저장 중…' : edit ? '수정 저장' : '등록'}</button>
+            <button className="btn pri c16-ok" disabled={busy}>{busy ? '저장 중…' : '등록'}</button>
           </div>
           <p className="c16-err" role="alert" hidden={!err}>{err}</p>
         </div>

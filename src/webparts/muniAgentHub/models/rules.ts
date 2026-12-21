@@ -232,6 +232,17 @@ export function monthDay(iso: string): string {
   const p = (n: number): string => (n < 10 ? '0' : '') + n;
   return p(d.getMonth() + 1) + '/' + p(d.getDate());
 }
+/** 'N일 전'으로 보여 주는 기간(일) */
+const REL_DAYS = 7;
+/** 카드의 날짜 (아이디어 보드 제작 완료일 · Skill · HTML 카드 업데이트일): 최근 7일은 '오늘' · 'N일 전', 올해는 MM/DD, 해가 바뀌면 YYYY/MM */
+export function relDate(iso: string, now: Date): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) { return ''; }
+  const p2 = (x: number): string => ('0' + x).slice(-2);
+  const days = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+  if (days >= 0 && days < REL_DAYS) { return days === 0 ? '오늘' : `${days}일 전`; }
+  return d.getFullYear() === now.getFullYear() ? `${p2(d.getMonth() + 1)}/${p2(d.getDate())}` : `${d.getFullYear()}/${p2(d.getMonth() + 1)}`;
+}
 export function mmdd(iso: string): string {
   const d = new Date(iso);
   if (isNaN(d.getTime())) { return ''; }

@@ -4,7 +4,7 @@ import { IAgent, IAgentEdit, ICase, IHtmlTool, IIdea, IImage, ILinkRef, INewCase
 import {
   CASE_INDUSTRIES, CASE_USES, HTML_KINDS, HTML_MAX_BYTES, HTML_OUTPUTS, IDEA_CATS, IDEA_CAT_DESC, IDEA_SCRAP, OUTPUTS, REPORT_KINDS, SCOPES, SKILL_AREAS, SKILL_EXTS, SKILL_PACK_MAX_BYTES, SKILL_KINDS, SKILL_MAX_BYTES,
   RUN_CHAT_WHEN, RUN_MODES, SOLUTION_KINDS, WORK_TYPES, agentDetailLocked,
-  agentVersion, caseFilesOf, compareVersion, extOf, fileSize, first, isEmail, isVersion, looksLikeSecret, nextVersion, periodLabel, periodOptions,
+  caseFilesOf, compareVersion, extOf, fileSize, first, isEmail, isVersion, looksLikeSecret, nextVersion, periodLabel, periodOptions,
   splitLines, ymd
 } from '../models/rules';
 
@@ -192,11 +192,15 @@ const PURPOSE_MAX = 5;
 const DOES_MAX = 5;
 /** '이렇게 말해 보세요' 최대 예시 질문 수 */
 const PROMPTS_MAX = 5;
+/** 프롬프트 한 줄 = '제목|프롬프트' (SharePoint에 저장되는 형식). 입력은 두 칸으로 나눠 받아요. 제목이 없으면 프롬프트만 */
+const pairOf = (x: string): { t: string; q: string } => { const i = x.indexOf('|'); return i < 0 ? { t: '', q: x } : { t: x.slice(0, i), q: x.slice(i + 1) }; };
+const pairText = (t: string, q: string): string => { const h = t.replace(/\|/g, ''); return h ? `${h}|${q}` : q.indexOf('|') >= 0 ? `|${q}` : q; };
+const pairTrim = (x: string): string => { const p = pairOf(x); return pairText(p.t.trim(), p.q.trim()); };
 /* ---------- 목록형 입력: '한 줄에 하나씩' 칸 ----------
    항목마다 입력칸 하나. Enter = 아래에 새 항목, 빈 칸에서 Backspace = 그 항목 지우고 위로, ↑ · ↓ 단추로 순서 바꾸기, ✕로 지우기.
    저장 값은 예전처럼 줄바꿈으로 이은 글 그대로예요 (빈 항목은 저장할 때 빠져요). */
-function LinesInput(props: { id: string; value: string; onChange: (v: string) => void; placeholder?: string; invalid?: boolean; add?: string; max?: number }): JSX.Element {
-  const [items, setItems] = React.useState<string[]>(() => { const a = (props.value || '').split(/\r?\n/).filter((x, i, all) => x.trim() || all.length === 1); return a.length ? a : ['']; });
+function LinesInput(props: { id: string; value: string; onChange: (v: string) => void; placeholder?: string; invalid?: boolean; add?: string; max?: number; /** 항목마다 제목 · 프롬프트 두 칸 */ pair?: boolean }): JSX.Element {
+  const [items, setItems] = React.useState<string[]>(() => { const a = (props.value || '').split(/\r?\n/).map(x => props.pair ? pairTrim(x) : x).filter((x, i, all) => x.trim() || all.length === 1); return a.length ? a : ['']; });
   const refs = React.useRef<(HTMLInputElement | null)[]>([]);
   const [focusAt, setFocusAt] = React.useState(-1);
   React.useEffect(() => { if (focusAt >= 0 && refs.current[focusAt]) { refs.current[focusAt]!.focus(); setFocusAt(-1); } }, [focusAt]);
@@ -211,7 +215,19 @@ function LinesInput(props: { id: string; value: string; onChange: (v: string) =>
       <ol className="lines-l">{items.map((x, i) => (
         <li key={i} className="lines-r">
           <span className="lines-n" aria-hidden="true" />
-          <input ref={el => { refs.current[i] = el; }} id={i === 0 ? props.id : `${props.id}-${i}`} value={x} placeholder={i === 0 ? props.placeholder : ''} aria-label={`${i + 1}번째 항목`}
+          {props.pair ? <span className="lines-p">
+            <input ref={el => { refs.current[i] = el; }} id={i === 0 ? props.id : `${props.id}-${i}`} className="lines-pt" value={pairOf(x).t} placeholder="제목 (선택)" aria-label={`${i + 1}번째 프롬프트 제목`}
+              onChange={e => edit(i, pairText(e.target.value, pairOf(x).q))}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); const q = e.currentTarget.nextElementSibling as HTMLInputElement | null; if (q) { q.focus(); } }
+                else if (e.key === 'Backspace' && !x && items.length > 1) { e.preventDefault(); remove(i); }
+              }} />
+            <input value={pairOf(x).q} placeholder="프롬프트" aria-label={`${i + 1}번째 프롬프트`}
+              onChange={e => edit(i, pairText(pairOf(x).t, e.target.value))}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); if (!full) { insert(i); } }
+              }} />
+          </span> : <input ref={el => { refs.current[i] = el; }} id={i === 0 ? props.id : `${props.id}-${i}`} value={x} placeholder={i === 0 ? props.placeholder : ''} aria-label={`${i + 1}번째 항목`}
             onChange={e => edit(i, e.target.value)}
             onKeyDown={e => {
               if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); if (!full) { insert(i); } }
@@ -225,7 +241,7 @@ function LinesInput(props: { id: string; value: string; onChange: (v: string) =>
               const parts = t.split(/\r?\n/).map(y => y.trim()).filter(y => !!y);
               const n = items.slice(); n.splice(i, 1, ...(x.trim() ? [x].concat(parts) : parts));
               put(props.max ? n.slice(0, props.max) : n, Math.min(i + parts.length - (x.trim() ? 0 : 1), n.length - 1));
-            }} />
+            }} />}
           <span className="lines-a">
             <button type="button" className="lines-b" aria-label={`${i + 1}번째 항목 위로`} title="위로" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
             <button type="button" className="lines-b" aria-label={`${i + 1}번째 항목 아래로`} title="아래로" disabled={i === items.length - 1} onClick={() => move(i, 1)}>↓</button>
@@ -347,6 +363,8 @@ function IdeaLinkField(props: { id: string; kind: 'Skill' | 'HTML' | 'Agent'; id
   );
 }
 
+const SV = (d: React.ReactNode, size: number = 18): JSX.Element => <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+const UP_IC = SV(<><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></>, 22);
 /* ---------- 썸네일 이미지 (선택): Marketplace 카드에 보이는 그림, 첨부 파일 thumb.<ext> ---------- */
 const THUMB_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
@@ -562,7 +580,7 @@ function ThumbField(props: { id: string; busy?: boolean; current?: string; curre
   // 새로 고르면 새 프로필, 아니면 지금 프로필
   const iconShown = v.file ? (v.icon ? v.icon.url : '') : (!v.drop && (props.currentIcon || '')) || '';
   return (
-    <Field k="thumb" label={<>썸네일 이미지 (선택){v.auto ? <span className="lmax auto">{v.auto === 'shot' ? '결과 이미지로 자동 생성' : v.auto === 'capture' ? '첫 화면으로 자동 생성' : '이름으로 자동 생성'}</span> : null}{props.busy ? <span className="lmax">자동 썸네일 만드는 중…</span> : null}</>} hintTop={true} hint={crop ? undefined : 'Marketplace 카드와 상세 화면 프로필에 보여요'} errors={props.errors}>
+    <Field k="thumb" label={<>썸네일 이미지<span className="lmax">선택</span>{v.auto ? <span className="lmax auto">{v.auto === 'shot' ? '결과 이미지로 자동 생성' : v.auto === 'capture' ? '첫 화면으로 자동 생성' : '이름으로 자동 생성'}</span> : null}{props.busy ? <span className="lmax">자동 썸네일 만드는 중…</span> : null}</>} errors={props.errors}>
       {crop ? <ThumbCropper file={crop.file} src={crop.src} onCancel={() => setCrop(undefined)} onError={bad}
         onDone={f => { props.setErrors(e => { const n = { ...e }; delete n.thumb; return n; }); props.onChange({ file: f.thumb, icon: f.icon, drop: false }); setCrop(undefined); }} /> : <>
       <div className="thumbpick">
@@ -573,7 +591,7 @@ function ThumbField(props: { id: string; busy?: boolean; current?: string; curre
           : props.fallback ? <div className="thumbprev" style={{ overflow: 'hidden', position: 'relative' }} role="img" aria-label={props.fallbackLabel || '기본 그림'}>{props.fallback}
             <span style={{ position: 'absolute', left: 6, bottom: 6, fontSize: 11, fontWeight: 700, background: 'rgba(255,255,255,.92)', color: '#40506a', borderRadius: 999, padding: '2px 8px', boxShadow: '0 0 0 1px rgba(0,0,0,.06)' }}>{props.fallbackLabel || '기본 그림'}</span></div> : null}
         <Drop id={props.id} accept=".png,.jpg,.jpeg,.gif,.webp" has={!!v.file} title={v.file ? v.file.name : shown ? '다른 이미지로 바꾸려면 누르세요' : '이미지를 끌어다 놓거나 눌러서 고르세요'}
-          sub={v.file ? `${fileSize(v.file.size)} · 다른 이미지를 고르려면 누르세요` : '.png · .jpg · .gif · .webp · 2MB 이하'} onPick={take} />
+          sub={v.file ? `${fileSize(v.file.size)} · 다른 이미지를 고르려면 누르세요` : '.png · .jpg · .gif · .webp · 2MB 이하'} onPick={take}><span className="upc">{UP_IC}</span></Drop>
       </div>
       {shown ? <div className="thumbbtns">
         {v.file && orig.current ? <button type="button" className="btn sm" onClick={() => { if (orig.current) { openCrop(orig.current); } }}>보여 줄 부분 다시 맞추기</button> : null}
@@ -602,8 +620,6 @@ function useShots(n: number = 1): [IThumbState[], (slot: number, v: IThumbState)
   return [s, (slot, v) => setS(all => all.map((x, i) => i === slot - 1 ? v : x))];
 }
 /** 결과 이미지 칸들. 칸마다 올린 이미지가 있으면 고정 크기 미리보기 + 오른쪽 위 연필(바꾸기) · 휴지통(빼기), 없으면 놓는 칸 */
-const SV = (d: React.ReactNode, size: number = 18): JSX.Element => <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
-const UP_IC = SV(<><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></>, 22);
 const IDEA_IC = SV(<><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z" /></>);
 const MORE_IC = SV(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 10h6M7 14h10" /></>);
 const IMG_IC = SV(<><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="M21 16l-5-5-9 9" /></>, 24);
@@ -621,7 +637,7 @@ function ShotsField(props: { id: string; current?: IImage[]; value: IThumbState[
     }, () => bad('이미지를 읽지 못했어요. 다시 골라 주세요.'));
   };
   return (
-    <Field k="shots" label={n > 1 ? `결과 이미지 (선택, 최대 ${n}장)` : '결과 이미지 (선택)'} hintTop={true} hint={props.hint} errors={props.errors}>
+    <Field k="shots" label={<>결과 이미지<span className="lmax">최대 {n}장</span></>} hintTop={true} hint={props.hint} errors={props.errors}>
       <div className={'shotgrid n' + n + (props.tiles || props.look ? ' tiles' : '') + (props.look ? ' look' : '')}>
         {props.value.map((v, i) => {
           const slot = i + 1;
@@ -642,7 +658,7 @@ function ShotsField(props: { id: string; current?: IImage[]; value: IThumbState[
           ) : (
             props.tiles
               ? <Drop key={slot} id={inputId} accept=".png,.jpg,.jpeg,.gif,.webp" has={false} title={what} sub="끌어다 놓거나 눌러서 고르기" onPick={f => take(slot, f)}>{IMG_IC}</Drop>
-              : <Drop key={slot} id={inputId} accept=".png,.jpg,.jpeg,.gif,.webp" has={false} title={n > 1 ? `${what} 끌어다 놓거나 눌러서 고르세요` : '이미지를 끌어다 놓거나 눌러서 고르세요'} sub=".png · .jpg · .gif · .webp · 3MB 이하" onPick={f => take(slot, f)}>{props.look ? IMG_IC : null}</Drop>
+              : <Drop key={slot} id={inputId} accept=".png,.jpg,.jpeg,.gif,.webp" has={false} title="이미지를 끌어다 놓거나 눌러서 고르세요" sub=".png · .jpg · .gif · .webp · 3MB 이하" onPick={f => take(slot, f)}>{props.look ? <span className="upc">{UP_IC}</span> : null}</Drop>
           );
         })}
       </div>
@@ -955,10 +971,10 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
         <Field id="hub-sk-name" k="name" label="이름" req={true} errors={errors}><input id="hub-sk-name" maxLength={24} placeholder="예: 출처 달기" value={f.title} onChange={e => set('title', e.target.value)} {...inv(errors, 'name')} /></Field>
         <Field id="hub-sk-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-sk-desc" maxLength={SUMMARY_MAX} placeholder="예: 답변 끝에 근거 문서와 위치를 표시" value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
         <Field id="hub-sk-area" k="area" label="업무 카테고리" req={true} errors={errors}><select id="hub-sk-area" value={f.area} onChange={e => set('area', e.target.value)} title={f.area ? IDEA_CAT_DESC[f.area] : undefined} {...inv(errors, 'area')}><option value="">선택해 주세요</option>{SKILL_AREAS.map(x => <option key={x}>{x}</option>)}</select></Field>
-        <Field id="hub-sk-when" k="purpose" label={<>이럴 때 써요<Req /><span className="lmax">최대 {PURPOSE_MAX}개</span></>} errors={errors}><LinesInput max={PURPOSE_MAX} id="hub-sk-when" placeholder="예: 규정 답변에 근거를 꼭 보여줘야 할 때 (Enter로 다음 항목)" value={f.purpose} onChange={v => set('purpose', v)} invalid={!!errors.purpose} add="내용 추가" /></Field>
+        <Field id="hub-sk-when" k="purpose" label={<>이럴 때 써요<Req /><span className="lmax">최대 {PURPOSE_MAX}개</span></>} errors={errors}><LinesInput max={PURPOSE_MAX} id="hub-sk-when" placeholder="예: 규정 답변에 근거를 꼭 보여줘야 할 때" value={f.purpose} onChange={v => set('purpose', v)} invalid={!!errors.purpose} add="내용 추가" /></Field>
           {SHOW_SKILL_KIND ? <Field id="hub-sk-kind" label="유형" hint="Skill에 가장 많이 담긴 내용에 맞는 유형을 골라 주세요. Skill 목록의 유형 필터로 찾을 수 있어요"><select id="hub-sk-kind" value={f.kind} onChange={e => set('kind', e.target.value)}><option value="">선택 안 함</option>{SKILL_KINDS.concat(f.kind && SKILL_KINDS.indexOf(f.kind) < 0 ? [f.kind] : []).map(x => <option key={x}>{x}</option>)}</select></Field> : null}
         <Fold icon={MORE_IC} title="활용 방법" sub="제작자는 이렇게 썼어요 · 결과 이미지">
-          <Field id="hub-sk-usage" k="usage" label="제작자는 이렇게 썼어요" errors={errors}><textarea id="hub-sk-usage" rows={3} placeholder="예: 지침 맨 아래에 붙여 두면 어떤 Agent든 같은 규칙으로 답해요. 처음에는 Cowork 대화에 파일만 첨부해서 확인해 보세요." value={f.usage} onChange={e => set('usage', e.target.value)} {...inv(errors, 'usage')} /></Field>
+          <Field id="hub-sk-usage" k="usage" label="제작자는 이렇게 썼어요" errors={errors}><textarea id="hub-sk-usage" rows={3} placeholder={'Cowork에서 제안서 초안과 Skill 파일을 함께 첨부한 뒤, "이 Skill의 검토 기준에 따라 제안서를 검토해 줘"라고 요청해서 사용해요.'} value={f.usage} onChange={e => set('usage', e.target.value)} {...inv(errors, 'usage')} /></Field>
           <ShotsField id="hub-sk-shot" current={cur ? cur.images : undefined} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} look={true} />
         </Fold>
         {/* 연결된 아이디어: 고칠 때만 (새로 등록할 때는 보이지 않아요) */}
@@ -967,11 +983,7 @@ export function SkillForm(props: { skill?: ISkill; existingTitles: string[]; lib
         </Fold> : null}
         {/* 업데이트 기록: 고칠 때만, 폼 맨 아래 (연결된 아이디어 밑) (새로 등록하면 1.0 · 신규 등록) */}
         {pub ? <fieldset className="field upd-rec" style={{ border: 0, padding: 0, margin: '20px 0 4px' }}><legend>업데이트 기록{uploaded ? <Req /> : null}</legend>
-          <div className="upd-box"><span className="scope-hint">{uploaded ? '새 파일을 올리면 버전이 올라가요.' : '파일을 새로 올리면 버전이 올라가요.'}</span>
-          <div className="row2">
-            <Field id="hub-sk-ver" k="version" label="버전" errors={errors}><p id="hub-sk-ver" className="ver-auto">v{uploaded ? nextVersion(cur!.version) : cur!.version}</p></Field>
-            <Field id="hub-sk-chg" k="changeNote" label="변경 내용" req={uploaded} errors={errors}><input id="hub-sk-chg" maxLength={120} disabled={!uploaded} placeholder={uploaded ? '예: 오래된 문서 표시 규칙 추가' : '새 파일을 올리면 입력할 수 있어요'} value={uploaded ? f.changeNote : ''} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
-          </div></div>
+          <Field id="hub-sk-chg" k="changeNote" label="변경 내용" errors={errors}><input id="hub-sk-chg" maxLength={120} disabled={!uploaded} placeholder={uploaded ? '예: 오래된 문서 표시 규칙 추가' : '새 파일을 올리면 입력할 수 있어요'} value={uploaded ? f.changeNote : ''} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
         </fieldset> : null}
         <UploadError f={failure} />
         <Act busy={busy} label="등록" onCancel={props.onCancel} errors={errors} onDraft={pub ? undefined : onDraft} draftNote={draftNote} />
@@ -1150,9 +1162,9 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
           <Field id="hub-ht-out" k="output" label="결과물 유형" req={true} errors={errors}><select id="hub-ht-out" value={f.output} onChange={e => set('output', e.target.value)} {...inv(errors, 'output')}><option value="">선택해 주세요</option>{HTML_OUTPUTS.concat(f.output && HTML_OUTPUTS.indexOf(f.output) < 0 ? [f.output] : []).map(x => <option key={x}>{x}</option>)}</select></Field>
         </div>
         {SHOW_HTML_KIND ? <Field id="hub-ht-type" k="workType" label="종류" req={true} errors={errors}><select id="hub-ht-type" value={f.workType} onChange={e => set('workType', e.target.value)} {...inv(errors, 'workType')}><option value="">선택해 주세요</option>{HTML_KINDS.map(x => <option key={x}>{x}</option>)}</select></Field> : null}
-        <Field id="hub-ht-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} errors={errors}><LinesInput max={DOES_MAX} id="hub-ht-does" placeholder="예: 품목 · 수량만 넣으면 표준 단가로 견적표를 만들어요 (Enter로 다음 항목)" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="내용 추가" /></Field>
+        <Field id="hub-ht-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} errors={errors}><LinesInput max={DOES_MAX} id="hub-ht-does" placeholder="예: 품목 · 수량만 넣으면 표준 단가로 견적표를 만들어요" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="내용 추가" /></Field>
         <Fold icon={MORE_IC} title="활용 방법" sub="제작자는 이렇게 썼어요 · 결과 이미지">
-          <Field id="hub-ht-note" k="makerNote" label="제작자는 이렇게 썼어요" errors={errors}><textarea id="hub-ht-note" rows={4} placeholder="예: 매주 월요일 고객 견적 요청이 오면 품목만 붙여 넣고 바로 견적표를 만들어 보내요." value={f.makerNote} onChange={e => set('makerNote', e.target.value)} {...inv(errors, 'makerNote')} /></Field>
+          <Field id="hub-ht-note" k="makerNote" label="제작자는 이렇게 썼어요" errors={errors}><textarea id="hub-ht-note" rows={4} placeholder={'고객사 미팅에서 고객의 요구사항에 맞춰 항목을 입력해요. 조건을 바꿔 가며 결과를 비교하고 고객에게 솔루션을 설명할 때 활용해요.'} value={f.makerNote} onChange={e => set('makerNote', e.target.value)} {...inv(errors, 'makerNote')} /></Field>
           <ShotsField id="hub-ht-shot" current={cur ? cur.images : undefined} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} look={true} hint={<span className="shot-key"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg><span><b>첫 번째로 올린 이미지</b>는 Marketplace 카드 썸네일과 상세 화면 프로필로도 쓰여요.</span></span>} />
         </Fold>
         {/* 연결된 아이디어: 고칠 때만 (새로 등록할 때는 보이지 않아요) */}
@@ -1161,11 +1173,7 @@ export function HtmlForm(props: { tool?: IHtmlTool; existingTitles: string[]; li
         </Fold> : null}
         {/* 업데이트 기록: 고칠 때만, 폼 맨 아래 (연결하기 밑) (새로 등록하면 1.0 · 신규 등록) */}
         {pub ? <fieldset className="field upd-rec" style={{ border: 0, padding: 0, margin: '20px 0 4px' }}><legend>업데이트 기록{uploaded ? <Req /> : null}</legend>
-          <div className="upd-box"><span className="scope-hint">{uploaded ? '새 파일을 올리면 버전이 올라가요.' : '파일을 새로 올리면 버전이 올라가요.'}</span>
-          <div className="row2">
-            <Field id="hub-ht-ver" k="version" label="버전" errors={errors}><p id="hub-ht-ver" className="ver-auto">v{uploaded ? nextVersion(cur!.version) : cur!.version}</p></Field>
-            <Field id="hub-ht-chg" k="changeNote" label="변경 내용" req={uploaded} errors={errors}><input id="hub-ht-chg" maxLength={120} disabled={!uploaded} placeholder={uploaded ? '예: 견적 항목에 할인율 추가' : '새 파일을 올리면 입력할 수 있어요'} value={uploaded ? f.changeNote : ''} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
-          </div></div>
+          <Field id="hub-ht-chg" k="changeNote" label="변경 내용" errors={errors}><input id="hub-ht-chg" maxLength={120} disabled={!uploaded} placeholder={uploaded ? '예: 견적 항목에 할인율 추가' : '새 파일을 올리면 입력할 수 있어요'} value={uploaded ? f.changeNote : ''} onChange={e => set('changeNote', e.target.value)} {...inv(errors, 'changeNote')} /></Field>
         </fieldset> : null}
         <UploadError f={failure} />
         <Act busy={busy} label="등록" onCancel={props.onCancel} errors={errors} onDraft={pub ? undefined : onDraft} draftNote={draftNote} />
@@ -1206,17 +1214,18 @@ function SkillLinkField(props: { id: string; label: string; items: LinkOption[];
     </Field>
   );
 }
-/** 여러 개 고르는 체크박스 묶음. 선택지에 없는 예전 값도 지금 골라져 있으면 함께 보여요 */
-function CheckSet(props: { id: string; k: string; label: string; req?: boolean; hint: string; options: string[]; value: string[]; onChange: (v: string[]) => void; error?: string; className?: string; tip?: { [v: string]: string } }): JSX.Element {
-  const { value, onChange } = props;
+/** 하나만 고르는 드롭다운 (Skill · HTML 폼과 같은 모양). 예전에 여러 개 골라 둔 값은 하나로 임의로 줄이지 않고, 지금 값을 보여 주며 하나를 고르게 해요 */
+function PickOne(props: { id: string; k: string; label: string; req?: boolean; options: string[]; value: string[]; onChange: (v: string[]) => void; errors: Errors; tip?: { [v: string]: string } }): JSX.Element {
+  const { value } = props;
+  const one = value.length === 1 ? value[0] : '';
   const [extra] = React.useState<string[]>(value.filter(x => props.options.indexOf(x) < 0));
-  const all = props.options.concat(extra);
   return (
-    <fieldset className={'field ckset' + (props.error ? ' bad' : '')} data-f={props.k} style={{ border: 0, padding: 0, margin: '0 0 20px' }} aria-describedby={`${props.id}-h`}><legend>{props.label}{props.req ? <Req /> : ' (선택)'}</legend>
-      <span className="scope-hint" id={`${props.id}-h`}>{props.hint}</span>
-      <div className={'seg' + (props.className ? ' ' + props.className : '')}>{all.map(x => (
-        <label key={x} title={props.tip ? props.tip[x] : undefined}><input type="checkbox" checked={value.indexOf(x) >= 0} onChange={e => onChange(all.filter(y => y === x ? e.target.checked : value.indexOf(y) >= 0))} /> {x}</label>
-      ))}</div><span className="err">{props.error}</span></fieldset>
+    <Field id={props.id} k={props.k} label={props.req ? props.label : <>{props.label}<span className="lmax">선택</span></>} req={props.req} errors={props.errors} hint={value.length > 1 ? `지금 여러 개가 선택돼 있어요: ${value.join(', ')}` : undefined}>
+      <select id={props.id} value={one} title={props.tip && one ? props.tip[one] : undefined} onChange={e => props.onChange(e.target.value ? [e.target.value] : [])} {...inv(props.errors, props.k)}>
+        <option value="">{value.length > 1 ? '하나만 선택해 주세요' : props.req ? '선택해 주세요' : '선택 안 함'}</option>
+        {props.options.concat(extra).map(x => <option key={x}>{x}</option>)}
+      </select>
+    </Field>
   );
 }
 /** 고칠 수 없는 목록 (회색 칸, 긴 글은 줄바꿈) */
@@ -1246,21 +1255,22 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Skill
   const [failure, setFailure] = React.useState<IUploadFailure | undefined>(undefined);
   // 버전: Agent Builder로 만든 Agent는 상세 정보(지침 · 지식 원본 · 연결 도구)를 하나라도 고치면 버전이 올라가요 (Skill · HTML의 파일 업데이트와 같아요)
   const detailNew = !locked && (f.ins.trim() !== cur.instructions.trim() || !sameLines(f.know, cur.knowledge.join('\n')) || !sameLines(f.act, cur.actions.join('\n')));
-  const verNow = agentVersion(cur);
   const submit = async (ev: React.FormEvent): Promise<void> => {
     ev.preventDefault();
     const e: Errors = {};
     // 값 검사: 필수 · 개수 · 길이 · 비밀 정보
     const sum = f.summary.trim();
     if (!sum) { e.desc = '한 줄 소개를 적어 주세요.'; }
-    const doesL = splitLines(f.does), promptL = splitLines(f.prompts);
+    const doesL = splitLines(f.does), promptL = splitLines(f.prompts).map(pairTrim);
     const dErr = checkLines(doesL, { what: '이런 일을 해요', min: 1, max: DOES_MAX, len: 80 });
     if (dErr) { e.does = dErr; } else if (doesL.some(looksLikeSecret)) { e.does = SECRET_MSG; }
     const pErr = checkLines(promptL, { what: '이렇게 말해 보세요', min: 1, max: PROMPTS_MAX, len: 150 });
-    if (pErr) { e.prompts = pErr; } else if (promptL.some(looksLikeSecret)) { e.prompts = SECRET_MSG; }
+    const noText = promptL.map(x => !pairOf(x).q).indexOf(true);
+    if (pErr) { e.prompts = pErr; } else if (noText >= 0) { e.prompts = `${noText + 1}번째 프롬프트 내용을 적어 주세요.`; } else if (promptL.some(looksLikeSecret)) { e.prompts = SECRET_MSG; }
     if (f.makerNote.trim().length > 1000) { e.makerNote = `1000자 이하로 적어 주세요. (지금 ${f.makerNote.trim().length}자)`; }
     else if (looksLikeSecret(f.makerNote)) { e.makerNote = SECRET_MSG; }
-    if (!areas.length) { e.area = '업무 카테고리를 하나 이상 골라 주세요.'; }
+    if (areas.length !== 1) { e.area = areas.length ? '업무 카테고리를 하나만 골라 주세요.' : '업무 카테고리를 골라 주세요.'; }
+    if (outs.length > 1) { e.output = '결과물 유형을 하나만 골라 주세요.'; }
     if (!scopes.length) { e.scope = '사용 대상을 하나 이상 골라 주세요.'; }
     // 상세 정보는 바뀐 칸만 검사해요 (배포할 때 들어온 긴 값 때문에 다른 칸 저장이 막히지 않게)
     const knowL = splitLines(f.know), actL = splitLines(f.act), ins = f.ins.trim();
@@ -1289,7 +1299,7 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Skill
     if (!same(splitLines(f.does), cur.does)) { changed.push('이런 일을 해요'); }
     if (f.makerNote.trim() !== cur.makerNote) { changed.push('제작자는 이렇게 썼어요'); }
     if (shots.some(x => !!x.file || x.drop)) { changed.push('결과 이미지'); }
-    if (!same(splitLines(f.prompts), cur.prompts)) { changed.push('이렇게 말해 보세요'); }
+    if (!same(promptL, cur.prompts.map(pairTrim))) { changed.push('이렇게 말해 보세요'); }
     if (!same(scopes.slice().sort(), cur.scopes.slice().sort())) { changed.push('사용 대상'); }
     const areaNew = !sameSet(areas, cur.workTypes), outNew = !sameSet(outs, cur.outputs);
     if (areaNew) { changed.push('업무 카테고리'); }
@@ -1303,7 +1313,7 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Skill
     // 버전이 오르지 않으면 업데이트 기록은 그대로 둬요
     const changeNote = detailNew ? (note.trim() || (changed.length ? changed.join(' · ') + ' 수정' : '정보 수정')) : undefined;
     try {
-      await props.onSubmit({ changeNote, summary: f.summary.trim(), does: splitLines(f.does), prompts: splitLines(f.prompts), makerNote: f.makerNote.trim(), scopes,
+      await props.onSubmit({ changeNote, summary: f.summary.trim(), does: splitLines(f.does), prompts: promptL, makerNote: f.makerNote.trim(), scopes,
         areas: areaNew ? areas : undefined, outputs: outNew ? outs : undefined,
         audience: cur.audience, model: cur.model, run: cur.run, bump: detailNew, // 주요 사용자는 폼에서 뺐어요 (지금 값 그대로) // 사용 모델 · 실행 방식은 보기만 (지금 값 그대로)
         detail: locked ? undefined : { instructions: insNew ? ins : undefined, knowledge: knowNew ? knowL : undefined, actions: actNew ? actL : undefined },
@@ -1322,23 +1332,23 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Skill
         {/* 썸네일 · 프로필: 맨 위 */}
         <ThumbField id="hub-ag-thumb" current={cur.thumb ? cur.thumb.url : undefined} currentIcon={cur.icon ? cur.icon.url : undefined} fallback={<AgentThumbSvg name={cur.title} seed={cur.id} />} value={thumb} onChange={setThumb} errors={errors} setErrors={setErrors} />
         <Field id="hub-ag-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-ag-desc" maxLength={SUMMARY_MAX} value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
-        <Field id="hub-ag-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} errors={errors}><LinesInput placeholder="Enter로 다음 항목" max={DOES_MAX} id="hub-ag-does" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="내용 추가" /></Field>
-        <Field id="hub-ag-pr" k="prompts" label={<>이렇게 말해 보세요<Req /><span className="lmax">최대 {PROMPTS_MAX}개</span></>} errors={errors}><LinesInput max={PROMPTS_MAX} id="hub-ag-pr" value={f.prompts} onChange={v => set('prompts', v)} invalid={!!errors.prompts} add="내용 추가" /></Field>
-        <CheckSet id="hub-ag-area" k="area" label="업무 카테고리" req={true} hint="해당하는 카테고리를 모두 선택해 주세요." className="seg2" options={WORK_TYPES} tip={IDEA_CAT_DESC} value={areas} error={errors.area}
-          onChange={v => { setAreas(v); setErrors(er => { const n = { ...er }; delete n.area; return n; }); }} />
-        <CheckSet id="hub-ag-out" k="output" label="결과물 유형" hint="이 Agent가 만들어 주는 결과물을 모두 선택해 주세요." options={OUTPUTS} value={outs} onChange={setOuts} />
-        <fieldset className={'field ckset' + (errors.scope ? ' bad' : '')} data-f="scope" style={{ border: 0, padding: 0, margin: '0 0 20px' }} aria-describedby="hub-ag-scope-h"><legend>사용 대상<Req /></legend>
-          <span className="scope-hint" id="hub-ag-scope-h">해당하는 대상을 모두 선택해 주세요.</span>
+        <Field id="hub-ag-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} errors={errors}><LinesInput max={DOES_MAX} id="hub-ag-does" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="내용 추가" /></Field>
+        <Field id="hub-ag-pr" k="prompts" label={<>이렇게 말해 보세요<Req /><span className="lmax">최대 {PROMPTS_MAX}개</span></>} errors={errors}><LinesInput pair={true} max={PROMPTS_MAX} id="hub-ag-pr" value={f.prompts} onChange={v => set('prompts', v)} invalid={!!errors.prompts} add="내용 추가" /></Field>
+        <div className="row2">
+          <PickOne id="hub-ag-area" k="area" label="업무 카테고리" req={true} options={WORK_TYPES} tip={IDEA_CAT_DESC} value={areas} errors={errors} onChange={v => { setAreas(v); setErrors(er => { const n = { ...er }; delete n.area; return n; }); }} />
+          <PickOne id="hub-ag-out" k="output" label="결과물 유형" options={OUTPUTS} value={outs} errors={errors} onChange={v => { setOuts(v); setErrors(er => { const n = { ...er }; delete n.output; return n; }); }} />
+        </div>
+        <fieldset className={'field ckset' + (errors.scope ? ' bad' : '')} data-f="scope" style={{ border: 0, padding: 0, margin: '0 0 20px' }} aria-describedby="hub-ag-scope-h"><legend>사용 대상<Req /><span className="leg-hint" id="hub-ag-scope-h">해당하는 대상을 모두 선택해 주세요.</span></legend>
           <div className="seg">{SCOPES.concat(scopes.filter(x => SCOPES.indexOf(x) < 0)).map(x => (
             <label key={x}><input type="checkbox" checked={scopes.indexOf(x) >= 0} onChange={e => { setScopes(e.target.checked ? scopes.concat([x]) : scopes.filter(y => y !== x)); setErrors(er => { const n = { ...er }; delete n.scope; return n; }); }} /> {scopeLabel(x)}</label>
           ))}</div><span className="err">{errors.scope}</span></fieldset>
         <Fold icon={MORE_IC} title="활용 방법" sub="제작자는 이렇게 썼어요 · 결과 이미지">
-          <Field id="hub-ag-note" k="makerNote" label="제작자는 이렇게 썼어요" errors={errors}><textarea id="hub-ag-note" rows={4} placeholder="예: 매주 월요일 팀 회의 전에 지난주 메일을 넣고 이슈 목록을 뽑아 봐요." value={f.makerNote} onChange={e => set('makerNote', e.target.value)} /></Field>
+          <Field id="hub-ag-note" k="makerNote" label="제작자는 이렇게 썼어요" errors={errors}><textarea id="hub-ag-note" rows={4} placeholder={'고객 미팅 전에 Agent를 실행하고 고객사명과 조회 기간을 입력해요. "지난 회의의 주요 논의 사항과 후속 조치를 정리해 줘"라고 요청해서 사용해요.'} value={f.makerNote} onChange={e => set('makerNote', e.target.value)} /></Field>
           <ShotsField id="hub-ag-shot" current={cur.images} value={shots} onChange={setShot} errors={errors} setErrors={setErrors} look={true} />
         </Fold>
         {/* 상세 정보: 상세 화면 '상세 정보' 탭의 내용 (사용 대상은 '주요 사용자' 칸, Skill은 '연결된 Skill' 칸에서) */}
         <Fold icon={DETAIL_IC} title="상세 정보" readOnly={locked} sub="사용 모델 · 실행 방식 · 지침 · 연결된 자료와 도구">
-          <p className="ag-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.4v.1" /></svg><span>{locked ? 'Copilot Studio로 만든 Agent의 상세 정보는 여기서 수정할 수 없어요' : '사용 모델, 실행 방식, 연결 에이전트는 여기서 수정할 수 없어요'}</span></p>
+          {locked ? <p className="ag-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.4v.1" /></svg><span>Copilot Studio로 만든 Agent의 상세 정보는 여기서 수정할 수 없어요</span></p> : null}
           <fieldset className="ag-dt" disabled={locked} aria-label="상세 정보">
             <div className="ag-dt2">
               {/* 사용 모델 · 실행 방식 · 실행 일시: 두 제작 도구 모두 보기만 */}
@@ -1364,13 +1374,9 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Skill
           <SkillLinkField id="hub-ag-skills" label="이 Skill을 사용해요" items={props.skills} linked={cur.skillRefs} value={skillIds} onChange={setSkillIds} />
         </Fold>
         {/* 업데이트 기록: 맨 아래 (Skill · HTML 수정 폼과 같은 모양). 버전은 상세 정보를 고칠 때만 올라가요 */}
-        <fieldset className="field upd-rec big" style={{ border: 0, padding: 0, margin: '20px 0 4px' }}><legend>업데이트 기록{detailNew ? <Req /> : null}</legend>
-          <div className="upd-box">
-          <div className="row2">
-            <Field id="hub-ag-ver" label="버전"><p id="hub-ag-ver" className="ver-auto">v{detailNew ? nextVersion(verNow) : verNow}</p></Field>
-            <Field id="hub-ag-chg" k="chg" label="변경 내용" req={detailNew} errors={errors}>
-              <input id="hub-ag-chg" maxLength={120} disabled={!detailNew} placeholder={detailNew ? '예: 지식 원본에 복리후생 규정 추가' : locked ? '입력할 수 없어요' : '상세 정보를 수정하면 입력할 수 있어요'} value={detailNew ? note : ''} onChange={e => { setNote(e.target.value); setErrors(er => { const n = { ...er }; delete n.chg; return n; }); }} {...inv(errors, 'chg')} /></Field>
-          </div></div>
+        <fieldset className="field upd-rec" style={{ border: 0, padding: 0, margin: '20px 0 4px' }}><legend>업데이트 기록{detailNew ? <Req /> : null}</legend>
+          <Field id="hub-ag-chg" k="chg" label="변경 내용" errors={errors}>
+            <input id="hub-ag-chg" maxLength={120} disabled={!detailNew} placeholder={detailNew ? '예: 지식 원본에 복리후생 규정 추가' : locked ? '입력할 수 없어요' : '상세 정보를 수정하면 입력할 수 있어요'} value={detailNew ? note : ''} onChange={e => { setNote(e.target.value); setErrors(er => { const n = { ...er }; delete n.chg; return n; }); }} {...inv(errors, 'chg')} /></Field>
         </fieldset>
         <UploadError f={failure} />
         <Act busy={busy} label="등록" onCancel={props.onCancel} errors={errors} />
@@ -1388,9 +1394,9 @@ interface ISolRow {
   ins: string; tools: string; data: string; who: string; model: string; runMode: string; runWhen: string; agents: string; skills: string; ex: string;
   parts: string;
 }
-/** 예시 프롬프트 한 줄 = '제목 | 질문' (제목은 빼도 돼요) */
-const exText = (ex?: { t: string; q: string }[]): string => (ex || []).map(p => p.t ? `${p.t} | ${p.q}` : p.q).join('\n');
-const exParse = (v: string): { t: string; q: string }[] => splitLines(v).map(line => { const i = line.indexOf('|'); return i > 0 ? { t: line.slice(0, i).trim(), q: line.slice(i + 1).trim() } : { t: '', q: line.trim() }; }).filter(p => !!p.q);
+/** 예시 프롬프트 한 줄 = '제목|질문' (제목은 빼도 돼요). 폼에서는 두 칸으로 나눠 받아요 */
+const exText = (ex?: { t: string; q: string }[]): string => (ex || []).map(p => pairText(p.t, p.q)).join('\n');
+const exParse = (v: string): { t: string; q: string }[] => splitLines(v).map(x => pairOf(pairTrim(x))).filter(p => !!p.q);
 const solRow = (s?: ISolution): ISolRow => ({
   kind: s ? s.kind : 'agent', name: s ? s.name : '', does: (s && s.does) || '', use: (s && s.use) || '', desc: (s && s.desc) || '', before: (s && s.before) || '', after: (s && s.after) || '',
   ins: (s && s.ins) || '', tools: ((s && s.tools) || []).join('\n'), data: ((s && s.data) || []).join('\n'), who: ((s && s.who) || []).join(', '), model: ((s && s.model) || []).join(', '),
@@ -1479,6 +1485,7 @@ export function CaseForm(props: { now: Date; item?: ICase; onCancel: () => void;
     const s0 = sols[0];
     if (!s0.name.trim()) { e.sol = '솔루션 이름을 적어 주세요.'; }
     if (!s0.does.trim()) { e.does = '한 줄 설명을 적어 주세요. 목록에 보여요.'; }
+    if (s0.kind === 'agent') { const k = splitLines(s0.ex).map(x => !pairOf(pairTrim(x)).q).indexOf(true); if (k >= 0) { e.ex = `${k + 1}번째 프롬프트 내용을 적어 주세요.`; } }
     CASE_REQ.forEach(x => { if (!String((f as { [k: string]: string })[x[0]]).trim()) { e[x[0]] = x[2]; } });
     setErrors(e);
     if (Object.keys(e).length) { focusFirstError(ref.current); return; }
@@ -1569,7 +1576,7 @@ export function CaseForm(props: { now: Date; item?: ICase; onCancel: () => void;
           {li('tools', `hub-cf-sb-${i}`, '연결 도구 및 커넥터', '예: SharePoint 파일 읽기', '도구 추가')}
           {li('agents', `hub-cf-sg-${i}`, '연결 에이전트', '예: 상담 요약', '에이전트 추가', 'Marketplace에 같은 이름이 있으면 링크돼요')}
           {li('skills', `hub-cf-sk-${i}`, 'Skill', '예: 처리 코드 분류 기준', 'Skill 추가', 'Marketplace에 같은 이름이 있으면 링크돼요')}
-          {li('ex', `hub-cf-sx-${i}`, '예시 프롬프트', '예: 통화 요약 | 방금 끝난 상담 내용을 요약해 줘.', '예시 프롬프트 추가', "항목마다 '제목 | 질문'. 제목은 빼도 돼요")}
+          <Field id={`hub-cf-sx-${i}`} k="ex" label="예시 프롬프트" errors={errors}><LinesInput pair={true} key={`hub-cf-sx-${i}`} id={`hub-cf-sx-${i}`} value={s.ex} onChange={v => { setSol(i, { ex: v }); setErrors(er => { const n = { ...er }; delete n.ex; return n; }); }} invalid={!!errors.ex} add="예시 프롬프트 추가" /></Field>
         </Fold> : null}
         {s.kind === 'html' ? <Fold icon={DETAIL_IC} title="HTML 내용" sub="화면 구성">
           {li('parts', `hub-cf-sf-${i}`, '화면 구성', '예: 일별 매출 추이 차트', '화면 추가')}
@@ -1617,8 +1624,8 @@ export function IdeaEditForm(props: { idea: IIdea; cats?: string[]; onCancel: ()
         <select id="hub-ie-cat" value={cat} onChange={e => setCat(e.target.value)}>{cat ? null : <option value="">카테고리 선택</option>}{(props.cats && props.cats.length ? props.cats : IDEA_CATS).map(x => <option key={x} value={x}>{x}</option>)}</select></div>
       <div className={'field' + (err ? ' bad' : '')}><label htmlFor="hub-ie-title">아이디어<Req /></label><textarea id="hub-ie-title" maxLength={60} rows={4} value={title} onChange={e => { setTitle(e.target.value.replace(/[\r\n]+/g, ' ')); setErr(''); }} aria-invalid={!!err} /><span className="err">{err}</span></div>
       <div className="field"><label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}><input type="checkbox" checked={scrap} onChange={e => setScrap(e.target.checked)} /> 🔭 참고한 링크 추가</label>
-        {scrap ? <><input id="hub-ie-link" type="url" inputMode="url" aria-label="링크" placeholder="링크 붙여 넣기" value={link} onChange={e => setLink(e.target.value)} /></> : null}</div>
-      <div className="mact"><button className="btn pri" type="submit" disabled={busy}>{busy ? '저장하는 중…' : '수정 저장'}</button><button type="button" className="btn" onClick={props.onCancel}>취소</button></div>
+        {scrap ? <><input id="hub-ie-link" type="url" inputMode="url" aria-label="링크" placeholder="링크 붙여 넣기" value={link} onChange={e => setLink(e.target.value)} /><span className="hint">기사·영상 등 참고한 링크를 붙여주세요.</span></> : null}</div>
+      <div className="mact"><button className="btn pri" type="submit" disabled={busy}>{busy ? '저장하는 중…' : '등록'}</button><button type="button" className="btn" onClick={props.onCancel}>취소</button></div>
     </form>
   );
 }
@@ -1659,7 +1666,7 @@ export function ReportForm(props: { target: IReportTarget; adminEmail: string; r
       `· 접수 번호: ${ticket}`,
       `· 대상: ${t.type} · ${t.title}`,
       `· 문제 종류: ${f.kind}`,
-      `· 발생 시각: ${f.when ? f.when.replace('T', ' ') : '모름'}`,
+      `· 발생 일시: ${f.when ? f.when.replace('T', ' ') : '모름'}`,
       `· 신고 시각: ${stamp}`,
       `· 신고한 사람: ${props.reporter}`,
       '',
@@ -1681,19 +1688,19 @@ export function ReportForm(props: { target: IReportTarget; adminEmail: string; r
     props.onSent();
   };
   return (
-    <form ref={ref} noValidate={true} style={{ marginTop: 18 }} onSubmit={submit}>
+    <form ref={ref} className="rpf" noValidate={true} style={{ marginTop: 18 }} onSubmit={submit}>
       <fieldset className={'field' + (errors.kind ? ' bad' : '')} data-f="kind" style={{ border: 0, padding: 0, margin: '0 0 20px' }}>
         <legend>어떤 문제인가요?<Req /></legend>
         <div className="chkrow">{REPORT_KINDS.map((x, k) => <label key={x}><input type="radio" name="hub-rp-kind" id={`hub-rp-kind-${k}`} value={x} checked={f.kind === x} onChange={() => set('kind', x)} /> {x}</label>)}</div>
         <span className="err">{errors.kind}</span>
       </fieldset>
-      <Field id="hub-rp-what" k="what" label="무슨 일이 있었나요?" req={true} errors={errors}><textarea id="hub-rp-what" placeholder="예: 할 일 담당자가 다른 사람으로 나와요" value={f.what} onChange={e => set('what', e.target.value)} {...inv(errors, 'what')} /></Field>
-      <div className="row2">
-        <Field id="hub-rp-ask" label="보낸 질문 (선택)"><input id="hub-rp-ask" placeholder="예: 어제 주간 회의 정리해줘" value={f.ask} onChange={e => set('ask', e.target.value)} /></Field>
-        <Field id="hub-rp-when" label="언제 (선택)"><input id="hub-rp-when" type="datetime-local" value={f.when} onChange={e => set('when', e.target.value)} /></Field>
+      <Field id="hub-rp-what" k="what" label="무슨 일이 있었나요?" req={true} hint="화면 캡처는 Outlook 앱이 열린 뒤에 첨부해 주세요" errors={errors}><textarea id="hub-rp-what" placeholder="예: 할 일 담당자가 다른 사람으로 나와요" value={f.what} onChange={e => set('what', e.target.value)} {...inv(errors, 'what')} /></Field>
+      {/* 보낸 질문은 대화하는 Agent 에만. Skill · HTML 은 발생 시각만 한 줄로 */}
+      <div className={t.type === 'Agent' ? 'row2' : undefined}>
+        {t.type === 'Agent' ? <Field id="hub-rp-ask" label={<>보낸 질문<span className="lmax">선택</span></>}><input id="hub-rp-ask" placeholder="예: 어제 주간 회의 정리해줘" value={f.ask} onChange={e => set('ask', e.target.value)} /></Field> : null}
+        <Field id="hub-rp-when" label="발생 일시"><input id="hub-rp-when" type="datetime-local" value={f.when} onChange={e => set('when', e.target.value)} /></Field>
       </div>
-      <p className="note" style={{ margin: '0 0 16px' }}>메일 앱이 열리면 화면 캡처를 첨부해 주세요. 개인정보·고객사 실명은 빼 주세요.</p>
-      <div className="mact"><button className="btn pri" type="submit">메일로 보내기</button><button type="button" className="btn" onClick={props.onCancel}>취소</button></div>
+      <div className="mact"><button className="btn pri" type="submit">Outlook 앱 열기</button><button type="button" className="btn" onClick={props.onCancel}>취소</button></div>
     </form>
   );
 }

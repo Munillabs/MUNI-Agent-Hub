@@ -23,22 +23,23 @@ export function useScrollTick(rootRef: React.RefObject<HTMLElement>, cb: (y: num
   const ref = React.useRef(cb);
   ref.current = cb;
   React.useEffect(() => {
-    let host = scrollHostOf(rootRef.current);
     let q = 0;
-    const run = (): void => { q = 0; ref.current(scrollTopOf(host), host); };
+    // 스크롤 상자는 부를 때마다 다시 찾아요. 목록이 늦게 채워지거나 탭을 바꾸면 상자가 나중에 생기기도 해서,
+    // 처음 찾은 상자에만 걸어 두면 그 뒤의 스크롤을 놓쳐요 (머리글 배경이 안 생기던 원인)
+    const run = (): void => { q = 0; const host = scrollHostOf(rootRef.current); ref.current(scrollTopOf(host), host); };
     const on = (): void => { if (!q) { q = window.requestAnimationFrame(run); } };
-    const rehost = (): void => {
-      const h = scrollHostOf(rootRef.current);
-      if (h !== host) { host.removeEventListener('scroll', on); host = h; host.addEventListener('scroll', on, { passive: true } as AddEventListenerOptions); }
-      on();
+    // scroll 은 위로 퍼지지 않으므로 capture 로 받고, Hub를 감싼 상자(또는 창)의 스크롤만 써요
+    const onScroll = (e: Event): void => {
+      const t = e.target as Node | null, root = rootRef.current;
+      if (t === document || (t && root && t !== root && t.contains(root))) { on(); }
     };
-    host.addEventListener('scroll', on, { passive: true } as AddEventListenerOptions);
-    window.addEventListener('resize', rehost);
-    // 내용이 늦게 차서 스크롤 상자가 나중에 생기는 경우
-    const t1 = window.setTimeout(rehost, 400);
-    const t2 = window.setTimeout(rehost, 1500);
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true } as AddEventListenerOptions);
+    window.addEventListener('resize', on);
+    // 내용이 늦게 차서 스크롤 위치가 달라지는 경우
+    const t1 = window.setTimeout(on, 400);
+    const t2 = window.setTimeout(on, 1500);
     run();
-    return () => { host.removeEventListener('scroll', on); window.removeEventListener('resize', rehost); window.clearTimeout(t1); window.clearTimeout(t2); if (q) { window.cancelAnimationFrame(q); } };
+    return () => { document.removeEventListener('scroll', onScroll, true); window.removeEventListener('resize', on); window.clearTimeout(t1); window.clearTimeout(t2); if (q) { window.cancelAnimationFrame(q); } };
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
