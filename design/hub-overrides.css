@@ -1930,8 +1930,8 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps .idp-seg>i{background:#5aa9dd}
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) .idp .idp-steps .idp-flow{background:linear-gradient(180deg,rgba(90,169,221,0),#5aa9dd,rgba(90,169,221,0))}
 
-/* ===== 경로(Home › ○○)의 링크 밑줄 없애기: 올리면 글자색만 진하게 ===== */
-.crumb:is(#_a,nav) a{text-decoration:none!important}
+/* 위치 경로(Home › Idea Board): 이동할 수 있는 단계는 밑줄, 마우스를 올리면 진하게 */
+.crumb:is(#_a,nav) a{text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px}
 .crumb:is(#_a,nav) a:is(:hover,:focus-visible){color:var(--ink)!important}
 
 /* ===== Marketplace 카드 태그의 종류 아이콘: 100% 배율에서도 모양이 보이게 (동그라미 24px · 아이콘 16px, 태그 높이 30px) ===== */
@@ -2497,3 +2497,6 @@ table.agd2-tb{width:100%;border-collapse:collapse;font-size:15px;line-height:1.6
 
 /* 아이디어 상세 '참고한 링크 추가': 링크를 넣기 전에는 등록을 흐리게 */
 #idea .pn .c42-bar .c42-ok:disabled{opacity:.45;cursor:default;text-decoration:none}
+
+/* 홈 푸터: 제목만 있는 칸(Client Case · Idea Board)의 두 제목 사이 간격 */
+footer.sfoot.smap .smap-solo h2+h2{margin-top:32px}

@@ -343,8 +343,9 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       window.clearTimeout(saveTimer.current);
       const y = (window.history.state || {}).hubY;
       restoreY.current = typeof y === 'number' ? y : undefined;
-      if (restoreY.current !== undefined) { setBackTick(n => n + 1); }
       setRoute(readHash()); setModal(undefined); setMenu('');
+      // 화면을 먼저 바꾼 뒤 위치를 되돌려요
+      if (restoreY.current !== undefined) { setBackTick(n => n + 1); }
     };
     window.addEventListener('popstate', onHash);
     window.addEventListener('hashchange', onHash);
@@ -406,26 +407,34 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     const t = y <= 4; setHdTop(p => p === t ? p : t);
     if (restoreY.current === undefined) { window.clearTimeout(saveTimer.current); saveTimer.current = window.setTimeout(() => saveScroll(y), 150); }
   }, [route.view]);
-  /* 뒤로·앞으로 가기로 돌아오면 적어 둔 위치로. 내용이 늦게 차서 끝까지 못 내려가면 잠깐(최대 1.5초) 다시 시도하고,
-     그 사이 사용자가 직접 스크롤하면 멈춰요 */
+  /* 뒤로·앞으로 가기로 돌아오면 적어 둔 위치로. 내용이 늦게 차거나 그려지면서 위치가 밀리면 다시 맞추고(최대 3초),
+     0.6초 동안 그대로면 끝내요. 그 사이 사용자가 직접 스크롤하면 바로 멈춰요 */
   React.useEffect(() => {
     const y = restoreY.current;
     if (y === undefined) { return undefined; }
     let raf = 0;
-    const until = Date.now() + 1500;
-    const stop = (): void => {
-      window.cancelAnimationFrame(raf); restoreY.current = undefined;
+    const until = Date.now() + 3000;
+    let since = 0; // 제자리에 있기 시작한 때
+    const halt = (): void => {
+      window.cancelAnimationFrame(raf);
       ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(n => window.removeEventListener(n, stop, true));
     };
+    function stop(): void { halt(); restoreY.current = undefined; }
     ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(n => window.addEventListener(n, stop, true));
     const step = (): void => {
       const host = scrollHostOf(rootRef.current);
-      if (host === window) { window.scrollTo(0, y); } else { (host as HTMLElement).scrollTop = y; }
-      if (Math.abs(scrollTopOf(host) - y) < 2 || Date.now() > until) { stop(); return; }
+      const now = Date.now();
+      if (Math.abs(scrollTopOf(host) - y) >= 2) {
+        since = 0;
+        if (host === window) { window.scrollTo(0, y); } else { (host as HTMLElement).scrollTop = y; }
+      }
+      if (Math.abs(scrollTopOf(host) - y) < 2) { since = since || now; }
+      if ((since && now - since > 600) || now > until) { stop(); return; }
       raf = window.requestAnimationFrame(step);
     };
     step();
-    return stop;
+    // 뒤로 가기 한 번에 신호가 두 번(popstate · hashchange) 와요. 여기서 restoreY 를 지우면 두 번째 되돌리기가 취소되므로 멈추기만 해요
+    return halt;
   }, [backTick]);
   useReveal(rootRef, route.view + ':' + (route.id || '') + ':' + (loading ? 'l' : 'r') + ':' + homeTick);
 
@@ -1118,9 +1127,14 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
             <div className="smap-grid">
               {([
                 ['Marketplace', [['agents', 'Agent'], ['skills', 'Skill'], ['htools', 'HTML']]],
-                ['함께 만들기', [['ideas', 'Idea Board'], ['cases', 'Client Case']]],
+                ['', [['cases', 'Client Case'], ['ideas', 'Idea Board']]],
                 ['내 공간', [['me', '나의 작업공간'], ['badges', '배지 모음']]]
-              ] as [string, [HubView, string][]][]).map(([h, links]) => (
+              ] as [string, [HubView, string][]][]).map(([h, links]) => !h ? (
+                // 하위 메뉴가 없는 메뉴: 제목 자체가 링크
+                <nav key="solo" className="smap-col smap-solo" aria-label="Client Case · Idea Board">
+                  {links.map(([v, label]) => <h2 key={v}><a className="smap-h" href={'#' + v} onClick={e => { e.preventDefault(); go(v); }}>{label}</a></h2>)}
+                </nav>
+              ) : (
                 <nav key={h} className="smap-col" aria-label={h}><h2>{h === 'Marketplace' ? <a className="smap-h" href="#market" onClick={e => { e.preventDefault(); go('market'); }}>{h}</a> : h}</h2><ul>
                   {links.map(([v, label]) => <li key={v}><a href={'#' + v} onClick={e => { e.preventDefault(); if (v === 'home') { goHome(); } else { go(v); } }}>{label}</a></li>)}
                 </ul></nav>
