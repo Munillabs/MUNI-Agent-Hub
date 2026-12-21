@@ -260,8 +260,8 @@ Skill · HTML을 올릴 때 **이 아이디어로 만들었어요**에서 내가
 | `Dept` | 한 줄 텍스트 | 부서 |
 | `Period` | 선택 (직접 입력 허용) | 프로젝트 시기 (예: 2026 2분기). 폼에는 지금 분기까지만 보임 |
 | `Contact` | 사람 | 담당자. 비우면 올린 사람. 'Teams로 문의하기'가 이 사람에게 열림 |
-| `Solutions` | 여러 줄 텍스트 | 솔루션 하나(JSON). 항목: `kind` · `name` · `does`(한 줄 설명) · `use`(활용 방식) · `desc`(개요) · `before`/`after`(활용 목적). Agent는 `ins` · `data`(지식 원본) · `tools`(연결 도구 및 커넥터) · `who` · `model` · `run` · `agents` · `skills` · `ex`(예시 프롬프트 `[{t, q}]`), Skill은 `body`, HTML은 `parts`, Skill · HTML의 `file`(원본 파일 = 항목 첨부 파일 이름) |
-| (첨부 파일) | | 솔루션 원본 파일. `Solutions`의 `file`과 같은 이름. 없으면 상세 화면에 '등록된 원본 파일이 없어요' |
+| `Solutions` | 여러 줄 텍스트 | 솔루션 하나(JSON). 항목: `kind` · `name` · `does`(한 줄 설명) · `use`(활용 방식) · `desc`(개요) · `before`/`after`(활용 목적). Agent는 `ins` · `data`(지식 원본) · `tools`(연결 도구 및 커넥터) · `who` · `model` · `run` · `agents` · `skills` · `ex`(예시 프롬프트 `[{t, q}]`), HTML은 `parts`(화면 구성). 파일 이름과 본문은 넣지 않음(예전 사례의 `file` · `body`는 읽기만 함) |
+| (첨부 파일) | | 솔루션 원본 파일 (최대 10개, 하나에 10MB). 사례 폼에서 올리거나 목록 항목에 직접 붙이면 상세 화면에 보임. `.md` · `.txt`는 미리보기, `.html`은 새 탭에서 열기. 없으면 상세 화면에 '등록된 원본 파일이 없어요'. 파일 이름은 목록 항목의 '첨부 파일' 칸에 보임. 예전 사례(JSON의 `file` · `body`)는 [scripts/move-case-files-to-attachments.js](scripts/move-case-files-to-attachments.js)로 옮김 |
 
 > 예전 사례 형식의 열(`Project` · `Area` · `Pattern` · `Products` · `KeyResult` · `KeyDetail` · `Compare` · `ChangeBefore` · `ChangeAfter` · `Process` · `Measure` · `CasePrompts` · `ApplyPoints`)은 새 목록에 만들지 않아도 됩니다. 예전 목록에 있으면 읽기만 하고(빈 칸 채우기용), 저장할 때는 쓰지 않습니다.
 

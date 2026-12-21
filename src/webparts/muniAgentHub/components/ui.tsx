@@ -330,7 +330,9 @@ export function useViewportPin(ref: React.RefObject<HTMLElement>, on: boolean): 
         const cs = window.getComputedStyle(p);
         if (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight) {
           const r = p.getBoundingClientRect();
-          top = Math.max(top, r.top); left = Math.max(left, r.left); right = Math.min(right, r.right); bottom = Math.min(bottom, r.bottom);
+          // 스크롤 막대 폭은 빼요 (막대까지 넣으면 창이 왼쪽으로 치우쳐 보여요)
+          const inL = r.left + p.clientLeft, inT = r.top + p.clientTop;
+          top = Math.max(top, inT); left = Math.max(left, inL); right = Math.min(right, inL + p.clientWidth); bottom = Math.min(bottom, inT + p.clientHeight);
           break;
         }
       }
@@ -440,7 +442,7 @@ export function Modal(props: { open: boolean; title: string; sub?: React.ReactNo
   if (!props.open) { return null; }
   return (
     <div ref={ov} className="modal on" role="dialog" aria-modal="true" aria-labelledby="hub-m-title" onMouseDown={e => { if (e.target === e.currentTarget && !props.guard) { props.onClose(); } }}>
-      <div className="mbox" ref={ref} style={props.width ? { width: `min(${props.width}px,100%)` } : undefined}>
+      <div className="mbox" ref={ref} style={props.width ? { width: `min(${props.width}px,calc(100% - 32px))` } : undefined}>
         <div className="mhead"><div><h2 id="hub-m-title">{props.title}</h2>{props.sub ? <p>{props.sub}</p> : null}</div>
           <button type="button" className="mclose" aria-label={`${props.title} 닫기`} onClick={props.onClose}>✕</button></div>
         <div className="mbody">{props.children}</div>

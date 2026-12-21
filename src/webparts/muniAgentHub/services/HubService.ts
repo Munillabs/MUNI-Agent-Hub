@@ -730,30 +730,38 @@ export class HubService {
       Solutions: solutionsText(c.solutions)
     };
   }
-  /** 사례 올리기. 승인 없이 바로 모두에게 보입니다. */
+  /** 사례 올리기. 승인 없이 바로 모두에게 보입니다. 첨부가 실패하면 방금 만든 항목을 휴지통으로 보내 파일 없는 사례가 남지 않게 합니다. */
   public async createCase(c: INewCase): Promise<number> {
-    const d = await this.create(this.lists.cases, await this.caseFields(c));
-    await this.caseFiles(d.Id, c);
-    return d.Id;
-  }
-  /** 솔루션 원본 파일 첨부: 같은 이름이 있으면 바꾸고, 어느 솔루션도 쓰지 않는 첨부는 지웁니다 */
-  private async caseFiles(id: number, c: INewCase, old?: IImage[]): Promise<void> {
     const list = this.lists.cases;
-    const keep = c.solutions.map(s => s.file || '').filter(n => !!n);
-    for (const f of old || []) {
-      const replaced = (c.addFiles || []).some(a => a.name === f.name);
-      if (replaced || keep.indexOf(f.name) < 0) { await this.removeAttachment(list, id, f.name); }
+    const d = await this.create(list, await this.caseFields(c));
+    try {
+      for (const a of c.addFiles || []) { await this.addAttachment(list, d.Id, a.name, a.data); }
+    } catch (e) {
+      await this.send(`${this.listUrl(list)}/items(${d.Id})/recycle()`, undefined, undefined, list).catch(() => undefined);
+      throw e;
     }
-    for (const a of c.addFiles || []) { await this.addAttachment(list, id, a.name, a.data); }
+    return d.Id;
   }
   private allFiles(files: any): IImage[] {
     const list: any[] = Object.prototype.toString.call(files) === '[object Array]' ? files : ((files && files.results) || []);
     return list.map((f: any) => ({ slot: 0, name: str(f.FileName), url: this.origin() + encodeURI(str(f.ServerRelativeUrl)), ref: str(f.ServerRelativeUrl) }));
   }
-  /** 내 사례 고치기 */
+  /** 내 사례 고치기: 새 파일 첨부 → 정보 저장 → 뺀 파일 지우기 순서.
+      예전 사례의 본문(JSON)을 첨부 파일로 옮길 때, 첨부가 실패하면 정보를 저장하지 않아 본문이 사라지지 않아요 */
   public async updateCase(id: number, c: INewCase, old?: IImage[]): Promise<void> {
-    await this.merge(this.lists.cases, id, await this.caseFields(c));
-    await this.caseFiles(id, c, old);
+    const list = this.lists.cases;
+    const add = c.addFiles || [];
+    const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+    const fields = await this.caseFields(c);
+    for (const a of add) {
+      // 같은 이름은 먼저 지워야 새로 붙일 수 있어요
+      for (const f of (old || []).filter(x => same(x.name, a.name))) { await this.removeAttachment(list, id, f.name); }
+      await this.addAttachment(list, id, a.name, a.data);
+    }
+    await this.merge(list, id, fields);
+    for (const n of c.dropFiles || []) {
+      if (!add.some(a => same(a.name, n))) { await this.removeAttachment(list, id, n); }
+    }
   }
   public async deleteCase(id: number): Promise<void> {
     await this.send(`${this.listUrl(this.lists.cases)}/items(${id})/recycle()`, undefined, undefined, this.lists.cases);

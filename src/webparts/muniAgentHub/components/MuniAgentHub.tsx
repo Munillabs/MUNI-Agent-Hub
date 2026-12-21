@@ -380,7 +380,16 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
   }, [saveScroll]);
   /** Idea Board를 열 때 미리 걸러 둘 조건 (Marketplace 빈 화면의 카테고리, 사례의 '관련 아이디어 n개 보기') */
   const [ideaPreset, setIdeaPreset] = React.useState<IIdeaPreset | undefined>(undefined);
-  const goHome = (): void => { go('home'); load().catch(() => undefined); };
+  /* 로고: 홈이 아닐 때는 홈으로, 홈에 있을 때도 새로고침처럼 맨 위로 올리고 홈 화면을 처음부터 다시 그려요 (데이터도 다시 읽어요) */
+  const [homeTick, setHomeTick] = React.useState(0);
+  const goHome = (): void => {
+    if (routeRef.current.view === 'home') {
+      setHomeTick(t => t + 1);
+      const host = scrollHostOf(rootRef.current);
+      if (host === window) { window.scrollTo(0, 0); } else { (host as HTMLElement).scrollTop = 0; }
+    } else { go('home'); }
+    load().catch(() => undefined);
+  };
   /* 검색: 흐린 화면 위로 열리는 검색 창 (시안 c11). 옛 주소 #search 로 들어오면 홈에서 검색 창만 엽니다 */
   const [sx, setSx] = React.useState<{ open: boolean; scope: 'all' | 'market'; q: string }>({ open: false, scope: 'all', q: '' });
   const search = (q: string, scope?: 'all' | 'market'): void => { setSearchQuery(q); setMenu(''); setSx({ open: true, scope: scope || 'all', q }); };
@@ -418,7 +427,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     step();
     return stop;
   }, [backTick]);
-  useReveal(rootRef, route.view + ':' + (route.id || '') + ':' + (loading ? 'l' : 'r'));
+  useReveal(rootRef, route.view + ':' + (route.id || '') + ':' + (loading ? 'l' : 'r') + ':' + homeTick);
 
   /* 푸터 고정 (시안 c71): 내용이 짧은 화면(예: 상세 > 업데이트 기록)에서도 푸터가 화면 맨 아래에 있게,
      본문 최소 높이 = 보이는 높이 − 본문 위쪽까지 − 푸터 높이. SharePoint 위쪽 막대 높이가 달라도 실제로 재서 맞춥니다 */
@@ -954,7 +963,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       case 'search': body = null; break;
       case 'me': body = <MyWorkspace api={api} />; break;
       case 'badges': body = <BadgesPage api={api} series={mySeries} pick={repSid} rawPick={myPick} repArt={myAvatarKey} onPick={pickAvatar} onOpenProfile={() => setMenu('account')} />; break;
-      default: body = <HomeView api={api} dark={theme === 'dark'} rootRef={rootRef} />;
+      default: body = <HomeView key={homeTick} api={api} dark={theme === 'dark'} rootRef={rootRef} />;
     }
   }
 

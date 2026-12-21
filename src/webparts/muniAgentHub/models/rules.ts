@@ -1,6 +1,6 @@
 /* 화면과 무관한 규칙들: 선택지, 아이디어 단계, 별점, 버전, 파일 이름, 비슷한 항목 찾기.
    SPFx 기본 tsconfig(target es5)에서 동작하도록 Array.includes · Object.entries · Set 펼치기를 쓰지 않습니다. */
-import { IAgent, ICasePrompt, IIdea, IdeaStage, IReaction, ISolution, SolutionKind } from './types';
+import { IAgent, ICase, ICasePrompt, IIdea, IdeaStage, IImage, IReaction, ISolution, SolutionKind } from './types';
 
 /* ---------- 선택지 (바꾸면 이미 저장된 값은 그대로 남습니다. 목록 열은 한 줄 텍스트) ---------- */
 export const AGENT_TOOLS: string[] = ['Copilot Studio', 'Agent Builder'];
@@ -172,6 +172,13 @@ export function parseSolutions(v: string): ISolution[] {
     const k = (i > 0 ? line.slice(0, i) : 'agent').trim().toLowerCase();
     return { kind: (k === 'skill' || k === 'html' ? k : 'agent') as SolutionKind, name: (i > 0 ? line.slice(i + 1) : line).trim() };
   }).filter(s => !!s.name);
+}
+/** 사례 솔루션의 첨부 파일. 항목의 첨부 파일이 곧 솔루션 파일이에요 (SharePoint 목록에서 직접 붙인 파일도 보여요).
+    솔루션이 여러 개인 예전 사례는 file 이름으로 나누고, 주인이 없는 파일은 첫 솔루션 것으로 봐요 */
+export function caseFilesOf(c: ICase, k: number): IImage[] {
+  const same = (a: string, b?: string): boolean => !!b && a.toLowerCase() === b.toLowerCase();
+  if (k > 0) { return c.files.filter(f => same(f.name, c.solutions[k] && c.solutions[k].file)); }
+  return c.files.filter(f => !c.solutions.some((s, i) => i > 0 && same(f.name, s.file)));
 }
 export function solutionsText(list: ISolution[]): string {
   // 상세가 하나라도 있으면 JSON, 이름만 있으면 읽기 쉬운 '종류|이름' 줄

@@ -176,10 +176,11 @@ export interface ISolution {
   agents?: string[];
   skills?: string[];
   ex?: { t: string; q: string }[];
-  /** Skill: 본문 / HTML: 화면 구성 */
+  /** Skill 본문: 예전 사례만 있어요. 지금은 첨부 파일을 읽어 미리보기로 보여 주고 JSON 에는 넣지 않아요 */
   body?: string;
+  /** HTML: 화면 구성 */
   parts?: string[];
-  /** 원본 파일: HubCases 항목 첨부 파일 이름 (Skill · HTML) */
+  /** 원본 파일 이름: 솔루션이 여러 개인 예전 사례에서 첨부 파일의 주인을 가릴 때만 봐요 (caseFilesOf). 새로 쓰지 않아요 */
   file?: string;
 }
 /** 사례의 재사용 프롬프트 (Use Case). step = 연결한 After 단계 (0부터, 없으면 -1) */
@@ -269,8 +270,10 @@ export interface INewCase {
   how: string;
   solutions: ISolution[];
   prompts: ICasePrompt[];
-  /** 새로 올릴 원본 파일 (솔루션 file 이름과 같은 이름으로 첨부) */
+  /** 항목에 새로 첨부할 파일 (같은 이름이 있으면 바꿔요) */
   addFiles?: { name: string; data: ArrayBuffer }[];
+  /** 폼에서 뺀 첨부 파일 이름 */
+  dropFiles?: string[];
 }
 
 /** HubContents 목록의 Skill (구분 = Skill): 항목 하나 = Skill 하나, 파일은 첨부 파일 */

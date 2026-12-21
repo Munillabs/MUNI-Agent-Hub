@@ -1,16 +1,16 @@
 /* Client Case (시안 11/26 솔루션 단위): 검색 + 업종 · 솔루션 종류 칩, 솔루션 한 줄씩 목록 /
    솔루션 상세(머리 연한 파란 판 + 아이디어 제안 단추, 개요 · 활용 목적 · 종류별 내용 · 원본 파일, 오른쪽 정보) */
 import * as React from 'react';
-import { ICase, IIdea, ISolution, SolutionKind } from '../../models/types';
-import { CASE_INDUSTRIES, contains, first, newestFirst, periodLabel, runLabel } from '../../models/rules';
+import { ICase, IIdea, IImage, ISolution, SolutionKind } from '../../models/types';
+import { CASE_INDUSTRIES, caseFilesOf, contains, first, newestFirst, periodLabel, runLabel } from '../../models/rules';
 import { IHubApi } from '../api';
 import { Clamp, Crumb, Empty, Go, KindTag, ListError, OwnerActs, meCrumb } from '../ui';
 import { Person } from '../persona';
 import { Mag } from '../mv';
-import { AskBtn, FL_DL, FL_DOC, MpdGroup, MpdValue, NameLine } from './detail';
+import { AskBtn, FL_DL, FL_DOC, FL_ZIP, MpdGroup, MpdValue, NameLine, openHtmlTab } from './detail';
 import { ideaCats, palOf, useCatPicker } from './ideas';
 
-/** 파일 아이콘 (Excel 버튼 · HTML 원본 파일) */
+/** 파일 아이콘 (Excel 버튼) */
 const FileIc = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>;
 
 const IND_TOP = 6;
@@ -133,56 +133,55 @@ function AgentSol(props: { api: IHubApi; s: ISolution; c: ICase }): JSX.Element 
   </>;
 }
 
-const NO_FILE = <p className="cfx-none">이 솔루션은 등록된 원본 파일이 없어요. 파일이 필요하면 담당자에게 문의해 주세요.</p>;
-
-/** Skill 원본 파일 = Marketplace Skill '본문'과 같은 파일 줄 (이름 · 미리보기 · 다운로드). 내용은 '미리보기'를 눌렀을 때만 아래에 펼쳐져요.
-    .md · .txt는 올린 파일을 읽고, 못 읽거나 Word 문서면 사례에 적어 둔 본문을 보여요 */
-function SkillFile(props: { api: IHubApi; c: ICase; s: ISolution }): JSX.Element {
-  const { api, s } = props;
-  const [on, setOn] = React.useState(false);
+/** 예전 사례의 본문(JSON) 줄을 가리키는 표시 */
+const BODY_ROW = '#body';
+/** 원본 파일 = 사례 항목의 첨부 파일. Marketplace 상세의 파일 목록과 같은 줄 (이름 · 미리보기 또는 열기 · 다운로드).
+    .md · .txt 는 첨부 파일을 읽어 아래에 펼치고, .html 은 새 탭에서 열어요. JSON 에 본문을 적어 둔 예전 사례는 본문도 한 줄로 보여요 */
+function CaseFiles(props: { api: IHubApi; c: ICase; k: number }): JSX.Element | null {
+  const { api, c, k } = props;
+  const s = c.solutions[k];
+  const files = caseFilesOf(c, k);
+  const [on, setOn] = React.useState('');
   const [text, setText] = React.useState<string | undefined>(undefined);
   const [err, setErr] = React.useState(false);
-  const f = s.file ? first(props.c.files, x => x.name === s.file) : undefined;
-  const body = s.body || '';
-  const ref = f && f.ref && /\.(md|txt)$/i.test(f.name) ? f.ref : '';
+  const isText = (n: string): boolean => /\.(md|txt)$/i.test(n);
+  const body = s.body && !files.some(f => isText(f.name)) ? s.body : '';
   React.useEffect(() => {
     let live = true;
     setText(undefined); setErr(false);
-    if (on && ref) { api.loadFileText(ref).then(t => { if (live) { setText(t); } }, () => { if (live) { if (body) { setText(body); } else { setErr(true); } } }); }
+    if (on && on !== BODY_ROW) { api.loadFileText(on).then(t => { if (live) { setText(t); } }, () => { if (live) { setErr(true); } }); }
     return () => { live = false; };
-  }, [on, ref]);
-  const name = f ? f.name : s.name;
-  const shown = ref ? text : body;
+  }, [on]);
+  // Agent 는 파일이 없는 게 보통이라, 붙인 파일이 있을 때만 보여요
+  if (s.kind === 'agent' && !files.length) { return null; }
+  const see = (ref: string): JSX.Element => <button type="button" className="fl-act" aria-pressed={on === ref} aria-expanded={on === ref} onClick={() => setOn(on === ref ? '' : ref)}>{on === ref ? '접기' : '미리보기'}</button>;
+  const open = (f: IImage): void => { api.loadFileText(f.ref || '').then(t => openHtmlTab(f.name, t), () => api.toast('파일을 열지 못했어요. 다운로드해서 열어 주세요.', 'error')); };
+  const shown = on === BODY_ROW ? body : text;
   return <>
     <h3 className="mpd-h">원본 파일</h3>
-    {f || body ? <ul className="flist dl" aria-label="파일 1개"><li className={on ? 'on' : undefined}>
-      <span className="fl-ic">{FL_DOC}</span>
-      <span className="fl-nm" title={name}>{name}</span>
-      {ref || body ? <button type="button" className="fl-act" aria-pressed={on} aria-expanded={on} onClick={() => setOn(!on)}>{on ? '접기' : '미리보기'}</button> : null}
-      {f ? <a className="fl-dl" href={f.url + '?download=1'} download={f.name} aria-label={`${f.name} 다운로드`} title="다운로드">{FL_DL}</a> : null}
-    </li></ul> : NO_FILE}
+    {files.length || body ? <ul className="flist dl" aria-label={`파일 ${files.length + (body ? 1 : 0)}개`}>
+      {files.map(f => (
+        <li key={f.name} className={on && on === f.ref ? 'on' : undefined}>
+          <span className="fl-ic">{/\.(zip|skill)$/i.test(f.name) ? FL_ZIP : FL_DOC}</span>
+          <span className="fl-nm" title={f.name}>{f.name}</span>
+          {f.ref && isText(f.name) ? see(f.ref)
+            : f.ref && /\.html?$/i.test(f.name) ? <button type="button" className="fl-act" title="새 탭에서 열어 봐요" aria-label={`${f.name} 새 탭에서 열기`} onClick={() => open(f)}>열기</button>
+              : <span className="fl-act none" aria-hidden="true" />}
+          <a className="fl-dl" href={f.url + '?download=1'} download={f.name} aria-label={`${f.name} 다운로드`} title="다운로드">{FL_DL}</a>
+        </li>
+      ))}
+      {body ? <li className={on === BODY_ROW ? 'on' : undefined}><span className="fl-ic">{FL_DOC}</span><span className="fl-nm" title={s.name}>{s.name}</span>{see(BODY_ROW)}</li> : null}
+    </ul> : <p className="cfx-none">이 솔루션은 등록된 원본 파일이 없어요. 파일이 필요하면 담당자에게 문의해 주세요.</p>}
     {!on ? null : err ? <p className="note">파일을 읽지 못했어요. 다운로드해서 확인해 주세요.</p> : shown === undefined ? <p className="note">파일을 불러오는 중이에요</p> : <Clamp text={shown} more="전체 보기" />}
   </>;
 }
-
-/** 원본 파일 (HTML): 없으면 회색 안내 */
-function OrigFile(props: { c: ICase; s: ISolution }): JSX.Element {
-  const f = props.s.file ? first(props.c.files, x => x.name === props.s.file) : undefined;
-  return <>
-    <h3 className="mpd-h">원본 파일</h3>
-    {f ? <div className="cfx-row"><span className="cfx-ic">{FileIc}</span><span className="cfx-nm"><b>{f.name}</b><small>HTML 파일</small></span>
-      <a className="cfx-dl" href={f.url + '?download=1'} download={f.name}>다운로드 <span aria-hidden="true">↓</span></a></div>
-      : NO_FILE}
-  </>;
-}
-
 export function CasePage(props: { api: IHubApi; item?: ICase; sol?: number }): JSX.Element {
   const { api } = props;
   const c = props.item;
   const [dlg, setDlg] = React.useState(false);
   if (!c || !c.solutions.length) {
     return <div className="wrap"><Crumb go={api.go} items={api.fromMe ? meCrumb('솔루션') : [{ label: 'Home', view: 'home' }, { label: 'Client Case', view: 'cases' }, { label: '솔루션' }]} />
-      <Empty title="이 솔루션을 찾을 수 없어요." actions={<Go go={api.go} view="cases" className="btn">Client Case로</Go>}>삭제됐거나 아직 공개 전일 수 있어요.</Empty></div>;
+      <Empty title="요청하신 솔루션을 찾을 수 없어요." actions={<Go go={api.go} view="cases" className="btn">Client Case로</Go>} /></div>;
   }
   const k = props.sol && props.sol < c.solutions.length ? props.sol : 0;
   const s = c.solutions[k];
@@ -218,11 +217,9 @@ export function CasePage(props: { api: IHubApi; item?: ICase; sol?: number }): J
               <div className="ci-oa"><small>이런 결과로</small><p>{after || '—'}</p></div>
             </div>
           </> : null}
-          {s.kind === 'agent' ? <AgentSol api={api} s={s} c={c} />
-            : s.kind === 'skill' ? <SkillFile key={`${c.id}-${k}`} api={api} c={c} s={s} /> : <>
-              {s.parts && s.parts.length ? <><h3 className="mpd-h">화면 구성</h3><ul className="cd-list">{s.parts.map(v => <li key={v}>{v}</li>)}</ul></> : null}
-              <OrigFile c={c} s={s} />
-            </>}
+          {s.kind === 'agent' ? <AgentSol api={api} s={s} c={c} /> : null}
+          {s.kind === 'html' && s.parts && s.parts.length ? <><h3 className="mpd-h">화면 구성</h3><ul className="cd-list">{s.parts.map(v => <li key={v}>{v}</li>)}</ul></> : null}
+          <CaseFiles key={`${c.id}-${k}`} api={api} c={c} k={k} />
         </div>
       </div>
         <aside className="dp-side cd-info"><div className="box"><h3>정보</h3>

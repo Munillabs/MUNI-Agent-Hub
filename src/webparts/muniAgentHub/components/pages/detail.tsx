@@ -220,7 +220,7 @@ function Updates(props: { api: IHubApi; t: 'Agent' | 'Skill' | 'Html'; id: numbe
 
 function NotFound(props: { api: IHubApi; what: string; back: 'agents' | 'skills' | 'htools' }): JSX.Element {
   return <div className="wrap"><Crumb go={props.api.go} items={[{ label: 'Home', view: 'home' }, { label: 'Marketplace', view: 'market' }, { label: '찾을 수 없음' }]} />
-    <Empty title={`이 ${props.what}을 찾을 수 없어요.`} actions={<Go go={props.api.go} view={props.back} className="btn">목록으로</Go>}>게시가 내려갔거나 삭제됐을 수 있어요.</Empty></div>;
+    <Empty title={`요청하신 ${props.what}${props.what === 'Agent' ? '를' : '을'} 찾을 수 없어요.`} actions={<Go go={props.api.go} view={props.back} className="btn">목록으로</Go>} /></div>;
 }
 /* 상세 머리말의 작은 버튼 줄(링크 복사 · 내용 복사 · 새 버전 · 삭제)은 시안에 맞춰 없앴습니다.
    새 버전 올리기와 삭제는 '나의 작업공간'의 내 콘텐츠 목록에서 합니다. */
@@ -320,7 +320,7 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
 
 const FL_SV = (p: React.ReactNode): JSX.Element => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{p}</svg>;
 export const FL_DOC = FL_SV(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h6" /></>);
-const FL_ZIP = FL_SV(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M11 4v2M11 8v2M11 12v2" /><rect x="9.5" y="15" width="3" height="3.5" rx="1" /></>);
+export const FL_ZIP = FL_SV(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M11 4v2M11 8v2M11 12v2" /><rect x="9.5" y="15" width="3" height="3.5" rx="1" /></>);
 export const FL_DL = FL_SV(<><path d="M12 4v11M7 10l5 5 5-5" /><path d="M5 19h14" /></>);
 
 /* ================= Skill ================= */
@@ -427,7 +427,7 @@ function downloadFiles(files: { url: string; name: string }[]): void {
 }
 
 /** 올린 HTML 을 새 탭에서 열어 봐요. 같은 사이트 권한으로 돌지 않게, 격리된 칸(sandbox iframe) 안에서만 실행해요 */
-function openHtmlTab(name: string, html: string): void {
+export function openHtmlTab(name: string, html: string): void {
   const w = window.open('', '_blank');
   if (!w) { return; }
   const esc = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

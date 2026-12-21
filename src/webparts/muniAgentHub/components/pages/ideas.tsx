@@ -556,7 +556,7 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
   const ePicker = useCatPicker(ideaCats(api), eCat, setECat);
   if (!i) {
     return <div className="wrap"><Crumb go={api.go} items={api.fromMe ? meCrumb('아이디어') : [{ label: 'Home', view: 'home' }, { label: 'Idea Board', view: 'ideas' }, { label: '아이디어' }]} />
-      <Empty title="이 아이디어를 찾을 수 없어요." actions={<Go go={api.go} view="ideas" className="btn">Idea Board로</Go>} /></div>;
+      <Empty title="요청하신 아이디어를 찾을 수 없어요." actions={<Go go={api.go} view="ideas" className="btn">Idea Board로</Go>} /></div>;
   }
   const makers = api.makers(i.id);
   const st = api.stageOf(i);

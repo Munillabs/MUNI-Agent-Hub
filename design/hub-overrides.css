@@ -2246,7 +2246,7 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 .hd .mktmenu .mk-h{margin:0 0 12px;font-size:18px;font-weight:800;line-height:1.4;color:#004772}
 .hd .gnav .nav-tip{position:absolute;left:50%;top:calc(100% - 6px);z-index:30;padding:7px 14px;border:1px solid #CDCAF4;border-radius:8px;background:#EEEDFE;box-shadow:0 6px 16px rgba(60,52,137,.16);color:#3C3489;font-size:13px;font-weight:700;line-height:1.4;letter-spacing:0;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-4px);transition:opacity .15s,transform .15s,visibility .15s}
 .hd .gnav .nav-tip::before{content:'';position:absolute;left:50%;top:-5px;width:8px;height:8px;margin-left:-4px;border-top:1px solid #CDCAF4;border-left:1px solid #CDCAF4;background:#EEEDFE;transform:rotate(45deg)}
-.hd .gnav a[aria-current=page] .nav-tip{top:calc(100% + 3px)}
+.hd .gnav a[aria-current=page] .nav-tip{top:calc(100% - 7px)}
 @media(hover:hover){.hd .gnav a:hover .nav-tip{opacity:1;visibility:visible;transform:translate(-50%,0)}}
 .hd .gnav a:focus-visible .nav-tip{opacity:1;visibility:visible;transform:translate(-50%,0)}
 @media(max-width:700px){.hd .gnav .nav-tip{display:none}}
@@ -2428,3 +2428,45 @@ table.agd2-tb{width:100%;border-collapse:collapse;font-size:15px;line-height:1.6
 .skf2 .field>label.drop{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin-bottom:0!important;font-weight:400;line-height:1.4}
 .skf2 .field>label.drop>b{font-size:14px;font-weight:700}
 .skf2 .field>label.drop>span{font-size:13px;font-weight:400;color:var(--ink2)}
+/* 결과 이미지 칸: 필드 너비를 꽉 채워 나눠 쓰기 (높이 120px). 올린 이미지 칸도 같은 크기 */
+.skf2 .shotgrid.tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.skf2 .shotgrid.tiles.n1{grid-template-columns:minmax(0,1fr)!important}
+.skf2 .shotgrid.tiles .drop,.skf2 .shotgrid.tiles .shot1{width:auto!important}
+/* HTML 결과 이미지: '첫 번째 이미지 = 썸네일 · 프로필' 안내를 눈에 띄게 (Agent 폼 잠금 안내와 같은 노란 상자 + 아이콘) */
+.skf2 .field>.hint.up:has(.shot-key){display:block;margin:6px 0 14px!important}
+.skf2 .shot-key{display:flex;align-items:flex-start;gap:8px;padding:12px 14px;border-radius:10px;background:#fff6dd;border:1px solid #eccb7a;color:#6b4700;font-size:13.5px;line-height:1.45}
+.skf2 .shot-key svg{flex:none;margin-top:1px}
+.skf2 .shot-key b{font-weight:800}
+:root[data-theme=dark] .skf2 .shot-key{background:#3a2f14;border-color:#7a6127;color:#ffdc8c}
+/* 모달: 위아래 여백을 같게(32px) 해서 세로 가운데에 (가로 여백은 Modal 의 width: min(…, 100% - 32px)) */
+@media(min-width:601px){.modal{padding-top:32px!important;padding-bottom:32px!important}}
+/* 아이디어 고치기: 칸 사이 여백 줄이기 (36px → 14px), 빈 오류 줄은 자리 차지 안 하게 */
+#ieForm{gap:0!important}
+#ieForm .field{margin:0 0 14px!important}
+#ieForm .field>label{margin-bottom:6px}
+#ieForm .err:empty{display:none}
+#ieForm .field .hint{margin-top:6px}
+#ieForm .mact{margin-top:20px!important}
+/* 업데이트 기록: 제목(legend)은 다른 칸 제목처럼 상자 밖 위에, 안내 문구 · 버전 · 변경 내용만 테두리 상자(.upd-box)로 감싸기 */
+.skf2 .upd-box{border:1px solid #d6e1e9;border-radius:12px;padding:12px 16px 16px;background:var(--bg,#fff)}
+:root[data-theme=dark] .skf2 .upd-box{border-color:#33414b}
+.skf2 .upd-box>.scope-hint{display:block;margin:0 0 12px!important}
+.skf2 .upd-box .field{margin-bottom:0!important}
+/* 고칠 수 없는 정보(담당자 · 부 담당자 · 처음 등록): 회색 상자로 묶어 입력칸과 구분 (Agent · 사례 수정 폼) */
+.skf2 .aglock{padding:10px 16px!important;border:1px solid #e3e8ed!important;border-radius:10px!important;background:#f5f7f9!important;margin:4px 0 16px!important}
+.skf2 .aglock-r{padding:4px 0}
+.skf2 .aglock-k{color:var(--ink2,#5b5b5b);font-weight:600}
+.skf2 .aglock-v{color:#6b7280}
+:root[data-theme=dark] .skf2 .aglock{background:rgba(255,255,255,.05)!important;border-color:#33414b!important}
+:root[data-theme=dark] .skf2 .aglock-v{color:var(--ink3,#9aa7b5)}
+/* 체크박스 칸(업무 카테고리 · 결과물 유형 · 사용 대상): 필드명은 크게, 안내 문구는 바로 밑에 붙이기 */
+:is(.modal,.ci-dlg,#noteForm):is(#_a,*):is(#_b,*) .skf2 fieldset.ckset>legend{margin-bottom:0!important}
+:is(.modal,.ci-dlg,#noteForm):is(#_a,*):is(#_b,*) .skf2 fieldset.ckset>.scope-hint{margin:1px 0 8px!important}
+/* Agent 수정 폼의 '업데이트 기록' 제목: 위 체크박스 칸 필드명과 같은 크기 */
+:is(.modal,.ci-dlg,#noteForm):is(#_a,*):is(#_b,*) .skf2 fieldset.upd-rec.big>legend{margin-bottom:6px!important}
+/* Agent 수정 폼: 필드끼리는 넓게, 제목과 입력칸은 가깝게 두어 필드 구분이 가게 */
+:is(.modal,.ci-dlg):is(#_a,*):is(#_b,*) .skf2.agf>:is(.field,fieldset.field){margin:0 0 30px!important}
+:is(.modal,.ci-dlg):is(#_a,*):is(#_b,*) .skf2.agf>.field>:is(label:not(.drop),.flabel){margin-bottom:8px!important}
+:is(.modal,.ci-dlg):is(#_a,*):is(#_b,*) .skf2.agf>fieldset.ckset>.scope-hint{margin:2px 0 12px!important}
+:is(.modal,.ci-dlg):is(#_a,*):is(#_b,*) .skf2.agf>.ffold{margin:0 0 14px!important}
+:is(.modal,.ci-dlg):is(#_a,*):is(#_b,*) .skf2.agf>fieldset.upd-rec{margin:30px 0 8px!important}
