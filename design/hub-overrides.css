@@ -2423,3 +2423,8 @@ table.agd2-tb{width:100%;border-collapse:collapse;font-size:15px;line-height:1.6
 /* 업데이트 기록: 파일을 새로 올리기 전(Skill · HTML)에는 변경 내용 칸을 버전 칸처럼 회색으로 */
 .upd-rec input:disabled{background:#F3F4F6!important;color:#8A939C!important;cursor:not-allowed}
 :root[data-theme=dark] .upd-rec input:disabled{background:rgba(255,255,255,.06)!important;color:#8A99A8!important}
+
+/* 사례 수정 폼 · 원본 파일 칸: .field>label 규칙(display:block)이 Drop(label)에도 걸려 안내 문구가 위쪽 한 줄로 몰리던 것 → 가운데로 */
+.skf2 .field>label.drop{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin-bottom:0!important;font-weight:400;line-height:1.4}
+.skf2 .field>label.drop>b{font-size:14px;font-weight:700}
+.skf2 .field>label.drop>span{font-size:13px;font-weight:400;color:var(--ink2)}

@@ -250,28 +250,20 @@ Skill · HTML을 올릴 때 **이 아이디어로 만들었어요**에서 내가
 
 '사례 올리기' 창에서 아래 칸을 **올리는 사람이 채웁니다**. 올린 사람은 '나의 작업공간'에서 고치거나 지울 수 있습니다.
 
+> 💡 **한 번에 만들기:** 사이트 소유자 계정으로 F12 → Console에 [scripts/create-cases-list.js](scripts/create-cases-list.js)를 붙여 넣으면 아래 열 · 설정(콘텐츠 승인 끔, 첨부 파일 켬)을 만들어 줍니다. 이미 있는 목록·열은 건드리지 않아요.
+
 | 내부 이름 | 형식 | 설명 |
 |---|---|---|
-| `Title` | 한 줄 텍스트 | 사례명 (30자) |
+| `Title` | 한 줄 텍스트 | 프로젝트 이름 (검색용. 새로 올리면 솔루션 이름) |
 | `Industry` | 선택 | 업종 (제조, 금융·보험 … 15개) |
 | `Client` | 한 줄 텍스트 | 고객사 (예: B사, 실명 금지) |
-| `Dept` | 한 줄 텍스트 | 조직 |
-| `Period` | 선택 | 시기 (예: 2026 2분기). 폼에는 지금 분기까지만 보임 |
-| `Project` | 한 줄 텍스트 | 프로젝트명 |
-| `Area` | 한 줄 텍스트 | 업무 영역 |
-| `Pattern` | 선택 | 활용 방식 (초안 작성, 요약 및 분류 …) |
-| `Products` | 선택 여러 개 | 활용 제품 → 목록에서 색 점으로 표시 |
-| `Contact` | 사람 | 문의 담당자. 폼에 회사 이메일을 적으면 사람으로 저장, 비우면 올린 사람. 'Teams로 묻기'가 이 사람에게 열림 |
-| `KeyResult` | 한 줄 텍스트 | 대표 효과 **결과** (크게 보임, 예: `75% 감소`) |
-| `KeyDetail` | 여러 줄 텍스트 | 대표 효과 **상세** (작게 보임, 예: `상담 후처리 시간`) |
-| `Compare` | 여러 줄 텍스트 | 전후 비교. 한 줄에 `항목\|도입 전\|도입 후` (예: `시간\|주 4시간\|1.5시간`, `품질 수준\|보통\|매우 높음`, `정신적 노력 수준\|높음\|낮음`) |
-| `ChangeBefore` / `ChangeAfter` | 여러 줄 텍스트 | 업무 변화 Before / After 설명. After의 첫 문장이 목록의 한 줄 설명 |
-| `Process` | 여러 줄 텍스트 | 업무 프로세스. `[Before]` 아래 도입 전 단계, `[After]` 아래 도입 후 단계를 한 줄에 하나. AI가 맡는 After 단계는 끝에 ` [AI]` |
-| `Measure` | 여러 줄 텍스트 | 어떻게 측정했나요 |
-| `Solutions` | 여러 줄 텍스트 | 솔루션 (Client Case 목록의 한 줄). 이름만 있으면 `agent\|이름` 줄, 상세가 있으면 Hub가 JSON으로 저장. JSON 항목: `kind` · `name` · `does`(한 줄 설명) · `use`(활용 방식) · `desc`(개요) · `before`/`after`(활용 목적: 이런 상황에서 / 이런 결과로). Agent는 `ins` · `data`(지식 원본) · `tools`(연결 도구 및 커넥터) · `who` · `model` · `run` · `agents` · `skills` · `ex`(예시 프롬프트 `[{t, q}]`), Skill은 `body`, HTML은 `parts`, Skill · HTML의 `file`(원본 파일 = 항목 첨부 파일 이름) |
+| `Dept` | 한 줄 텍스트 | 부서 |
+| `Period` | 선택 (직접 입력 허용) | 프로젝트 시기 (예: 2026 2분기). 폼에는 지금 분기까지만 보임 |
+| `Contact` | 사람 | 담당자. 비우면 올린 사람. 'Teams로 문의하기'가 이 사람에게 열림 |
+| `Solutions` | 여러 줄 텍스트 | 솔루션 하나(JSON). 항목: `kind` · `name` · `does`(한 줄 설명) · `use`(활용 방식) · `desc`(개요) · `before`/`after`(활용 목적). Agent는 `ins` · `data`(지식 원본) · `tools`(연결 도구 및 커넥터) · `who` · `model` · `run` · `agents` · `skills` · `ex`(예시 프롬프트 `[{t, q}]`), Skill은 `body`, HTML은 `parts`, Skill · HTML의 `file`(원본 파일 = 항목 첨부 파일 이름) |
 | (첨부 파일) | | 솔루션 원본 파일. `Solutions`의 `file`과 같은 이름. 없으면 상세 화면에 '등록된 원본 파일이 없어요' |
-| `CasePrompts` | 여러 줄 텍스트 | 프롬프트 Use Case 여러 개(이름 · 연결한 After 단계 · 프롬프트). Hub가 JSON으로 저장 |
-| `ApplyPoints` | 여러 줄 텍스트 | 적용 포인트 (선택, 한 줄에 하나. 관리자가 채우면 상세 오른쪽에 보임) |
+
+> 예전 사례 형식의 열(`Project` · `Area` · `Pattern` · `Products` · `KeyResult` · `KeyDetail` · `Compare` · `ChangeBefore` · `ChangeAfter` · `Process` · `Measure` · `CasePrompts` · `ApplyPoints`)은 새 목록에 만들지 않아도 됩니다. 예전 목록에 있으면 읽기만 하고(빈 칸 채우기용), 저장할 때는 쓰지 않습니다.
 
 > 선택 값은 `models/rules.ts`의 `CASE_INDUSTRIES` · `CASE_PERIODS` · `CASE_PATTERNS` · `CASE_PRODUCTS`와 같아야 합니다. 목록에 새 분기를 더하면 `CASE_PERIODS`에도 더해 주세요.
 

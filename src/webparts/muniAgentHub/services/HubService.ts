@@ -8,7 +8,7 @@ import {
   IPerson, IReaction, ISkill, ISkillFile, IVersion, TargetType
 } from '../models/types';
 import {
-  IDEA_STATUS, agentDetailLocked, compareText, extOf, runLabel, originalSkillName, parseCompare, parseProcess, parsePrompts, parseSolutions, processText, promptsText, solutionsText, splitLines, storedSkillName, useFromPattern
+  IDEA_STATUS, agentDetailLocked, extOf, runLabel, originalSkillName, parseCompare, parseProcess, parsePrompts, parseSolutions, solutionsText, splitLines, storedSkillName, useFromPattern
 } from '../models/rules';
 
 // SPHttpClient(v1)는 OData-Version 이 3.0 또는 4.0 이어야 합니다. odata=nometadata 는 OData 3.0 형식이라 3.0 으로 맞춥니다.
@@ -680,11 +680,14 @@ export class HubService {
      여러 줄 칸 형식: 전후 비교(Compare) '항목|전|후' 줄, 업무 프로세스(Process) [Before]/[After] 줄(AI 단계 끝에 [AI]),
      솔루션 '종류|이름' 줄 또는 JSON, 프롬프트 JSON [{name, step, text}], 적용 포인트 · 측정 방법은 한 줄에 하나. */
   public async getCases(): Promise<ICase[]> {
-    const rows = await this.items(this.lists.cases,
-      ['Id', 'Title', 'Industry', 'Client', 'Dept', 'Period', 'Project', 'Area', 'Pattern', 'Products', 'KeyResult', 'KeyDetail',
-        'Compare', 'ChangeBefore', 'ChangeAfter', 'Process', 'Measure', 'Solutions', 'ApplyPoints', 'CasePrompts', 'Created', 'OData__ModerationStatus',
+    // 꼭 있어야 하는 열: Title · Industry · Client · Dept · Period · Contact · Solutions (+ 첨부 파일). scripts/create-cases-list.js 로 만들어요.
+    // 예전 사례 형식의 열(대표 효과 · 전후 비교 · 업무 프로세스 · 프롬프트 등)은 있으면 읽고, 없으면 빼고 읽어요 (예전 목록 호환)
+    const rows = await this.itemsOpt(this.lists.cases,
+      ['Id', 'Title', 'Industry', 'Client', 'Dept', 'Period', 'Solutions', 'Created', 'OData__ModerationStatus',
         'Contact/Id', 'Contact/Title', 'Contact/EMail', 'AttachmentFiles/FileName', 'AttachmentFiles/ServerRelativeUrl'].concat(AUTHOR),
-      ['Author', 'Contact', 'AttachmentFiles'], undefined, 5000);
+      ['Author', 'Contact', 'AttachmentFiles'],
+      { select: ['Project', 'Area', 'Pattern', 'Products', 'KeyResult', 'KeyDetail', 'Compare', 'ChangeBefore', 'ChangeAfter', 'Process', 'Measure', 'ApplyPoints', 'CasePrompts'] },
+      undefined, 5000);
     return rows.map((r: any): ICase => {
       const key = splitEffect(str(r.KeyResult), str(r.KeyDetail));
       const proc = parseProcess(str(r.Process));
@@ -718,19 +721,13 @@ export class HubService {
     } catch (e) { /* 아래 안내 */ }
     throw new HubError(`문의 담당자 '${v}'을(를) 찾지 못했어요. 회사 이메일 주소로 적어 주세요.`, 400, this.lists.cases);
   }
+  /** 저장하는 열은 꼭 있어야 하는 열만 (Title · Industry · Client · Dept · Period · Contact · Solutions).
+      예전 사례 형식의 열은 폼에서 고치지 않으니 쓰지 않아요 (예전 목록에서 고칠 때도 저장된 값은 그대로 남아요). */
   private async caseFields(c: INewCase): Promise<any> {
-    const step = c.prompts.filter(p => p.step >= 0)[0];
     return {
       Title: c.title, Industry: c.industry || null, Client: c.client, Dept: c.dept, Period: c.period || null,
-      Project: c.project, Area: c.area, Pattern: c.pattern || null, Products: HubService.multi(c.products),
       ContactId: c.contact.trim() ? await this.userId(c.contact) : null,
-      KeyResult: c.keyValue, KeyDetail: c.keyNote,
-      Compare: compareText([{ label: '시간', before: c.time[0], after: c.time[1] }, { label: '품질 수준', before: c.quality[0], after: c.quality[1] },
-        { label: '정신적 노력 수준', before: c.effort[0], after: c.effort[1] }]),
-      ChangeBefore: c.beforeText, ChangeAfter: c.afterText,
-      // 첫 Use Case가 연결된 After 단계를 AI 단계로 표시합니다
-      Process: processText(c.beforeSteps, c.afterSteps, step ? step.step : -1),
-      Measure: c.how, Solutions: solutionsText(c.solutions), CasePrompts: promptsText(c.prompts)
+      Solutions: solutionsText(c.solutions)
     };
   }
   /** 사례 올리기. 승인 없이 바로 모두에게 보입니다. */
