@@ -190,7 +190,7 @@ export function AgentStore(props: { api: IHubApi }): JSX.Element {
       {api.data.agentsError ? <ListError what="Agent" message={api.data.agentsError} /> : <div className="store">
         <Filters idBase="hub-af" label="필터" groups={AGENT_FILTERS} value={fl} onChange={setFl} />
         <div>
-          <ListSearch id="hub-ag-q" label="Agent 검색" placeholder="Agent 이름이나 하려는 일" value={q} onChange={setQ} />
+          <ListSearch id="hub-ag-q" label="Agent 검색" placeholder="Agent 이름이나 맡기고 싶은 일로 검색해 보세요" value={q} onChange={setQ} />
           <div className="rbar"><span className="rcount" aria-live="polite"><b>{q.trim() ? `'${q.trim()}' ` : ''}Agent {rows.length}개</b></span><Applied groups={AGENT_FILTERS} value={fl} onChange={setFl} />
             <Sort id="hub-ag-sort" value={sort} onChange={setSort} options={[['hot', '인기순'], ['new', '최신순'], ['review', '후기순']]} /></div>
           {rows.length ? <div className="g3">{rows.slice(0, more).map(a => <AgentCard key={a.id} api={api} agent={a} q={q} />)}</div>
@@ -275,7 +275,7 @@ export function SkillStore(props: { api: IHubApi }): JSX.Element {
         <div className="store">
           <Filters idBase="hub-sf" label="Skill 필터" groups={SKILL_FILTERS} value={fl} onChange={setFl} />
           <div>
-            <ListSearch id="hub-sk-q" label="Skill 검색" placeholder="Skill 이름이나 하려는 일" value={q} onChange={setQ} />
+            <ListSearch id="hub-sk-q" label="Skill 검색" placeholder="Skill 이름이나 활용할 상황으로 검색해 보세요" value={q} onChange={setQ} />
             <div className="rbar"><span className="rcount" aria-live="polite"><b>{q.trim() ? `'${q.trim()}' ` : ''}Skill {rows.length}개</b></span><Applied groups={SKILL_FILTERS} value={fl} onChange={setFl} />
               <Sort id="hub-sk-sort" value={sort} onChange={setSort} options={[['hot', '많이 쓰는 순'], ['new', '최신순'], ['star', '별점순']]} /></div>
             {rows.length ? <div className="g3" style={{ marginBottom: 72 }}>{rows.map(s => <SkillCard key={s.id} api={api} skill={s} q={q} />)}</div>
@@ -348,7 +348,7 @@ export function HtmlStore(props: { api: IHubApi }): JSX.Element {
         <div className="store">
           <Filters idBase="hub-hf" label="HTML 필터" groups={HTML_FILTERS} value={fl} onChange={setFl} />
           <div>
-            <ListSearch id="hub-ht-q" label="HTML 검색" placeholder="HTML 이름이나 하려는 일" value={q} onChange={setQ} />
+            <ListSearch id="hub-ht-q" label="HTML 검색" placeholder="HTML 이름이나 필요한 기능으로 검색해 보세요" value={q} onChange={setQ} />
             <div className="rbar"><span className="rcount" aria-live="polite"><b>{q.trim() ? `'${q.trim()}' ` : ''}HTML {rows.length}개</b></span><Applied groups={HTML_FILTERS} value={fl} onChange={setFl} />
               <Sort id="hub-ht-sort" value={sort} onChange={setSort} options={[['hot', '많이 쓰는 순'], ['new', '최신순'], ['star', '별점순']]} /></div>
             {rows.length ? <div className="g3" style={{ marginBottom: 72 }}>{rows.map(h => <HtmlCard key={h.id} api={api} tool={h} q={q} />)}</div>

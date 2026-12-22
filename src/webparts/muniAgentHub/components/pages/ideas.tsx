@@ -467,7 +467,7 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
                 <input ref={linkRef} id="mv-noteLink" type="url" inputMode="url" aria-describedby="mv-noteLinkPh" autoComplete="off" value={link} onChange={e => setLink(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); post(e).catch(() => undefined); } }} />
                 {/* 입력칸 위에 한 줄로 겹쳐 보여 주는 안내 문구: 입력하면 숨겨요 */}
-                <span className="ib3-ph" id="mv-noteLinkPh" hidden={!!link}>기사·영상 등 참고한 링크를 붙여주세요.</span>
+                <span className="ib3-ph" id="mv-noteLinkPh" hidden={!!link}>기사·영상 등 참고한 링크를 붙여주세요</span>
                 <button type="button" className="x" aria-label="링크 지우기" hidden={!link} onClick={() => { setLink(''); if (linkRef.current) { linkRef.current.focus(); } }}><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#8c8c8c" strokeWidth="2.6" strokeLinecap="round" /></svg></button>
               </div>
               <div className="ib3-ft"><span className="ib2-cnt" id="mv-noteCnt" aria-live="polite">{text.length} / 60</span><button className="btn sm pri" type="submit" disabled={busy || !text.trim()}>게시</button></div>
