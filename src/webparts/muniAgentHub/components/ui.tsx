@@ -102,11 +102,11 @@ export const meCrumb = (title: string, idea?: { id: number; title: string }): { 
 
 /** 현재 위치: Home › Marketplace › Agent */
 /** acts: 경로 줄 오른쪽 끝에 놓을 단추 (내 게시물의 수정 · 삭제 등) */
-export function Crumb(props: { items: { label: string; view?: HubView; id?: number }[]; go: (v: HubView, id?: number) => void; acts?: React.ReactNode }): JSX.Element {
+export function Crumb(props: { items: { label: string; view?: HubView; id?: number }[]; go: (v: HubView, id?: number, sub?: number, viaCrumb?: boolean) => void; acts?: React.ReactNode }): JSX.Element {
   const nav = (
     <nav className="crumb" aria-label="현재 위치">
       {props.items.map((it, k) => k < props.items.length - 1 && it.view
-        ? <React.Fragment key={k}><Go go={props.go} view={it.view} id={it.id}>{it.label}</Go>›</React.Fragment>
+        ? <React.Fragment key={k}><Go go={(v, id, sub) => props.go(v, id, sub, true)} view={it.view} id={it.id}>{it.label}</Go>›</React.Fragment>
         : <span key={k} aria-current="page">{it.label}</span>)}
     </nav>
   );

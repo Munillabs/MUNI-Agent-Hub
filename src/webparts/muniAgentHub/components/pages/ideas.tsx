@@ -647,7 +647,7 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
             {!editing && !linking && mine && !srcUrl(i) && !i.caseRef ? <button type="button" className="ids-addlink" onClick={startLink}>{LINK}참고한 링크 추가</button> : null}
             {editing || linking ? (
               <label className="ids-elink">{LINK}<span className="sr">{linking ? '참고 링크' : '참고 링크 (선택)'}</span>
-                <input ref={eLinkRef} type="url" inputMode="url" placeholder={linking ? '기사·영상 등 참고한 링크를 붙여주세요.' : '링크 (선택)'} autoComplete="off" value={eLink} onChange={e => setELink(e.target.value)}
+                <input ref={eLinkRef} type="url" inputMode="url" placeholder={linking ? '기사·영상 등 참고한 링크를 붙여주세요' : '링크 (선택)'} autoComplete="off" value={eLink} onChange={e => setELink(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); saveEdit().catch(() => undefined); } else if (e.key === 'Escape') { stopEdit(); } }} /></label>
             ) : null}
             {editing || linking ? (

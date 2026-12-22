@@ -351,7 +351,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     window.addEventListener('hashchange', onHash);
     return () => { window.removeEventListener('popstate', onHash); window.removeEventListener('hashchange', onHash); };
   }, []);
-  const go = React.useCallback((view: HubView, id?: number, sub?: number): void => {
+  const go = React.useCallback((view: HubView, id?: number, sub?: number, viaCrumb?: boolean): void => {
     // 나의 작업공간에서 Agent · Skill · HTML · 아이디어 · 사례 상세로 가면(등록 · 수정 뒤 이동 포함) 출처를 이어 가요. 같은 상세 안에서 움직일 때도 유지
     const cur = routeRef.current;
     // Idea Board(카드 · 아이디어 상세)의 결과물에서 들어와도 같은 방식으로 출처를 이어 가요
@@ -365,11 +365,22 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     restoreY.current = undefined;
     saveScroll();
     const prev = window.history.state || {};
-    const st = { ...prev }; delete st.ideaTab; delete st.ideaTabBack; delete st.hubY; delete st.mkList; delete st.ideaList;
+    const st = { ...prev }; delete st.ideaTab; delete st.ideaTabBack; delete st.hubY; delete st.mkList; delete st.ideaList; delete st.listBack;
     const back = cur.view === 'ideas' ? prev.ideaTab : prev.ideaTabBack;
     if (back) {
       if (view === 'ideas') { if (cur.view === 'idea' || cur.from === 'ideas') { st.ideaTab = back; } }
       else if (view === 'idea' || r.from === 'ideas') { st.ideaTabBack = back; }
+    }
+    // 목록의 검색어 · 필터 · 정렬(mkList · ideaList)도 같은 방식: 목록에서 상세로 들어가면 listBack 으로 들고 다니다가
+    // (상세 → 상세로 옮겨 가도 유지) 경로(viaCrumb)로 그 목록에 다시 가면 그대로 열어요. 메뉴로 새로 열면 처음 상태예요
+    // 보던 스크롤 위치(y)도 함께 들고 다녀요 (바로 위 saveScroll 이 지금 위치를 prev.hubY 에 적어 둠)
+    const lb = ITEM_VIEWS.indexOf(cur.view) < 0 ? { v: cur.view, mk: prev.mkList, il: prev.ideaList, y: prev.hubY } : undefined;
+    const carry = ITEM_VIEWS.indexOf(cur.view) < 0 ? lb : prev.listBack;
+    if (carry && ITEM_VIEWS.indexOf(view) >= 0) { st.listBack = carry; }
+    const crumbBack = viaCrumb && prev.listBack && prev.listBack.v === view && ITEM_VIEWS.indexOf(cur.view) >= 0 ? prev.listBack : undefined;
+    if (crumbBack) {
+      if (crumbBack.mk) { st.mkList = crumbBack.mk; }
+      if (crumbBack.il) { st.ideaList = crumbBack.il; }
     }
     try { window.history.pushState(st, '', hashOf(r)); } catch (e) { /* 무시 */ }
     // 기록을 먼저 바꾼 뒤 화면을 바꿔요 (Idea Board가 열릴 때 기록의 탭을 읽어요)
@@ -378,6 +389,8 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     setRoute(r);
     const el = rootRef.current;
     if (el && el.getBoundingClientRect().top < 0) { el.scrollIntoView({ block: 'start' }); }
+    // 경로로 목록에 돌아가면 뒤로 가기처럼 보던 위치로
+    if (crumbBack && typeof crumbBack.y === 'number' && crumbBack.y > 0) { restoreY.current = crumbBack.y; setBackTick(n => n + 1); }
   }, [saveScroll]);
   /** Idea Board를 열 때 미리 걸러 둘 조건 (Marketplace 빈 화면의 카테고리, 사례의 '관련 아이디어 n개 보기') */
   const [ideaPreset, setIdeaPreset] = React.useState<IIdeaPreset | undefined>(undefined);

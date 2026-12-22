@@ -405,6 +405,8 @@ html{background:var(--bg,#fff)}
 :root[data-theme=dark] .ci3-card{background:transparent;border-color:rgba(255,255,255,.16)}
 :root[data-theme=dark] .ci3-dt,:root[data-theme=dark] .ci3-lab{color:var(--ink)}
 :root[data-theme=dark] .ci3-dup p,:root[data-theme=dark] .ci3-card small,:root[data-theme=dark] .ci3-steps,:root[data-theme=dark] .ci3-need,:root[data-theme=dark] .ci3-cancel{color:var(--ink2)}
+/* 어두운 화면: ①②③ 번호가 남색이라 배경에 묻혀서 밝은 하늘색으로 */
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) .ci3-steps b{color:#8cc8f0!important}
 @media(max-width:700px){.ci3-row{flex-direction:column;align-items:center}.ci3-side{align-self:stretch}.ci3-f{flex-wrap:wrap}.ci3-need{flex:1 0 100%;margin:0}}
 
 /* 사례 올리기 창: 고른 원본 파일 */
@@ -2500,3 +2502,7 @@ table.agd2-tb{width:100%;border-collapse:collapse;font-size:15px;line-height:1.6
 
 /* 홈 푸터: 제목만 있는 칸(Client Case · Idea Board)의 두 제목 사이 간격 */
 footer.sfoot.smap .smap-solo h2+h2{margin-top:32px}
+
+/* 페이지 안에서 여는 창(배지 상세 · 이미지 크게 보기 · 결과물 연결 등)이 머리글 아래로 깔리지 않게:
+   페이지(.page)는 머리글(z-index 10)보다 아래층이라, 창이 열려 있는 동안만 페이지를 머리글 위로 올려요 */
+main.page:is(#_a,main):has(.modal.on,.bdg-dlg.on,.izoom,.ci-ov,.viewer){z-index:60}

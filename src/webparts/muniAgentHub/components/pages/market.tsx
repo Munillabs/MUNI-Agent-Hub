@@ -17,7 +17,7 @@ import { Applied, FilterState, Filters, IFilterGroup, ListSearch, anyOf, feed, h
 
 /** 목록 화면의 검색어 · 필터 · 정렬을 지금 방문 기록(history.state.mkList)에 적어 둬요.
     상세로 갔다가 뒤로 가기로 돌아오면 그대로 다시 열리고, 메뉴로 새로 열면(새 기록) 처음 상태예요 */
-function useKept<T>(key: string, init: T): [T, React.Dispatch<React.SetStateAction<T>>] {
+export function useKept<T>(key: string, init: T): [T, React.Dispatch<React.SetStateAction<T>>] {
   const [v, setV] = React.useState<T>(() => {
     const kept = (window.history.state || {}).mkList;
     return kept && kept[key] !== undefined ? kept[key] as T : init;

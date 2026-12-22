@@ -1,6 +1,7 @@
 /* Client Case (시안 11/26 솔루션 단위): 검색 + 업종 · 솔루션 종류 칩, 솔루션 한 줄씩 목록 /
    솔루션 상세(머리 연한 파란 판 + 아이디어 제안 단추, 개요 · 활용 목적 · 종류별 내용 · 원본 파일, 오른쪽 정보) */
 import * as React from 'react';
+import * as ReactDOM from 'react-dom';
 import { ICase, IIdea, IImage, ISolution, SolutionKind } from '../../models/types';
 import { CASE_INDUSTRIES, caseFilesOf, contains, first, newestFirst, periodLabel, runLabel } from '../../models/rules';
 import { IHubApi } from '../api';
@@ -9,6 +10,7 @@ import { Person } from '../persona';
 import { Mag } from '../mv';
 import { AskBtn, FL_DL, FL_DOC, FL_ZIP, MpdGroup, MpdValue, NameLine, openHtmlTab } from './detail';
 import { ideaCats, palOf, useCatPicker } from './ideas';
+import { useKept } from './market';
 
 /** 파일 아이콘 (Excel 버튼) */
 const FileIc = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>;
@@ -34,10 +36,11 @@ export function CaseLibrary(props: { api: IHubApi }): JSX.Element {
   const { api } = props;
   const all = api.data.cases;
   const allRows = solRows(all);
-  const [q, setQ] = React.useState('');
-  const [ind, setInd] = React.useState('');
-  const [kind, setKind] = React.useState('');
-  const [sort, setSort] = React.useState('new');
+  // 검색어 · 업종 · 솔루션 종류 · 정렬은 방문 기록에 적어 두어, 상세에서 뒤로 가기나 경로로 돌아와도 그대로예요
+  const [q, setQ] = useKept('case.q', '');
+  const [ind, setInd] = useKept('case.ind', '');
+  const [kind, setKind] = useKept('case.kind', '');
+  const [sort, setSort] = useKept('case.sort', 'new');
   const [moreInd, setMoreInd] = React.useState(false);
 
   const text = (r: ISolRow): string => [r.c.industry, r.c.client, r.c.dept, r.c.title, r.c.summary, r.s.name, r.s.does || '', r.s.use || '', r.s.desc || '', r.s.before || '', r.s.after || ''].join(' ');
@@ -249,6 +252,7 @@ function CaseIdeaDialog(props: { api: IHubApi; c: ICase; s: ISolution; related: 
   const [busy, setBusy] = React.useState(false);
   const [tried, setTried] = React.useState(false);
   const picker = useCatPicker(cats, cat, setCat);
+  const [host, setHost] = React.useState<HTMLElement | null>(null);
   const txRef = React.useRef<HTMLTextAreaElement>(null);
   const last = React.useRef<Element | null>(null);
   const close = (): void => { props.onClose(); const l = last.current as HTMLElement | null; if (l && l.focus) { l.focus(); } };
@@ -275,7 +279,8 @@ function CaseIdeaDialog(props: { api: IHubApi; c: ICase; s: ISolution; related: 
     if (done) { close(); }
   };
   const tint = palOf(cat, cats);
-  return (
+  // 창은 Hub 맨 바깥(.mv-root)에 그려요. 사례 화면(.page)이 따로 쌓이는 층이라 그 안에 두면 위쪽 머리글 아래로 깔려요
+  const dlg = (
     <div className="ci-ov" onClick={e => { if (e.target === e.currentTarget) { close(); } }}>
       <div className="ci-dlg ci3" role="dialog" aria-modal="true" aria-labelledby="hub-ciT">
         <div className="ci3-h"><h2 id="hub-ciT">Idea Board에 올리기</h2>
@@ -313,5 +318,6 @@ function CaseIdeaDialog(props: { api: IHubApi; c: ICase; s: ISolution; related: 
       </div>
     </div>
   );
+  return <><span ref={el => { if (el && !host) { setHost(el.closest('.mv-root') as HTMLElement | null); } }} hidden />{host ? ReactDOM.createPortal(dlg, host) : null}</>;
 }
 

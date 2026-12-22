@@ -14,7 +14,8 @@ export interface IHubApi {
 
   /* 이동 */
   /** sub: 사례 상세의 솔루션 번호 */
-  go(view: HubView, id?: number, sub?: number): void;
+  /** viaCrumb: 위치 경로(Home › Agent)로 목록에 돌아갈 때 true. 그 목록에서 걸어 둔 검색어 · 필터 · 정렬을 다시 열어요 */
+  go(view: HubView, id?: number, sub?: number, viaCrumb?: boolean): void;
   /** 지금 상세를 나의 작업공간에서 열었는지 (경로를 Home › 나의 작업공간 › ○○ 상세로) */
   fromMe?: boolean;
   /** 지금 상세를 Idea Board(결과물)에서 열었는지 (경로를 Home › Idea Board › ○○ 상세로) */
