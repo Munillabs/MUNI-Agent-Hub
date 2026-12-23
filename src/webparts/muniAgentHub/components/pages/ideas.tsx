@@ -257,7 +257,7 @@ function Note(props: { api: IHubApi; idea: IIdea; rank?: number }): JSX.Element 
   const mine = !!(i.author && i.author.id === api.me.id);
   const srcLink = src ? <a className={'pn-srcln' + (st === 'done' ? ' pn-srcln-done' : '')} href={src} target="_blank" rel="noopener noreferrer" title={src}>{IC.out}<span>참고 링크{host ? ' · ' + host : ''}</span></a> : null;
   return (
-    <div className="ib3-sh"><article style={catVars(i.category, ideaCats(api))} className={`pn ib3 t-etc ibx ibx-${st}${soon ? ' soon' : ''}${st === 'archived' ? ' archived' : ''}`}>
+    <div className={'ib3-sh' + (props.rank ? ' ibtop-f' : '')}><article style={catVars(i.category, ideaCats(api))} className={`pn ib3 t-etc ibx ibx-${st}${soon ? ' soon' : ''}${st === 'archived' ? ' archived' : ''}`}>
       <div className="pn-row"><span className="pn-ty">{catLabel(i)}</span>
         {props.rank ? <span className={'ibtop-rk r' + props.rank}>{props.rank === 1 ? CROWN : STAR}{props.rank}위</span>
           : st === 'done' && i.doneAt ? <time className="pn-old ibx-date" dateTime={(i.doneAt || '').slice(0, 10)} title={`제작 완료일 ${ymd(i.doneAt)}`}>{relDate(i.doneAt, api.now)}</time>
@@ -286,6 +286,7 @@ function Note(props: { api: IHubApi; idea: IIdea; rank?: number }): JSX.Element 
         <span className="pn-cmt" aria-label={`댓글 ${comments}개`} title={`댓글 ${comments}개`}>{CMT}{comments}</span>
         {st === 'archived' && mine ? <button type="button" className="pn-pill" onClick={() => { api.reviveIdea(i.id).catch(() => undefined); }}>보관 해제</button> : null}
       </div>
+      {props.rank ? <span className="ibtop-fd" aria-hidden="true">{LIKE_HEART(true)}{n}</span> : null}
     </article></div>
   );
 }
