@@ -198,13 +198,36 @@ const TAB_IC: { [v: string]: JSX.Element } = {
   done: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>,
   arch: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1z" /><path d="M10 12h4" /></svg>
 };
-/** '아이디어가 실현될 때까지' 3단계 (동그라미 아이콘: + · 손 · 깃발) */
-const GSVG = (d: JSX.Element): JSX.Element => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
-const GUIDE_STEPS: { ic: JSX.Element; title: React.ReactNode; desc: React.ReactNode }[] = [
-  { ic: GSVG(<><path d="M12 5v14" /><path d="M5 12h14" /></>), title: '아이디어 올리기', desc: '직접 만들기 어려운 AI 도구 아이디어를 자유롭게 작성해요' },
-  { ic: GSVG(HAND), title: '함께 만들기', desc: <>'함께해요'를 눌러 제작에 참여해요.<br />여러 명이 함께 만들 수 있어요</> },
-  { ic: GSVG(<><path d="M6.5 20.5v-17" /><path d="M6.5 3.5h11l-2 4 2 4h-11" /></>), title: '완성하고 공유하기', desc: '실제 AI 도구를 제작하고 완성된 결과물을 동료들과 공유해요' }
+/** 공감 Top 3: 기간 (이번 주 = 최근 7일 · 이번 달 = 최근 30일에 올라온 아이디어). SharePoint가 공감한 날짜를 남기지 않아 올린 날로 기간을 나눠요 */
+type TopPeriod = 'week' | 'month' | 'all';
+const TOP_PERIODS: { v: TopPeriod; label: string; days: number; sub: string }[] = [
+  { v: 'week', label: '이번 주', days: 7, sub: '최근 7일' }, { v: 'month', label: '이번 달', days: 30, sub: '최근 30일' }, { v: 'all', label: '전체', days: 0, sub: '전체 기간' }
 ];
+const CROWN = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" /></svg>;
+const STAR = <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" /></svg>;
+/** 이번 주 공감 Top 3 (Idea Board 맨 위): 보관된 아이디어는 빼고, 공감이 1개 이상인 것만 공감 많은 순 (같으면 최신순) */
+function TopIdeas(props: { api: IHubApi }): JSX.Element {
+  const { api } = props;
+  const [period, setPeriod] = React.useState<TopPeriod>('week');
+  const p = TOP_PERIODS.filter(x => x.v === period)[0];
+  const top = api.data.ideas
+    .filter(i => api.stageOf(i) !== 'archived' && (!p.days || (!!i.created && daysSince(i.created, api.now) < p.days)))
+    .map(i => ({ i, n: api.likeCount('Idea', i.id) }))
+    .filter(x => x.n > 0)
+    .sort((x, y) => y.n - x.n || (y.i.created || '').localeCompare(x.i.created || '') || y.i.id - x.i.id)
+    .slice(0, 3);
+  return (
+    <section className="ibtop" aria-labelledby="hub-ibtop-h">
+      <div className="ibtop-hd">
+        <div><h2 id="hub-ibtop-h"><span className="ibtop-cr">{CROWN}</span>{p.label} 공감 Top 3</h2><p>{p.sub} · 공감 많은 순</p></div>
+        <div className="ibtop-seg" role="group" aria-label="기간">{TOP_PERIODS.map(x => (
+          <button key={x.v} type="button" aria-pressed={period === x.v} className={period === x.v ? 'on' : undefined} onClick={() => setPeriod(x.v)}>{x.label}</button>))}</div>
+      </div>
+      {top.length ? <div className="wall ibtop-w">{top.map((x, k) => <Note key={x.i.id} api={api} idea={x.i} rank={k + 1} />)}</div>
+        : <p className="ibtop-none">{p.days ? `${p.sub} 동안 공감받은 아이디어가 아직 없어요` : '아직 공감받은 아이디어가 없어요'}</p>}
+    </section>
+  );
+}
 /** 제작자 얼굴 하나: MUNIVERSE 프로필과 같게 (고른 배지 → 프로필 사진 → 이름 첫 글자) */
 function Face(props: { p: IPerson; me: number; badge?: string; src: string }): JSX.Element {
   const [bad, setBad] = React.useState(false);
@@ -215,7 +238,7 @@ function Face(props: { p: IPerson; me: number; badge?: string; src: string }): J
 }
 /** 포스트잇 공감 버튼 하트 (프로토타입과 같은 모양, 누르면 채워짐) */
 const LIKE_HEART = (on: boolean): JSX.Element => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>;
-function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
+function Note(props: { api: IHubApi; idea: IIdea; rank?: number }): JSX.Element {
   const { api, idea: i } = props;
   const makers = api.makers(i.id);
   const c = makers.length;
@@ -236,7 +259,8 @@ function Note(props: { api: IHubApi; idea: IIdea }): JSX.Element {
   return (
     <div className="ib3-sh"><article style={catVars(i.category, ideaCats(api))} className={`pn ib3 t-etc ibx ibx-${st}${soon ? ' soon' : ''}${st === 'archived' ? ' archived' : ''}`}>
       <div className="pn-row"><span className="pn-ty">{catLabel(i)}</span>
-        {st === 'done' && i.doneAt ? <time className="pn-old ibx-date" dateTime={(i.doneAt || '').slice(0, 10)} title={`제작 완료일 ${ymd(i.doneAt)}`}>{relDate(i.doneAt, api.now)}</time>
+        {props.rank ? <span className={'ibtop-rk r' + props.rank}>{props.rank === 1 ? CROWN : STAR}{props.rank}위</span>
+          : st === 'done' && i.doneAt ? <time className="pn-old ibx-date" dateTime={(i.doneAt || '').slice(0, 10)} title={`제작 완료일 ${ymd(i.doneAt)}`}>{relDate(i.doneAt, api.now)}</time>
           : soon ? <span className="pn-old" title="3개월 동안 만들 사람이 없으면 보관함으로 옮겨져요">{left}일 뒤 보관</span> : null}</div>
       <Go go={api.go} view="idea" id={i.id} className="open"><b>{i.title}</b></Go>
       {st !== 'done' ? srcLink : null}
@@ -418,18 +442,8 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
     <div className="wrap">
       <div className="ptop"><div><span className="k">Idea Board</span><h1>Idea Board</h1><p>필요한 AI 도구 아이디어를 자유롭게 나누고, 관심 있는 동료들과 함께 만들어 보세요</p></div></div>
       <div className="ib"><div className="ib-main">
-        {/* 아이디어가 실현될 때까지 (단계 안내): 전체 폭 */}
-        <div className="composer ibn-guide">
-          <section className="ibg" aria-labelledby="hub-c20ft"><p className="ibg-t" id="hub-c20ft">아이디어가{' '}<br />실현될 때까지</p>
-            <ol className="ibg-steps">
-              {GUIDE_STEPS.map((s, k) => (
-                <li key={k} className="ibg-step">
-                  <span className="ibg-hd"><span className="ibg-ic">{s.ic}</span><span className="ibg-tx"><small>STEP {k + 1}</small><b>{s.title}</b></span></span>
-                  <p className="ibg-ds">{s.desc}</p>
-                </li>
-              ))}
-            </ol></section>
-        </div>
+        {/* 공감 Top 3: 이번 주 · 이번 달 · 전체 */}
+        <TopIdeas api={api} />
         <h2 className="sr">아이디어</h2>
         <div className="sec-h" style={{ marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
           <div className="itabs" role="tablist" aria-label="아이디어 보기">

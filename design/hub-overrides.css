@@ -2506,3 +2506,204 @@ footer.sfoot.smap .smap-solo h2+h2{margin-top:32px}
 /* 페이지 안에서 여는 창(배지 상세 · 이미지 크게 보기 · 결과물 연결 등)이 머리글 아래로 깔리지 않게:
    페이지(.page)는 머리글(z-index 10)보다 아래층이라, 창이 열려 있는 동안만 페이지를 머리글 위로 올려요 */
 main.page:is(#_a,main):has(.modal.on,.bdg-dlg.on,.izoom,.ci-ov,.viewer){z-index:60}
+
+/* ===== Idea Board: 공감 Top 3 ('아이디어가 실현될 때까지' 자리) ===== */
+#ideas .ibtop{margin:0 0 36px}
+#ideas .ibtop-hd{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 22px}
+#ideas .ibtop-hd h2{display:flex;align-items:center;gap:8px;margin:0;font-size:24px;font-weight:800;line-height:1.3;color:#004772}
+#ideas .ibtop-cr{display:inline-flex;color:#e2a72e}
+#ideas .ibtop-hd p{margin:6px 0 0;font-size:14px;line-height:1.5;color:#5b5b5b}
+#ideas .ibtop-seg{display:inline-flex;gap:2px;padding:4px;border:1px solid #d9e2e9;border-radius:999px;background:#fff}
+#ideas .ibtop-seg button:is(#_a,button){min-height:40px;padding:0 20px;border:0;border-radius:999px;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#004772;cursor:pointer}
+#ideas .ibtop-seg button:is(#_a,button):hover{background:#eef3f7}
+#ideas .ibtop-seg button.on:is(#_a,button){background:#004772;color:#fff}
+#ideas .ibtop-seg button:is(#_a,button):focus-visible{outline:2px solid #004772;outline-offset:2px}
+#ideas .wall.ibtop-w:is(#_a,div){grid-template-columns:repeat(3,minmax(0,1fr))!important;background:none!important;padding:0!important;margin:0!important;border-radius:0}
+@media(max-width:900px){#ideas .wall.ibtop-w:is(#_a,div){grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:600px){#ideas .wall.ibtop-w:is(#_a,div){grid-template-columns:1fr!important}}
+#ideas .ibtop-none{margin:0;padding:28px 20px;border:1px dashed #c9d4de;border-radius:12px;text-align:center;font-size:14px;color:#5b5b5b}
+#ideas .wall .pn .ibtop-rk:is(#_a,span){flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:800;line-height:1.3;white-space:nowrap}
+#ideas .wall .pn .ibtop-rk svg{width:14px;height:14px}
+#ideas .wall .pn .ibtop-rk.r1:is(#_a,span){background:#1f6fd1;color:#fff}
+#ideas .wall .pn .ibtop-rk.r2:is(#_a,span){background:#dbe7fb;color:#2a5fb4}
+#ideas .wall .pn .ibtop-rk.r3:is(#_a,span){background:#e3e8ec;color:#56636e}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibtop-hd h2{color:#cfe6f7}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibtop-hd p,:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibtop-none{color:#a9bccb}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibtop-seg{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.16)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibtop-seg button:is(#_a,button){color:#cfe6f7}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibtop-seg button:is(#_a,button):hover{background:rgba(255,255,255,.08)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibtop-seg button.on:is(#_a,button){background:#8cc4ec;color:#0b1525}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .wall.ibtop-w:is(#_a,div){background:none!important}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibtop-none{border-color:rgba(255,255,255,.18)}
+/* Top 3 포스트잇: 시안처럼 위에 테이프 · 살짝 기울기 · 그림자 */
+#ideas .wall.ibtop-w>.ib3-sh{min-height:260px;padding-top:12px}
+#ideas .wall.ibtop-w>.ib3-sh>.pn:is(#_a#_b#_c,article){position:relative;overflow:visible;box-shadow:0 10px 22px -10px rgba(24,48,72,.32),0 2px 4px rgba(24,48,72,.08)!important;transition:transform .2s ease}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(1)>.pn:is(#_a#_b#_c,article){transform:rotate(-.8deg)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(2)>.pn:is(#_a#_b#_c,article){transform:rotate(.7deg)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(3)>.pn:is(#_a#_b#_c,article){transform:rotate(-.4deg)}
+#ideas .wall.ibtop-w>.ib3-sh>.pn:is(#_a#_b#_c,article):hover{transform:rotate(0) translateY(-2px)}
+#ideas .wall.ibtop-w>.ib3-sh>.pn:is(#_a#_b#_c,article)::before{content:''!important;display:block!important;position:absolute;top:-12px;left:50%;z-index:3;width:118px;height:26px;margin-left:-59px;border-radius:2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 4px,transparent 4px 8px),var(--tp,rgba(160,196,232,.62));transform:rotate(-1.5deg);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(1)>.pn{--tp:rgba(160,196,232,.62)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(2)>.pn{--tp:rgba(244,214,120,.62)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(3)>.pn{--tp:rgba(240,160,180,.6)}
+@media (prefers-reduced-motion:reduce){#ideas .wall.ibtop-w>.ib3-sh>.pn:is(#_a#_b#_c,article){transition:none}}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .wall.ibtop-w:is(#_a,div){border:0!important;box-shadow:none!important;outline:0}
+#ideas .wall.ibtop-w:is(#_a,div){border:0!important;box-shadow:none!important}
+/* Top 3 테이프: 시안처럼 줄무늬 없이 반투명 단색 · 기울이지 않음 · 양 끝은 찢은 모양 */
+#ideas .wall.ibtop-w>.ib3-sh>.pn:is(#_a#_b#_c,article)::before{top:-12px;width:100px;height:24px;margin-left:-50px;border-radius:0;background:var(--tp)!important;transform:none;box-shadow:none;clip-path:polygon(0 0,100% 0,97% 17%,100% 33%,97% 50%,100% 67%,97% 83%,100% 100%,0 100%,3% 83%,0 67%,3% 50%,0 33%,3% 17%)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(1)>.pn{--tp:rgba(168,206,242,.68)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(2)>.pn{--tp:rgba(250,226,140,.7)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(3)>.pn{--tp:rgba(246,182,198,.68)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(1)>.pn{--tp:rgba(142,190,238,.78)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(2)>.pn{--tp:rgba(246,212,100,.78)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(3)>.pn{--tp:rgba(240,156,180,.76)}
+/* 포스트잇은 접힌 모서리 마스크 때문에 밖으로 나간 부분이 잘려서, 테이프는 감싸는 칸(.ib3-sh)에 붙여요 */
+#ideas .wall.ibtop-w>.ib3-sh>.pn:is(#_a#_b#_c,article)::before{content:none!important;display:none!important}
+#ideas .wall.ibtop-w>.ib3-sh{position:relative}
+#ideas .wall.ibtop-w>.ib3-sh::before{content:'';position:absolute;top:0;left:50%;z-index:3;width:100px;height:24px;margin-left:-50px;background:var(--tp);pointer-events:none;clip-path:polygon(0 0,100% 0,97% 17%,100% 33%,97% 50%,100% 67%,97% 83%,100% 100%,0 100%,3% 83%,0 67%,3% 50%,0 33%,3% 17%)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(1){--tp:rgba(150,194,238,.62)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(2){--tp:rgba(246,214,110,.62)}
+#ideas .wall.ibtop-w>.ib3-sh:nth-child(3){--tp:rgba(240,160,184,.6)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .wall.ibtop-w>.ib3-sh:nth-child(1){--tp:rgba(170,206,242,.9)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .wall.ibtop-w>.ib3-sh:nth-child(2){--tp:rgba(248,222,130,.9)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .wall.ibtop-w>.ib3-sh:nth-child(3){--tp:rgba(244,178,198,.9)}
+
+/* ===== Agent 등록 가이드: 전 과정 가이드(00~07장) ===== */
+#maker .agd2-cols{--g-soft:#F1F6FA;--g-card:#fff;--g-ok:#1F7A3D;--g-ask:#B36F00;--g-no:#C62828;--g-okb:#E6F3EA;--g-askb:#FBF0DD;--g-nob:#FBE7E6}
+:root[data-theme=dark] #maker .agd2-cols{--g-soft:rgba(140,196,236,.08);--g-card:rgba(255,255,255,.04);--g-ok:#7fd49c;--g-ask:#f3c46e;--g-no:#ff9f97;--g-okb:rgba(127,212,156,.14);--g-askb:rgba(243,196,110,.14);--g-nob:rgba(255,159,151,.14)}
+#maker .agd2-cols b{font-weight:700}
+#maker .agd2-cols em{font-style:normal;font-weight:700;color:var(--g-ink)}
+#maker .agd2-cols small{display:block;margin-top:2px;font-size:13.5px;line-height:1.55;font-weight:400;color:var(--g-sub)}
+/* 한눈에 보기 */
+#maker .agd2-cols .agd2-lead{display:flex;flex-direction:column;gap:0;padding-bottom:56px}
+#maker .agd2-cols .agd2-five{counter-reset:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:20px}
+#maker .agd2-cols .agd2-five li{position:relative;min-width:0}
+#maker .agd2-cols .agd2-five li+li::before{content:"";position:absolute;left:-8px;top:24px;width:6px;height:6px;border-top:1.5px solid var(--g-sub);border-right:1.5px solid var(--g-sub);transform:rotate(45deg)}
+#maker .agd2-cols .agd2-five button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;height:100%;padding:14px 14px 16px;border:1px solid var(--g-rule);border-radius:12px;background:var(--g-card);text-align:left;font:inherit;color:var(--g-ink);cursor:pointer;transition:border-color .15s,background .15s}
+#maker .agd2-cols .agd2-five button:hover{border-color:var(--g-blue);background:var(--g-soft)}
+#maker .agd2-cols .agd2-fn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-bottom:6px;border-radius:50%;background:var(--g-blue);color:#fff;font-size:13px;font-weight:800}
+#maker .agd2-cols .agd2-five b{font-size:15.5px;line-height:1.4}
+#maker .agd2-cols .agd2-five .agd2-d{font-size:13px;line-height:1.5}
+#maker .agd2-cols .agd2-keep{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin-top:16px;padding:14px 20px;border-radius:12px;background:var(--g-soft);font-size:15px;color:var(--g-sub)}
+#maker .agd2-cols .agd2-keep b{color:var(--g-blue);margin-right:4px}
+#maker .agd2-cols .agd2-keep span+span{position:relative}
+#maker .agd2-cols .agd2-keep span+span::before{content:"";position:absolute;left:-12px;top:50%;width:1px;height:14px;margin-top:-7px;background:var(--g-rule)}
+/* 내가 쓰는 도구 */
+#maker .agd2-cols .agd2-segw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:22px}
+#maker .agd2-cols .agd2-segl{font-size:14px;font-weight:700;color:var(--g-ink)}
+#maker .agd2-cols .agd2-seg{display:inline-flex;padding:3px;border:1px solid var(--g-rule);border-radius:999px;background:var(--g-card)}
+#maker .agd2-cols .agd2-seg button{min-height:34px;padding:0 14px;border:0;border-radius:999px;background:none;font:inherit;font-size:13.5px;font-weight:600;color:var(--g-sub);cursor:pointer;white-space:nowrap}
+#maker .agd2-cols .agd2-seg button:hover{color:var(--g-ink)}
+#maker .agd2-cols .agd2-seg button.on{background:#004772;color:#fff}
+:root[data-theme=dark] #maker .agd2-cols .agd2-seg button.on{background:#2f86ea}
+#maker .agd2-cols .agd2-toc .agd2-segw{flex-direction:column;align-items:flex-start;margin-top:28px;padding-top:20px;border-top:1px solid var(--g-rule)}
+#maker .agd2-cols .agd2-toc .agd2-seg{display:flex;flex-direction:column;width:100%;border-radius:12px}
+#maker .agd2-cols .agd2-toc .agd2-seg button{border-radius:9px;text-align:left}
+#maker .agd2-cols .agd2-toc button .agd2-tn{display:inline-block;min-width:28px;font-size:13px;font-weight:700;color:var(--g-sub)}
+#maker .agd2-cols .agd2-toc button.on .agd2-tn{color:var(--g-blue)}
+/* 장과 덩어리 */
+#maker .agd2-cols .agd2-part{scroll-margin-top:96px}
+#maker .agd2-cols .agd2-num{font-size:30px;line-height:1.35;font-weight:800;letter-spacing:-.02em}
+#maker .agd2-cols .agd2-intro{max-width:680px}
+#maker .agd2-cols .agd2-blk{padding:32px 0;border-top:1px solid var(--g-rule)}
+#maker .agd2-cols .agd2-intro+.agd2-blk,#maker .agd2-cols .agd2-intro+.agd2-faq{margin-top:28px}
+#maker .agd2-cols .agd2-tag{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--g-blue)}
+#maker .agd2-cols .agd2-tool{padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:0;background:var(--g-soft);color:var(--g-sub)}
+#maker .agd2-cols .agd2-tool.ab{background:#E3F2EE;color:#0B6B5C}
+#maker .agd2-cols .agd2-tool.cs{background:#ECEBFA;color:#4B4FB8}
+:root[data-theme=dark] #maker .agd2-cols .agd2-tool.ab{background:rgba(94,208,184,.14);color:#8fe0cf}
+:root[data-theme=dark] #maker .agd2-cols .agd2-tool.cs{background:rgba(160,164,255,.16);color:#c3c5ff}
+#maker .agd2-cols .agd2-blk>h3{margin-top:6px;font-size:21px;line-height:1.45;font-weight:700;letter-spacing:-.01em;color:var(--g-ink)}
+#maker .agd2-cols .agd2-blk>.agd2-body{display:flex;flex-direction:column;gap:18px;margin-top:16px;padding-left:0}
+#maker .agd2-cols .agd2-txt{display:flex;flex-direction:column;gap:16px;min-width:0}
+#maker .agd2-cols h4{margin:6px 0 -6px;font-size:16px;line-height:1.5;font-weight:700;color:var(--g-ink)}
+#maker .agd2-cols .agd2-t0{color:var(--g-ink)}
+#maker .agd2-cols .agd2-note{margin:0;font-size:14px;color:var(--g-sub)}
+#maker .agd2-cols .agd2-tips li small,#maker .agd2-cols .agd2-steps li small{font-size:13.5px}
+#maker .agd2-cols .agd2-tips{gap:8px}
+#maker .agd2-cols .agd2-tips li{line-height:1.7}
+#maker .agd2-cols .agd2-steps li{line-height:1.65}
+#maker .agd2-cols .agd2-steps li>span{margin-top:2px}
+#maker .agd2-cols .agd2-steps b{display:inline}
+#maker .agd2-cols .agd2-steps li>b:first-child:last-child,#maker .agd2-cols .agd2-steps li>b:first-child+span{display:block}
+/* 글 속 장 이동 */
+#maker .agd2-cols .agd2-j{display:inline;padding:0;border:0;background:none;font:inherit;font-weight:700;color:var(--g-blue);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* 표 */
+#maker .agd2-cols .agd2-tb th[scope=row]{width:auto;min-width:110px;max-width:220px}
+#maker .agd2-cols .agd2-tb td.old{color:var(--g-sub)}
+#maker .agd2-cols .agd2-cmp td:last-child{font-weight:500}
+#maker .agd2-cols .agd2-vs thead th{font-size:14px;color:var(--g-ink)}
+#maker .agd2-cols .agd2-when th[scope=row]{font-weight:600}
+#maker .agd2-cols .agd2-when td:nth-child(2){width:64px;white-space:nowrap}
+#maker .agd2-cols .agd2-pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700}
+#maker .agd2-cols .agd2-pill.ok{background:var(--g-okb);color:var(--g-ok)}
+#maker .agd2-cols .agd2-pill.ask{background:var(--g-askb);color:var(--g-ask)}
+#maker .agd2-cols .agd2-pill.no{background:var(--g-nob);color:var(--g-no)}
+#maker .agd2-cols .agd2-can td{white-space:nowrap;font-weight:600}
+#maker .agd2-cols .agd2-can .c-y{color:var(--g-ok)}
+#maker .agd2-cols .agd2-can .c-n{color:var(--g-no)}
+#maker .agd2-cols .agd2-can .c-view{color:var(--g-ask)}
+#maker .agd2-cols .agd2-dot{flex:none;vertical-align:1px}
+:root[data-theme=dark] #maker .agd2-cols .agd2-dot{background:var(--g-ok)}
+:root[data-theme=dark] #maker .agd2-cols .agd2-dot.ask{background:var(--g-ask)}
+:root[data-theme=dark] #maker .agd2-cols .agd2-dot.no{background:var(--g-no)}
+/* 흐름 화살표 */
+#maker .agd2-cols .agd2-chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px 0}
+#maker .agd2-cols .agd2-chain li{display:inline-flex;align-items:center;padding:6px 12px;border-radius:8px;background:var(--g-soft);font-size:14px;line-height:1.5;color:var(--g-ink)}
+#maker .agd2-cols .agd2-chain li+li{margin-left:26px;position:relative}
+#maker .agd2-cols .agd2-chain li+li::before{content:"→";position:absolute;left:-19px;color:var(--g-sub)}
+/* 메모, 예시, 필수/선택 */
+#maker .agd2-cols .agd2-memo{padding:14px 18px;border-left:3px solid var(--g-blue);border-radius:0 10px 10px 0;background:var(--g-soft);font-size:15px;line-height:1.7;color:var(--g-ink)}
+#maker .agd2-cols .agd2-memo b{display:block;margin-bottom:2px;font-size:13.5px;color:var(--g-blue)}
+#maker .agd2-cols .agd2-ex{padding:12px 16px;border:1px dashed var(--g-rule);border-radius:10px;font-size:14.5px;line-height:1.7;color:var(--g-ink)}
+#maker .agd2-cols .agd2-ex span{display:block;font-size:13px;font-weight:700;color:var(--g-sub)}
+#maker .agd2-cols .agd2-req,#maker .agd2-cols .agd2-opt{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;vertical-align:2px}
+#maker .agd2-cols .agd2-req{background:var(--g-nob);color:var(--g-no)}
+#maker .agd2-cols .agd2-opt{background:var(--g-soft);color:var(--g-sub)}
+/* Q1~Q4 */
+#maker .agd2-cols .agd2-qa{margin:0;border-top:1px solid var(--g-rule)}
+#maker .agd2-cols .agd2-qa dt{padding-top:12px;font-weight:700;color:var(--g-ink)}
+#maker .agd2-cols .agd2-qa dd{margin:2px 0 0;padding-bottom:12px;border-bottom:1px solid var(--g-rule);font-size:15px;color:var(--g-sub)}
+/* 위험 등급 */
+#maker .agd2-cols .agd2-risk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#maker .agd2-cols .agd2-risk li{display:flex;flex-direction:column;gap:6px;padding:16px 16px 18px;border:1px solid var(--g-rule);border-top:4px solid var(--g-ok);border-radius:10px;background:var(--g-card);font-size:14.5px;line-height:1.65;color:var(--g-ink)}
+#maker .agd2-cols .agd2-risk li.ask{border-top-color:var(--g-ask)}
+#maker .agd2-cols .agd2-risk li.no{border-top-color:var(--g-no)}
+#maker .agd2-cols .agd2-risk b{display:flex;align-items:center;font-size:15.5px}
+#maker .agd2-cols .agd2-risk small{margin-top:auto;padding-top:6px;font-size:13px}
+/* 글 + 캡처 */
+#maker .agd2-cols .agd2-split{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:32px;align-items:start}
+#maker .agd2-cols .agd2-split.noimg{grid-template-columns:minmax(0,1fr)}
+#maker .agd2-cols .agd2-split+.agd2-split{padding-top:20px;border-top:1px dashed var(--g-rule)}
+#maker .agd2-cols .agd2-fig{margin:0;position:sticky;top:96px}
+#maker .agd2-cols .agd2-fig button{position:relative;display:block;width:100%;padding:0;border:1px solid var(--g-rule);border-radius:12px;background:#fff;overflow:hidden;cursor:zoom-in;box-shadow:0 6px 18px rgba(11,74,112,.08)}
+#maker .agd2-cols .agd2-fig img{display:block;width:100%;height:auto;max-height:420px;object-fit:cover;object-position:top}
+#maker .agd2-cols .agd2-zi{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:rgba(29,45,62,.78);color:#fff;opacity:.85}
+#maker .agd2-cols .agd2-fig button:hover .agd2-zi{opacity:1}
+#maker .agd2-cols .agd2-fig figcaption{margin-top:8px;font-size:13px;line-height:1.5;color:var(--g-sub);text-align:center}
+#maker .agd2-cols .agd2-cta{min-height:44px;padding:0 22px;font-size:15px}
+/* 자주 묻는 질문 */
+#maker .agd2-cols .agd2-faq{border-top:1px solid var(--g-rule)}
+#maker .agd2-cols .agd2-faq details{border-bottom:1px solid var(--g-rule)}
+#maker .agd2-cols .agd2-faq summary{position:relative;display:block;padding:16px 36px 16px 0;font-size:16px;font-weight:700;line-height:1.5;color:var(--g-ink);cursor:pointer;list-style:none}
+#maker .agd2-cols .agd2-faq summary::-webkit-details-marker{display:none}
+#maker .agd2-cols .agd2-faq summary::before{content:"Q";margin-right:10px;color:var(--g-blue)}
+#maker .agd2-cols .agd2-faq summary::after{content:"";position:absolute;right:8px;top:22px;width:8px;height:8px;border-right:2px solid var(--g-sub);border-bottom:2px solid var(--g-sub);transform:rotate(45deg);transition:transform .15s}
+#maker .agd2-cols .agd2-faq details[open] summary::after{transform:rotate(-135deg);top:26px}
+#maker .agd2-cols .agd2-faq summary:hover{color:var(--g-blue)}
+#maker .agd2-cols .agd2-faq summary:focus-visible{outline:3px solid #1C7CC4;outline-offset:2px}
+#maker .agd2-cols .agd2-faq details p{padding:0 0 18px 24px;font-size:15px;line-height:1.75;color:var(--g-sub)}
+/* 크게 보기 */
+.agd2-zoom:is(#_a,div){position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:48px 24px;background:rgba(10,18,28,.82);cursor:zoom-out}
+.agd2-zoom img{max-width:min(900px,100%);max-height:100%;border-radius:10px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.4);cursor:default}
+.agd2-zoom .agd2-zx{position:absolute;right:20px;top:20px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+.agd2-zoom .agd2-zx:hover{background:rgba(255,255,255,.26)}
+.agd2-zoom .agd2-zx:focus-visible{outline:3px solid #8cc4ec;outline-offset:2px}
+/* 좁은 화면 */
+@media (max-width:1180px){#maker .agd2-cols .agd2-five{grid-template-columns:repeat(3,minmax(0,1fr))}#maker .agd2-cols .agd2-five li:nth-child(4)::before{content:none}#maker .agd2-cols .agd2-split{grid-template-columns:minmax(0,1fr) 220px;gap:24px}}
+@media (max-width:900px){#maker .agd2-cols .agd2-risk{grid-template-columns:minmax(0,1fr)}#maker .agd2-cols .agd2-split{grid-template-columns:minmax(0,1fr)}#maker .agd2-cols .agd2-fig{position:static;max-width:320px}}
+@media (max-width:760px){#maker .agd2-cols .agd2-toc .agd2-segw{display:none}#maker .agd2-cols .agd2-tb{font-size:14px}}
+@media (max-width:600px){#maker .agd2-cols .agd2-five{grid-template-columns:minmax(0,1fr)}#maker .agd2-cols .agd2-five li::before{content:none!important}#maker .agd2-cols .agd2-five button{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:10px}#maker .agd2-cols .agd2-fn{margin:0}#maker .agd2-cols .agd2-five .agd2-d{flex-basis:100%;padding-left:36px}}
+#maker .agd2-cols{word-break:keep-all;overflow-wrap:anywhere}
+#maker .agd2-cols .agd2-risk small{margin-top:0}
+@media (max-width:600px){#maker .agd2-cols .agd2-keep span+span::before{content:none}#maker .agd2-cols .agd2-keep b{flex-basis:100%}}
