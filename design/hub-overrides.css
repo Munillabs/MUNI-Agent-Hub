@@ -2722,20 +2722,20 @@ main.page:is(#_a,main):has(.modal.on,.bdg-dlg.on,.izoom,.ci-ov,.viewer){z-index:
 /* 공감 Top 3: 접힌 포스트잇 (시안 D-F). 위쪽(카테고리 · 순위 · 제목)만 보이고, 마우스를 올리거나 키보드 초점이 가면 펼쳐져 아래를 덮어요 */
 #ideas .wall.ibtop-w:is(#_a,div){row-gap:24px!important;align-items:start!important}
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(#_a,div){position:relative;z-index:1;display:block!important;box-sizing:border-box;height:144px!important;min-height:0!important;padding-top:12px}
-#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(#_a,div):is(:hover,:focus-within){z-index:8}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(#_a,div):is(:hover,:focus-within,.hv){z-index:8}
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f::before{transition:transform .5s cubic-bezier(.34,1.7,.5,1)}
-#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within)::before{transform:translateY(-10px) scale(1.025)}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within,.hv)::before{transform:translateY(-10px) scale(1.025)}
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article){position:absolute!important;left:0;right:0;top:12px;box-sizing:border-box;height:auto!important;min-height:0!important;max-height:132px;overflow:hidden!important;padding:20px 22px 16px!important;gap:9px!important;transform-origin:50% 0;transition:max-height .5s cubic-bezier(.22,1.3,.4,1),transform .5s cubic-bezier(.34,1.7,.5,1),box-shadow .3s!important}
-#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within)>.pn:is(#_a#_b#_c,article){max-height:380px;transform:translateY(-10px) scale(1.025) rotate(0)!important;box-shadow:0 18px 30px -12px rgba(24,48,72,.4),0 4px 8px rgba(24,48,72,.12)!important}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within,.hv)>.pn:is(#_a#_b#_c,article){max-height:380px;transform:translateY(-10px) scale(1.025) rotate(0)!important;box-shadow:0 18px 30px -12px rgba(24,48,72,.4),0 4px 8px rgba(24,48,72,.12)!important}
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article)>*{flex:none}
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article) .pn-row{padding-right:5px}
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article) .open b{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:19px!important;line-height:1.45!important}
-#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within)>.pn:is(#_a#_b#_c,article) .open b{display:block!important;-webkit-line-clamp:unset;overflow:visible}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within,.hv)>.pn:is(#_a#_b#_c,article) .open b{display:block!important;-webkit-line-clamp:unset;overflow:visible}
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article)>:not(.pn-row):not(.open):not(.ibtop-fd){transition:opacity .25s .08s}
-#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:not(:hover):not(:focus-within)>.pn:is(#_a#_b#_c,article)>:not(.pn-row):not(.open):not(.ibtop-fd){opacity:0;transition:opacity .1s}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:not(:hover):not(:focus-within):not(.hv)>.pn:is(#_a#_b#_c,article)>:not(.pn-row):not(.open):not(.ibtop-fd){opacity:0;transition:opacity .1s}
 #ideas .wall.ibtop-w .ibtop-fd{position:absolute;left:0;right:0;top:96px;z-index:4;height:36px;box-sizing:border-box;display:flex;align-items:flex-end;justify-content:flex-end;gap:4px;padding:0 16px 7px 0;pointer-events:none;background:linear-gradient(180deg,rgba(24,48,72,0) 0,rgba(24,48,72,.07) 55%,rgba(24,48,72,.2) 100%);box-shadow:inset 0 -1px 0 rgba(255,255,255,.55);font-size:12.5px;font-weight:800;line-height:1;color:#c03256;transition:opacity .2s}
 #ideas .wall.ibtop-w .ibtop-fd svg{width:13px;height:13px}
-#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within) .ibtop-fd{opacity:0}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within,.hv) .ibtop-fd{opacity:0}
 /* 순위 라벨 F: 1위는 채움 + 링, 2위는 파란 테두리, 3위는 회색 테두리 */
 #ideas .wall.ibtop-w .pn .ibtop-rk.r1:is(#_a,span){background:#2f6fd6!important;color:#fff!important;box-shadow:0 0 0 3px #fff,0 0 0 5px #2f6fd6}
 #ideas .wall.ibtop-w .pn .ibtop-rk.r2:is(#_a,span){background:#fff!important;color:#1d56c0!important;box-shadow:inset 0 0 0 2px #2f6fd6}
@@ -2743,7 +2743,7 @@ main.page:is(#_a,main):has(.modal.on,.bdg-dlg.on,.izoom,.ci-ov,.viewer){z-index:
 /* 터치 기기 · 좁은 화면: 접지 않고 처음부터 다 보여요 */
 @media (hover:none),(max-width:600px){
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(#_a,div){height:auto!important}
-#ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article),#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within)>.pn:is(#_a#_b#_c,article){position:relative!important;top:auto;max-height:none;transform:none!important}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article),#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within,.hv)>.pn:is(#_a#_b#_c,article){position:relative!important;top:auto;max-height:none;transform:none!important}
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(#_a,div)>.pn:is(#_a#_b#_c,article)>*{opacity:1!important}
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article) .open b{display:block!important;-webkit-line-clamp:unset;overflow:visible}
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f::before{transform:none!important}
@@ -2751,9 +2751,54 @@ main.page:is(#_a,main):has(.modal.on,.bdg-dlg.on,.izoom,.ci-ov,.viewer){z-index:
 }
 @media (prefers-reduced-motion:reduce){
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article),#ideas .wall.ibtop-w>.ib3-sh.ibtop-f::before{transition:none!important}
-#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within)>.pn:is(#_a#_b#_c,article),#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within)::before{transform:none!important}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within,.hv)>.pn:is(#_a#_b#_c,article),#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within,.hv)::before{transform:none!important}
 }
 /* 접힌 동안은 아래 모서리를 반듯하게 (접힌 귀퉁이는 펼칠 때만) */
-#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:not(:hover):not(:focus-within)>.pn:is(#_a#_b#_c,article){-webkit-mask-image:none!important;mask-image:none!important}
-#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:not(:hover):not(:focus-within)>.pn:is(#_a#_b#_c,article)::after{opacity:0}
-@media (hover:none),(max-width:600px){#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:not(:hover):not(:focus-within)>.pn:is(#_a#_b#_c,article){-webkit-mask-image:linear-gradient(315deg,transparent 17px,#000 17px)!important;mask-image:linear-gradient(315deg,transparent 17px,#000 17px)!important}#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:not(:hover):not(:focus-within)>.pn:is(#_a#_b#_c,article)::after{opacity:1}}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:not(:hover):not(:focus-within):not(.hv)>.pn:is(#_a#_b#_c,article)::after{opacity:0}
+/* 공감 Top 3: 카드 사이 간격 좁히기 (칸을 꽉 채우고 28px 간격) · 접힌 높이를 늘려 제목 3줄이 띠에 가리지 않게 */
+#ideas .wall.ibtop-w:is(#_a,div){grid-template-columns:repeat(3,minmax(0,1fr))!important;justify-content:stretch!important;column-gap:28px!important}
+@media(max-width:900px){#ideas .wall.ibtop-w:is(#_a,div){grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:24px!important}}
+@media(max-width:600px){#ideas .wall.ibtop-w:is(#_a,div){grid-template-columns:minmax(0,1fr)!important}}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(#_a,div){height:184px!important}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article){max-height:172px}
+#ideas .wall.ibtop-w .ibtop-fd{top:auto;bottom:0;height:30px;padding-bottom:6px}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(#_a,div){height:190px!important}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article){max-height:178px}
+/* 접힌 동안 숨기는 줄: 등장 애니메이션이 투명도를 덮어쓰지 않게 !important, 초점도 받지 않게 visibility까지 */
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:not(:hover):not(:focus-within):not(.hv)>.pn:is(#_a#_b#_c,article)>:not(.pn-row):not(.open):not(.ibtop-fd){opacity:0!important;visibility:hidden;animation:none!important}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article)>:not(.pn-row):not(.open):not(.ibtop-fd){transition:opacity .25s .08s,visibility 0s .08s}
+@media (hover:none),(max-width:600px){#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:not(:hover):not(:focus-within):not(.hv)>.pn:is(#_a#_b#_c,article)>*{opacity:1!important;visibility:visible}}
+/* 접힌 포스트잇: 처음 펼칠 때 그리기 층을 새로 만들다 멈칫하지 않게 미리 층을 두고, 접힌 귀퉁이 mask 는 늘 켜 둔 채 크기로만 숨겨요 */
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article){will-change:transform;-webkit-mask-image:linear-gradient(315deg,transparent 17px,#000 17px)!important;mask-image:linear-gradient(315deg,transparent 17px,#000 17px)!important;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:0 0;mask-position:0 0;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:not(:hover):not(:focus-within):not(.hv)>.pn:is(#_a#_b#_c,article){-webkit-mask-size:100% calc(100% + 40px);mask-size:100% calc(100% + 40px)}
+@media (hover:none),(max-width:600px){#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:not(:hover):not(:focus-within):not(.hv)>.pn:is(#_a#_b#_c,article){-webkit-mask-size:100% 100%;mask-size:100% 100%}}
+@media (hover:none),(max-width:600px){#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:not(:hover):not(:focus-within):not(.hv)>.pn:is(#_a#_b#_c,article)::after{opacity:1}}
+/* 공감 Top 3 접힌 포스트잇: 높이를 모두 같게 (내용이 짧아도 178px) · 기울기를 없애 위아래 선이 나란히 */
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article){min-height:178px!important}
+@media (hover:none),(max-width:600px){#ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article){min-height:0!important}}
+/* 이번 주 인기 Top 3: 시안 이미지 (회색 반투명 테이프 · 살짝 기울기 · 아래쪽 그늘 띠에 공감·댓글 수 · 기간 단추는 고른 것만 진하게) */
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:nth-child(n){--tp:rgba(150,150,150,.38)}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .wall.ibtop-w>.ib3-sh.ibtop-f:nth-child(n){--tp:rgba(205,205,205,.55)}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f::before{width:124px;margin-left:-62px;height:26px;background:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 18px,rgba(255,255,255,.18) 18px 20px),var(--tp)!important}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(#_a,div){height:198px!important}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article){min-height:186px!important;max-height:186px;box-shadow:0 16px 26px -14px rgba(24,48,72,.42),0 2px 5px rgba(24,48,72,.1)!important}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within,.hv)>.pn:is(#_a#_b#_c,article){max-height:380px}
+#ideas .wall.ibtop-w .ibtop-fd{height:44px;gap:14px;padding:0 18px 10px 0;align-items:flex-end;background:linear-gradient(180deg,rgba(24,48,72,0) 0,rgba(24,48,72,.06) 50%,rgba(24,48,72,.14) 100%);box-shadow:none;font-size:14px}
+#ideas .wall.ibtop-w .ibtop-fd>span{display:inline-flex;align-items:center;gap:4px}
+#ideas .wall.ibtop-w .ibtop-fd .ibtop-fl svg{width:15px;height:15px}
+#ideas .wall.ibtop-w .ibtop-fd .ibtop-fc{color:#33404b}
+#ideas .wall.ibtop-w .ibtop-fd .ibtop-fc svg{width:13px;height:13px}
+#ideas .ibtop-seg button:is(#_a,button):not(.on){color:#5b6b78;font-weight:500}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #ideas .ibtop-seg button:is(#_a,button):not(.on){color:#a9bccb}
+@media (hover:none),(max-width:600px){#ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article){min-height:0!important;max-height:none}}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f::before{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 70%),var(--tp)!important}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:nth-child(n){--tp:rgba(150,150,150,.32)}
+/* 펼친 Top 3 포스트잇이 아래 게시판(탭)을 넘지 않게: 펼친 카드 안 간격을 조금 줄이고, Top 3 아래에 펼칠 자리를 남겨요 */
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within,.hv)>.pn:is(#_a#_b#_c,article){gap:6px!important;padding-bottom:10px!important}
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(:hover,:focus-within,.hv)>.pn:is(#_a#_b#_c,article) .acts{margin-top:2px}
+#ideas .ibtop:is(#_a,section){margin-bottom:76px}
+@media (hover:none),(max-width:600px){#ideas .ibtop:is(#_a,section){margin-bottom:36px}}
+/* 접힌 Top 3 아래 띠의 하트·댓글 수를 조금 아래로 */
+#ideas .wall.ibtop-w .ibtop-fd{padding-bottom:8px}
+/* Top 3 포스트잇: '함께 만들 사람 모집 중 · N명이 함께 만들고 있어요' 줄이 5초마다 사라졌다 나타나는 반복 애니메이션을 끄고 늘 보이게 (펼쳤을 때 빈칸으로 보이지 않게) */
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article) :is(.ibx-open,.ibx-rise){animation:none!important;opacity:1;transform:none;filter:none}

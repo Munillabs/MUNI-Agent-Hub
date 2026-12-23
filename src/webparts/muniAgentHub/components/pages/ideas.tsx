@@ -205,26 +205,26 @@ const TOP_PERIODS: { v: TopPeriod; label: string; days: number; sub: string }[] 
 ];
 const CROWN = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" /></svg>;
 const STAR = <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" /></svg>;
-/** 이번 주 공감 Top 3 (Idea Board 맨 위): 보관된 아이디어는 빼고, 공감이 1개 이상인 것만 공감 많은 순 (같으면 최신순) */
+/** 이번 주 인기 Top 3 (Idea Board 맨 위): 보관된 아이디어는 빼고, 공감 + 댓글 + 함께 만드는 사람 수를 더한 점수가 1 이상인 것만 높은 순 (같으면 최신순) */
 function TopIdeas(props: { api: IHubApi }): JSX.Element {
   const { api } = props;
   const [period, setPeriod] = React.useState<TopPeriod>('week');
   const p = TOP_PERIODS.filter(x => x.v === period)[0];
   const top = api.data.ideas
     .filter(i => api.stageOf(i) !== 'archived' && (!p.days || (!!i.created && daysSince(i.created, api.now) < p.days)))
-    .map(i => ({ i, n: api.likeCount('Idea', i.id) }))
+    .map(i => ({ i, n: api.likeCount('Idea', i.id) + api.comments(i.id).length + api.makers(i.id).length }))
     .filter(x => x.n > 0)
     .sort((x, y) => y.n - x.n || (y.i.created || '').localeCompare(x.i.created || '') || y.i.id - x.i.id)
     .slice(0, 3);
   return (
     <section className="ibtop" aria-labelledby="hub-ibtop-h">
       <div className="ibtop-hd">
-        <div><h2 id="hub-ibtop-h"><span className="ibtop-cr">{CROWN}</span>{p.label} 공감 Top 3</h2><p>{p.sub} · 공감 많은 순</p></div>
+        <div><h2 id="hub-ibtop-h"><span className="ibtop-cr">{CROWN}</span>{p.label} 인기 Top 3</h2><p>{p.sub} · 공감, 댓글, 함께 만들 사람 수를 더한 순</p></div>
         <div className="ibtop-seg" role="group" aria-label="기간">{TOP_PERIODS.map(x => (
           <button key={x.v} type="button" aria-pressed={period === x.v} className={period === x.v ? 'on' : undefined} onClick={() => setPeriod(x.v)}>{x.label}</button>))}</div>
       </div>
       {top.length ? <div className="wall ibtop-w">{top.map((x, k) => <Note key={x.i.id} api={api} idea={x.i} rank={k + 1} />)}</div>
-        : <p className="ibtop-none">{p.days ? `${p.sub} 동안 공감받은 아이디어가 아직 없어요` : '아직 공감받은 아이디어가 없어요'}</p>}
+        : <p className="ibtop-none">{p.days ? `${p.sub} 동안 공감이나 댓글을 받은 아이디어가 아직 없어요` : '아직 공감이나 댓글을 받은 아이디어가 없어요'}</p>}
     </section>
   );
 }
@@ -255,16 +255,21 @@ function Note(props: { api: IHubApi; idea: IIdea; rank?: number }): JSX.Element 
   const kind = result && result.view === 'agent' ? 'agent' : result && result.view === 'skill' ? 'skill' : result && result.view === 'htool' ? 'html' : '';
   const kindLabel = kind === 'agent' ? 'Agent' : kind === 'skill' ? 'Skill' : kind === 'html' ? 'HTML' : '결과물';
   const mine = !!(i.author && i.author.id === api.me.id);
+  /** Top 3 접힌 포스트잇: 마우스가 올라오면 펼침. 페이지를 연 직후 첫 :hover 를 놓쳐도 포인터 이벤트로 펼쳐지게 */
+  const [hv, setHv] = React.useState(false);
   const srcLink = src ? <a className={'pn-srcln' + (st === 'done' ? ' pn-srcln-done' : '')} href={src} target="_blank" rel="noopener noreferrer" title={src}>{IC.out}<span>참고 링크{host ? ' · ' + host : ''}</span></a> : null;
   return (
-    <div className={'ib3-sh' + (props.rank ? ' ibtop-f' : '')}><article style={catVars(i.category, ideaCats(api))} className={`pn ib3 t-etc ibx ibx-${st}${soon ? ' soon' : ''}${st === 'archived' ? ' archived' : ''}`}>
+    <div className={'ib3-sh' + (props.rank ? ' ibtop-f' + (hv ? ' hv' : '') : '')}
+      onPointerEnter={props.rank ? e => { if (e.pointerType === 'mouse') { setHv(true); } } : undefined}
+      onPointerMove={props.rank ? e => { if (e.pointerType === 'mouse' && !hv) { setHv(true); } } : undefined}
+      onPointerLeave={props.rank ? () => setHv(false) : undefined}><article style={catVars(i.category, ideaCats(api))} className={`pn ib3 t-etc ibx ibx-${st}${soon ? ' soon' : ''}${st === 'archived' ? ' archived' : ''}`}>
       <div className="pn-row"><span className="pn-ty">{catLabel(i)}</span>
         {props.rank ? <span className={'ibtop-rk r' + props.rank}>{props.rank === 1 ? CROWN : STAR}{props.rank}위</span>
           : st === 'done' && i.doneAt ? <time className="pn-old ibx-date" dateTime={(i.doneAt || '').slice(0, 10)} title={`제작 완료일 ${ymd(i.doneAt)}`}>{relDate(i.doneAt, api.now)}</time>
           : soon ? <span className="pn-old" title="3개월 동안 만들 사람이 없으면 보관함으로 옮겨져요">{left}일 뒤 보관</span> : null}</div>
       <Go go={api.go} view="idea" id={i.id} className="open"><b>{i.title}</b></Go>
       {st !== 'done' ? srcLink : null}
-      {st === 'live' ? <Go go={api.go} view="idea" id={i.id} className="ibx-msg ibx-open" label="함께 만들 사람 모집 중, 상세 화면에서 함께하기">{IC.hand}<span><strong>함께 만들 사람 모집 중</strong>{c ? ` · ${c}명 참여` : ''}</span>{IC.chev}</Go> : null}
+      {st === 'live' ? <Go go={api.go} view="idea" id={i.id} className="ibx-msg ibx-open" label={(c ? `${c}명이 함께 만들고 있어요` : '함께 만들 사람 모집 중') + ', 상세 화면에서 함께하기'}>{IC.hand}<span><strong>{c ? `${c}명이 함께 만들고 있어요` : '함께 만들 사람 모집 중'}</strong></span>{IC.chev}</Go> : null}
       {st === 'making' ? (
         <div className="ibx-rise-w"><div className="ibx-rise">
           <span className="avs" role="img" aria-label={`제작자 ${c}명`}>{makers.slice(0, 3).map(p => <Face key={p.id} p={p} me={api.me.id} badge={api.avatarOf(p)} src={api.photoOf(p)} />)}</span>
@@ -286,7 +291,7 @@ function Note(props: { api: IHubApi; idea: IIdea; rank?: number }): JSX.Element 
         <span className="pn-cmt" aria-label={`댓글 ${comments}개`} title={`댓글 ${comments}개`}>{CMT}{comments}</span>
         {st === 'archived' && mine ? <button type="button" className="pn-pill" onClick={() => { api.reviveIdea(i.id).catch(() => undefined); }}>보관 해제</button> : null}
       </div>
-      {props.rank ? <span className="ibtop-fd" aria-hidden="true">{LIKE_HEART(true)}{n}</span> : null}
+      {props.rank ? <span className="ibtop-fd" aria-hidden="true"><span className="ibtop-fl">{LIKE_HEART(true)}{n}</span><span className="ibtop-fc">{CMT}{comments}</span></span> : null}
     </article></div>
   );
 }
