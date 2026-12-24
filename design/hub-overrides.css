@@ -2817,7 +2817,7 @@ main.page:is(#_a,main):has(.modal.on,.bdg-dlg.on,.izoom,.ci-ov,.viewer){z-index:
 
 /* 홈 배너 제목 밑 작은 설명 문구 */
 #home#home .hero h1.hero-h-sub{margin-bottom:16px!important}
-#home#home .hero p.hero-sub{margin:0 auto 36px;max-width:640px;text-wrap:balance;font-size:17px;line-height:1.6;font-weight:500;color:#5b6b78!important;word-break:keep-all}
+#home#home .hero p.hero-sub{margin:0 auto 36px;max-width:760px;text-wrap:balance;font-size:17px;line-height:1.6;font-weight:500;color:#5b6b78!important;word-break:keep-all}
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) #home#home .hero p.hero-sub{color:#a9bccb!important}
 @media (max-width:600px){#home#home .hero p.hero-sub{font-size:15px;margin-bottom:28px}}
 
@@ -2830,7 +2830,11 @@ main.page:is(#_a,main):has(.modal.on,.bdg-dlg.on,.izoom,.ci-ov,.viewer){z-index:
    01은 위 제목(약 51px)과 함께 한 화면 */
 @media (min-width:901px){
 #home .zig>.zrow:is(#_a,div){min-height:calc(100svh - 61px)!important;padding-top:6vh!important;padding-bottom:6vh!important;box-sizing:border-box}
-#home .zig>h2+.zrow:is(#_a,div){min-height:calc(100svh - 112px)!important}
+#home .zig>h2+.zrow:is(#_a,div){min-height:calc(100svh - 168px)!important}
+#home .zig>h2:is(#_a,h2){padding-top:56px}
+/* 제목을 내린 만큼 가운데 선 시작도 내려요 (home.tsx 의 146 과 같게) */
+#home .zig:is(#_a,section)::before,#home .zig:is(#_a,section)::after{top:146px}
+#home .zig:is(#_a,section)::after{max-height:calc(100% - 206px)}
 }
 
 /* 홈 빛내는 사람들: Agent 챔피언 카드의 Agent 이름 버튼 (다른 카드의 '나 순위' 자리) */

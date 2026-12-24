@@ -15,8 +15,8 @@ import { InlineSearch } from '../searchov';
 /** 홈 메인 문구: HERO_RANDOM 이 true 면 들어올 때마다 5개 중 하나를 무작위로, false 면 첫 문구로 고정해요.
     나머지 문구는 지우지 않고 남겨 둬요 */
 const HERO_RANDOM = false;
-/** 배너 제목 밑 작은 설명 (빈 문자열이면 안 보여요) */
-const HERO_SUB = '동료가 만든 솔루션부터 새로운 아이디어, 프로젝트 사례까지 MUNIVERSE에서 필요한 경험과 지식을 발견해 보세요.';
+/** 배너 제목 밑 작은 설명 (빈 문자열이면 안 보여요). \n 자리에서 줄을 바꿔요 */
+const HERO_SUB = '동료들이 공유한 AX 도구부터 새로운 아이디어, 프로젝트 적용 사례까지\n서로의 경험과 지식을 공유하고, 내 업무에 활용해 보세요';
 const HERO_LINES: [string, string][] = [
   ['우리의 AX 경험이 모여', '함께 빛나는 곳, MUNIVERSE'],
   ['매번 반복하는 업무,', '동료의 Agent가 도와줄지도 몰라요'],
@@ -67,7 +67,7 @@ function HallOfFame(props: { api: IHubApi }): JSX.Element {
   const K = [1, 1, 1, 1, 1]; // 카드 높이가 어긋나 보이지 않게 모두 같은 속도로 (예전: 1, -0.6, 1.2, -0.6, 1)
   return (
     <section className={'sec c15-hof' + (on ? ' c15-in' : '')} aria-labelledby="hub-awH" ref={sec}>
-      <div className="c15-h"><h2 id="hub-awH">지금 우리 MUNIVERSE를 빛내는 사람들</h2><p className="bsub"><span className="live" aria-hidden="true" />실시간 현재까지의 활동 기준</p></div>
+      <div className="c15-h"><h2 id="hub-awH">MUNIVERSE를 빛내는 사람들</h2><p className="bsub"><span className="live" aria-hidden="true" />실시간 · 현재까지의 활동 기준</p></div>
       <ul>
         {HOF.map((h, i) => {
           const a = aw.filter(x => x.k === h.k)[0] as IAward | undefined;
@@ -233,7 +233,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
     const z = zig.current;
     if (!z || !z.offsetParent) { return; }
     const r = z.getBoundingClientRect(), mid = window.innerHeight * 0.55;
-    setZp(Math.round(Math.max(0, Math.min(r.height, mid - r.top - 90))));
+    setZp(Math.round(Math.max(0, Math.min(r.height, mid - r.top - 146)))); // 146: 가운데 선 시작 위치 (design/hub-overrides.css 의 .zig::before top 과 같게)
     const rows = z.querySelectorAll('.zrow');
     const next: boolean[] = [];
     rows.forEach(w => { const b = w.getBoundingClientRect(); next.push(b.top + b.height / 2 < mid); });
@@ -251,7 +251,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
         <span className="blob" style={{ width: 120, height: 120, right: '14%', bottom: -30, transform: 'rotate(12deg)' }} />
         <div className="wrap" style={{ position: 'relative' }}>
           <h1 className={HERO_SUB ? 'hero-h-sub' : undefined}><Hl t={line[0]} /><br /><span className="hl"><Hl t={line[1]} /></span></h1>
-          {HERO_SUB ? <p className="hero-sub">{HERO_SUB}</p> : null}
+          {HERO_SUB ? <p className="hero-sub">{HERO_SUB.split('\n').map((t, i) => <React.Fragment key={i}>{i ? <br /> : null}{t}</React.Fragment>)}</p> : null}
           <InlineSearch api={api} scope="all" formId="mv-homeSearch" className="search" label="통합 검색" placeholder="통합 검색"
             labelClass={'b6-sx ' + sIn} labelRef={sf} inputRef={qIn} noClose={true} />
           <nav className="hero-links" aria-label="주요 메뉴">
@@ -279,7 +279,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
         <section className="zig" aria-labelledby="hub-stH" ref={zig} style={{ '--zp': zp + 'px' } as React.CSSProperties}>
           <h2 id="hub-stH" className="rv">이렇게 시작해 볼까요?</h2>
           <div className={zr(0, false)}>
-            <div className="zbox rv"><span className="zn">01</span><h3>활용하기</h3><p>동료들의 노하우가 담긴 도구를 내 업무에도 활용해 보세요.</p>
+            <div className="zbox rv"><span className="zn">01</span><h3>AX 도구 활용하기</h3><p>동료들의 노하우가 담긴 도구를 내 업무에도 활용해 보세요.</p>
               <Go go={api.go} view="market" className="btn pri b6-more b6-home">Marketplace 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}>
               <ul className="zfacts">
