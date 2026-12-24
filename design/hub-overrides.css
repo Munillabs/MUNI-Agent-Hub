@@ -2240,7 +2240,7 @@ body #me .dstats .dstat:has(.t-c):is(#_a,button),:root[data-theme=dark]:is(#_d,h
 .idp .idp-mk .idp-main.fin:is(#_a#_b,button){background:#6B4BD0;border-color:#6B4BD0;color:#fff}
 .idp .idp-mk .idp-main.fin:is(#_a#_b,button):hover{box-shadow:0 6px 16px rgba(107,75,208,.3)}
 
-/* 헤더: Marketplace 메뉴 제목 · Client Case 보라 말풍선 (시안 3. 연보라 #EEEDFE / #3C3489) */
+/* 헤더: Marketplace 메뉴 제목 · Client Solutions 보라 말풍선 (시안 3. 연보라 #EEEDFE / #3C3489) */
 .hd .mktmenu .mk-h{margin:0 0 12px;font-size:18px;font-weight:800;line-height:1.4;color:#004772}
 .hd .gnav .nav-tip{position:absolute;left:50%;top:calc(100% - 6px);z-index:30;padding:7px 14px;border:1px solid #CDCAF4;border-radius:8px;background:#EEEDFE;box-shadow:0 6px 16px rgba(60,52,137,.16);color:#3C3489;font-size:13px;font-weight:700;line-height:1.4;letter-spacing:0;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-4px);transition:opacity .15s,transform .15s,visibility .15s}
 .hd .gnav .nav-tip::before{content:'';position:absolute;left:50%;top:-5px;width:8px;height:8px;margin-left:-4px;border-top:1px solid #CDCAF4;border-left:1px solid #CDCAF4;background:#EEEDFE;transform:rotate(45deg)}
@@ -2500,7 +2500,7 @@ table.agd2-tb{width:100%;border-collapse:collapse;font-size:15px;line-height:1.6
 /* 아이디어 상세 '참고한 링크 추가': 링크를 넣기 전에는 등록을 흐리게 */
 #idea .pn .c42-bar .c42-ok:disabled{opacity:.45;cursor:default;text-decoration:none}
 
-/* 홈 푸터: 제목만 있는 칸(Client Case · Idea Board)의 두 제목 사이 간격 */
+/* 홈 푸터: 제목만 있는 칸(Client Solutions · Idea Board)의 두 제목 사이 간격 */
 footer.sfoot.smap .smap-solo h2+h2{margin-top:32px}
 
 /* 페이지 안에서 여는 창(배지 상세 · 이미지 크게 보기 · 결과물 연결 등)이 머리글 아래로 깔리지 않게:
@@ -2817,7 +2817,7 @@ main.page:is(#_a,main):has(.modal.on,.bdg-dlg.on,.izoom,.ci-ov,.viewer){z-index:
 
 /* 홈 배너 제목 밑 작은 설명 문구 */
 #home#home .hero h1.hero-h-sub{margin-bottom:16px!important}
-#home#home .hero p.hero-sub{margin:0 auto 36px;max-width:760px;text-wrap:balance;font-size:17px;line-height:1.6;font-weight:500;color:#5b6b78!important;word-break:keep-all}
+#home#home .hero p.hero-sub{font-family:'Pretendard Variable',Pretendard,var(--font)!important;margin:0 auto 36px;max-width:760px;text-wrap:balance;font-size:17px;line-height:1.6;font-weight:500;color:#5b6b78!important;word-break:keep-all}
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) #home#home .hero p.hero-sub{color:#a9bccb!important}
 @media (max-width:600px){#home#home .hero p.hero-sub{font-size:15px;margin-bottom:28px}}
 

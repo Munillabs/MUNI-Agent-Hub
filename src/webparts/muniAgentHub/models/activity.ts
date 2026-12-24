@@ -201,7 +201,7 @@ export function badges(d: IHubData, me: IPerson, now: Date): IBadge[] {
     b('steady', '꾸준함', '연속\n3', '3개월 연속 활동', Math.min(streak, 3), 3, streak >= 3 ? now.toISOString() : undefined),
     b('real', '아이디어가 Agent로', '현실\n화', '내 아이디어로 Agent가 만들어졌어요', done.length, 1, at(done, 1)),
     b('tried30', '별점 30', '인기', '내 Agent가 받은 별점 30개', rated.length, 30, undefined),
-    b('first-case', '첫 사례', '기록', 'Client Case에 사례를 처음 올려요', myCases.length, 1, at(myCases, 1)),
+    b('first-case', '첫 사례', '기록', 'Client Solutions에 사례를 처음 올려요', myCases.length, 1, at(myCases, 1)),
     b('rich', '공감 부자', '공감\n50', '내 아이디어가 받은 공감 50', received.length, 50, at(received, 50))
   ];
 }

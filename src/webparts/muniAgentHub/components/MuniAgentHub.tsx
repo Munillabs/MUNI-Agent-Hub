@@ -57,7 +57,7 @@ export interface IMuniAgentHubProps {
   adminEmail?: string;
   /** Teams의 Launch Desk(배포 신청 Agent) 링크 */
   launchDeskUrl?: string;
-  /** Client Case 사례 데이터 Excel 주소 */
+  /** Client Solutions 사례 데이터 Excel 주소 */
   caseExcelUrl?: string;
 }
 
@@ -93,12 +93,12 @@ const PAGE_ID: { [v: string]: string } = {
 };
 /** Home 자동 새로 고침 간격 (1분) */
 const REFRESH_MS = 60000;
-/** Client Case '사례 데이터 Excel' 버튼이 여는 주소 (웹 파트 설정 '사례 데이터 Excel 주소'를 비워 두면 이것). MuniAgentHub 사이트의 사례 데이터 Excel 파일 */
+/** Client Solutions '사례 데이터 Excel' 버튼이 여는 주소 (웹 파트 설정 '사례 데이터 Excel 주소'를 비워 두면 이것). MuniAgentHub 사이트의 사례 데이터 Excel 파일 */
 const CASE_EXCEL_URL = 'https://munilabskr.sharepoint.com/:x:/s/MuniAgentHub/cQoH5eCD6lBHTJAbu40zivY8EgUB1lCq4k1KF8F9RE5oS00Tdw';
 const EMPTY: IHubData ={ agents: [], ideas: [], cases: [], reactions: [], skills: [], htmls: [] };
 /** 작성 중인 폼을 닫을 때 묻는 창 */
 const CLOSE_ASK = { title: '이대로 닫을까요?', body: '지금까지 작성한 내용은 저장되지 않아요.', ok: '닫기', cancel: '계속 작성' };
-const TITLES: { [v: string]: string } = { search: '검색', case: '사례', skill: 'Skill', idea: '아이디어', me: '내 작업공간', awards: '랭킹 · 배지', badges: '배지 모음', market: 'Marketplace', htools: 'HTML', agents: 'Agent', skills: 'Skill', ideas: 'Idea Board', cases: 'Client Case', maker: 'Agent 등록 가이드' };
+const TITLES: { [v: string]: string } = { search: '검색', case: '사례', skill: 'Skill', idea: '아이디어', me: '내 작업공간', awards: '랭킹 · 배지', badges: '배지 모음', market: 'Marketplace', htools: 'HTML', agents: 'Agent', skills: 'Skill', ideas: 'Idea Board', cases: 'Client Solutions', maker: 'Agent 등록 가이드' };
 
 function readHash(): IRoute {
   const h = (window.location.hash || '').replace(/^#/, '');
@@ -1071,8 +1071,8 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
                 onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setMenu('market'); } }}
                 onClick={e => { e.preventDefault(); go('market'); }}><IconMarket />Marketplace<i className="caret" aria-hidden="true" /></a>
               {nav('ideas', <IconIdeas />, 'Idea Board')}
-              {/* 순서: Marketplace · Idea Board · Client Case (Agent 등록 가이드는 상단 메뉴에서 뺌) */}
-              {nav('cases', <IconCases />, 'Client Case', undefined, '고객사 전용 솔루션')}
+              {/* 순서: Marketplace · Idea Board · Client Solutions (Agent 등록 가이드는 상단 메뉴에서 뺌) */}
+              {nav('cases', <IconCases />, 'Client Solutions', undefined, '고객사 전용 솔루션')}
             </nav>
             <div className="util" onMouseEnter={closeMk}>
               <a role="button" tabIndex={0} href="#search" aria-haspopup="dialog" aria-label="통합 검색" onClick={e => { e.preventDefault(); search(''); }}
@@ -1140,11 +1140,11 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
             <div className="smap-grid">
               {([
                 ['Marketplace', [['agents', 'Agent'], ['skills', 'Skill'], ['htools', 'HTML']]],
-                ['', [['cases', 'Client Case'], ['ideas', 'Idea Board']]],
+                ['', [['cases', 'Client Solutions'], ['ideas', 'Idea Board']]],
                 ['내 공간', [['me', '나의 작업공간'], ['badges', '배지 모음']]]
               ] as [string, [HubView, string][]][]).map(([h, links]) => !h ? (
                 // 하위 메뉴가 없는 메뉴: 제목 자체가 링크
-                <nav key="solo" className="smap-col smap-solo" aria-label="Client Case · Idea Board">
+                <nav key="solo" className="smap-col smap-solo" aria-label="Client Solutions · Idea Board">
                   {links.map(([v, label]) => <h2 key={v}><a className="smap-h" href={'#' + v} onClick={e => { e.preventDefault(); go(v); }}>{label}</a></h2>)}
                 </nav>
               ) : (

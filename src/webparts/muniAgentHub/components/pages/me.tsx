@@ -94,7 +94,7 @@ export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
     }
     const act = tab === 's' ? <button type="button" className="btn sm pri" onClick={() => api.openSkillForm()}>＋ Skill 등록</button>
       : tab === 'h' ? <button type="button" className="btn sm pri" onClick={() => api.openHtmlForm()}>＋ HTML 등록</button>
-        : tab === 'c' ? <Go go={api.go} view="cases" className="btn sm pri">Client Case 가기</Go>
+        : tab === 'c' ? <Go go={api.go} view="cases" className="btn sm pri">Client Solutions 가기</Go>
           : tab === 'i' ? <Go go={api.go} view="ideas" className="btn sm pri">Idea Board 가기</Go> : <Go go={api.go} view="maker" className="btn sm pri">Agent 등록 가이드 보기</Go>;
     return <><b>아직 올린 {tab === 'all' ? '콘텐츠가' : KL[tab] + (tab === 'c' || tab === 'i' ? '가' : tab === 'a' ? '가' : '이')} 없어요</b><span>올리면 여기에서 수정하고 지울 수 있어요.</span><span className="mcb">{act}</span></>;
   };

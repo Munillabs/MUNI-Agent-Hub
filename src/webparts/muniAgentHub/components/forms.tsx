@@ -214,7 +214,7 @@ function LinesInput(props: { id: string; value: string; onChange: (v: string) =>
     <div className={'lines' + (props.invalid ? ' bad' : '')}>
       <ol className="lines-l">{items.map((x, i) => (
         <li key={i} className="lines-r">
-          <span className="lines-n" aria-hidden="true" />
+          {props.pair ? null : <span className="lines-n" aria-hidden="true" />}
           {props.pair ? <span className="lines-p">
             <input ref={el => { refs.current[i] = el; }} id={i === 0 ? props.id : `${props.id}-${i}`} className="lines-pt" value={pairOf(x).t} placeholder="활용 맥락 (선택)" aria-label={`${i + 1}번째 프롬프트 활용 맥락`}
               onChange={e => edit(i, pairText(e.target.value, pairOf(x).q))}
@@ -1385,7 +1385,7 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Skill
   );
 }
 
-/* ================= 사례 올리기 · 고치기 (모달 본문): 프로젝트 기본 정보 + 솔루션 (Client Case는 솔루션 한 줄씩 보여요) ================= */
+/* ================= 사례 올리기 · 고치기 (모달 본문): 프로젝트 기본 정보 + 솔루션 (Client Solutions는 솔루션 한 줄씩 보여요) ================= */
 const CASE_REQ: [string, string, string][] = [
   ['industry', 'hub-cf-ind', '업종을 골라 주세요.'], ['client', 'hub-cf-cli', '고객사를 적어 주세요.'],
   ['dept', 'hub-cf-dept', '부서를 적어 주세요.'], ['period', 'hub-cf-when', '프로젝트 시기를 골라 주세요.']];

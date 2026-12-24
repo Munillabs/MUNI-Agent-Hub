@@ -35,7 +35,7 @@ function groupsOf(api: IHubApi, qq: string, scope: Scope): IGroup[] {
     { k: 'Skill', rows: d.skills.filter(s => contains(s.title, qq) || contains(s.summary, qq)).map(s => ({ key: 's' + s.id, view: 'skill' as HubView, id: s.id, title: s.title, sub: s.summary })) },
     { k: 'HTML', rows: d.htmls.filter(h => contains(h.title, qq) || contains(h.summary, qq)).map(h => ({ key: 'h' + h.id, view: 'htool' as HubView, id: h.id, title: h.title, sub: h.summary })) },
     { k: '아이디어', rows: d.ideas.filter(i => contains(i.title, qq)).map(i => ({ key: 'i' + i.id, view: 'idea' as HubView, id: i.id, title: i.title, sub: `${i.author ? i.author.name : ''} · 공감 ${api.likeCount('Idea', i.id)}` })) },
-    // Client Case는 솔루션 단위로 찾습니다
+    // Client Solutions는 솔루션 단위로 찾습니다
     { k: '사례', rows: d.cases.filter(c => !c.pending).reduce((out, c) => out.concat(c.solutions.map((s, k) => ({ c, s, k }))), [] as { c: typeof d.cases[0]; s: typeof d.cases[0]['solutions'][0]; k: number }[])
       .filter(o => contains(o.s.name + ' ' + (o.s.does || '') + ' ' + (o.s.use || ''), qq) || contains(o.c.industry + ' ' + o.c.client + ' ' + o.c.title, qq))
       .map(o => ({ key: 'c' + o.c.id + ':' + o.k, view: 'case' as HubView, id: o.c.id, sol: o.k || undefined, title: o.s.name, sub: `${o.c.industry} · ${o.c.client}${o.s.does ? ' · ' + o.s.does : ''}` })) }
@@ -164,7 +164,7 @@ export function SearchOverlay(props: { api: IHubApi; open: boolean; scope: Scope
       if (e.shiftKey && a === F[0]) { e.preventDefault(); F[F.length - 1].focus(); } else if (!e.shiftKey && a === F[F.length - 1]) { e.preventDefault(); F[0].focus(); }
     }
   };
-  const ph = props.scope === 'market' ? '찾고 싶은 Agent, Skill, HTML을 검색해 보세요' : 'Agent, Skill, HTML, 아이디어, 사례를 검색해 보세요';
+  const ph = props.scope === 'market' ? 'Agent, Skill, HTML 또는 업무 키워드로 찾아보세요' : 'Agent, Skill, HTML, 아이디어, 사례를 검색해 보세요';
   return (
     <div className={'c11-sov' + (props.open ? ' on' : '')} role="dialog" aria-modal="true" aria-label={props.scope === 'market' ? 'Marketplace 검색' : '통합 검색'} aria-hidden={!props.open}
       onClick={e => { if (e.target === e.currentTarget) { props.onClose(); } }} onKeyDown={onKey}>

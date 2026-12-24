@@ -1,4 +1,4 @@
-/* Client Case (시안 11/26 솔루션 단위): 검색 + 업종 · 솔루션 종류 칩, 솔루션 한 줄씩 목록 /
+/* Client Solutions (시안 11/26 솔루션 단위): 검색 + 업종 · 솔루션 종류 칩, 솔루션 한 줄씩 목록 /
    솔루션 상세(머리 연한 파란 판 + 아이디어 제안 단추, 개요 · 활용 목적 · 종류별 내용 · 원본 파일, 오른쪽 정보) */
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
@@ -64,11 +64,11 @@ export function CaseLibrary(props: { api: IHubApi }): JSX.Element {
 
   return (
     <div className="wrap">
-      <div className="ptop"><div><span className="k">Client Case</span><h1>Client Case</h1><p>고객사 프로젝트에서 만든 솔루션을 찾아보세요</p></div><button type="button" className="btn c11-pill ag-up" title="올라온 사례의 데이터를 Excel로 볼 수 있어요" onClick={() => api.openCaseExcel()}>{FileIc}사례 데이터 Excel</button></div>
-      {api.data.casesError ? <ListError what="Client Case" message={api.data.casesError} /> : <div className="ca">
+      <div className="ptop"><div><span className="k">Client Solutions</span><h1>Client Solutions</h1><p>고객사 프로젝트에서 만든 솔루션을 찾아보세요</p></div><button type="button" className="btn c11-pill ag-up" title="올라온 사례의 데이터를 Excel로 볼 수 있어요" onClick={() => api.openCaseExcel()}>{FileIc}사례 데이터 Excel</button></div>
+      {api.data.casesError ? <ListError what="Client Solutions" message={api.data.casesError} /> : <div className="ca">
         <div className="ca-srow">
           <label className="cf-search b4-f">{SearchIcon}<span className="sr">솔루션 검색</span>
-            <input type="search" id="mv-caseQ" placeholder="솔루션 이름이나 고객사, 업종으로 검색해 보세요" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
+            <input type="search" id="mv-caseQ" placeholder="솔루션 이름, 고객사 또는 업종으로 찾아보세요" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
             {q ? <button type="button" className="cf-clear" aria-label="검색어 지우기" onClick={() => setQ('')}>✕</button> : null}
             <button type="button" className="b4-btn b6-sbtn" aria-label="검색" onClick={() => { const el = document.getElementById('mv-caseQ'); if (el) { el.focus(); } }}><Mag /></button></label>
         </div>
@@ -183,8 +183,8 @@ export function CasePage(props: { api: IHubApi; item?: ICase; sol?: number }): J
   const c = props.item;
   const [dlg, setDlg] = React.useState(false);
   if (!c || !c.solutions.length) {
-    return <div className="wrap"><Crumb go={api.go} items={api.fromMe ? meCrumb('솔루션') : [{ label: 'Home', view: 'home' }, { label: 'Client Case', view: 'cases' }, { label: '솔루션' }]} />
-      <Empty title="요청하신 솔루션을 찾을 수 없어요." actions={<Go go={api.go} view="cases" className="btn">Client Case로</Go>} /></div>;
+    return <div className="wrap"><Crumb go={api.go} items={api.fromMe ? meCrumb('솔루션') : [{ label: 'Home', view: 'home' }, { label: 'Client Solutions', view: 'cases' }, { label: '솔루션' }]} />
+      <Empty title="요청하신 솔루션을 찾을 수 없어요." actions={<Go go={api.go} view="cases" className="btn">Client Solutions로</Go>} /></div>;
   }
   const k = props.sol && props.sol < c.solutions.length ? props.sol : 0;
   const s = c.solutions[k];
@@ -197,7 +197,7 @@ export function CasePage(props: { api: IHubApi; item?: ICase; sol?: number }): J
   const after = s.after || c.afterText;
   return (
     <div id="mv-caseOut" className="wrap caseOut sc-out">
-      <Crumb go={api.go} items={api.fromMe ? meCrumb(s.name) : [{ label: 'Home', view: 'home' }, { label: 'Client Case', view: 'cases' }, { label: s.name }]}
+      <Crumb go={api.go} items={api.fromMe ? meCrumb(s.name) : [{ label: 'Home', view: 'home' }, { label: 'Client Solutions', view: 'cases' }, { label: s.name }]}
         acts={mine ? <OwnerActs what="사례" confirm={api.confirm} name={c.title} onEdit={() => api.openCaseForm(c.id)} onDelete={() => api.deleteCase(c.id).then(ok => { if (ok) { api.go(api.fromMe ? 'me' : 'cases'); } return ok; })} /> : undefined} />
       {/* 머리: 연한 파란 판. 오른쪽 '이 사례로 아이디어 제안하기 →' */}
       <div className="cd-head sc-head">
@@ -308,7 +308,7 @@ function CaseIdeaDialog(props: { api: IHubApi; c: ICase; s: ISolution; related: 
               {picker.list}
             </form>
             <div className="ci3-side"><p className="ci3-lab">함께 연결되는 솔루션</p>
-              <div className="ci3-card"><KindTag icon className="kpill" k={KIND_LABEL[s.kind]} /><b>{s.name}</b>{s.does ? <small>{s.does}</small> : null}<em>📚 Client Case</em></div>
+              <div className="ci3-card"><KindTag icon className="kpill" k={KIND_LABEL[s.kind]} /><b>{s.name}</b>{s.does ? <small>{s.does}</small> : null}<em>📚 Client Solutions</em></div>
               <ol className="ci3-steps"><li><b>①</b>알맞은 업무 카테고리를 선택해요</li><li><b>②</b>아이디어를 더해 본문을 수정해도 좋아요</li><li><b>③</b>작성이 끝나면 게시 버튼을 눌러 주세요</li></ol></div>
           </div>
         </div>

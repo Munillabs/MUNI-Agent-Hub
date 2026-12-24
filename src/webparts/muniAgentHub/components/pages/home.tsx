@@ -115,7 +115,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
   const market = d.agents.length + d.skills.length + d.htmls.length;
   const gathering = d.ideas.filter(i => api.stageOf(i) === 'live').length;
   const cases = d.cases.filter(c => !c.pending);
-  // Client Case는 솔루션 단위: 최근 사례의 솔루션 3개
+  // Client Solutions는 솔루션 단위: 최근 사례의 솔루션 3개
   const recentSols: { c: typeof cases[0]; k: number }[] = [];
   cases.slice().sort((a, b) => newestFirst(a.created, b.created)).forEach(c => c.solutions.forEach((_, k) => { if (recentSols.length < 3) { recentSols.push({ c, k }); } }));
   const SOL_LABEL: { [k: string]: string } = { agent: 'Agent', skill: 'Skill', html: 'HTML' };
@@ -232,7 +232,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
   useScrollTick(zig, () => {
     const z = zig.current;
     if (!z || !z.offsetParent) { return; }
-    const r = z.getBoundingClientRect(), mid = window.innerHeight * 0.55;
+    const r = z.getBoundingClientRect(), mid = window.innerHeight * 0.55 + 60; // +60: 01 칸은 위 제목만큼 점이 아래에 있어서, 한 화면에 맞춰졌을 때도 선이 점까지 닿게
     setZp(Math.round(Math.max(0, Math.min(r.height, mid - r.top - 146)))); // 146: 가운데 선 시작 위치 (design/hub-overrides.css 의 .zig::before top 과 같게)
     const rows = z.querySelectorAll('.zrow');
     const next: boolean[] = [];
@@ -257,7 +257,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
           <nav className="hero-links" aria-label="주요 메뉴">
             <Go go={api.go} view="market"><b>Marketplace</b><span>{market}개</span></Go>
             <Go go={api.go} view="ideas"><b>Idea Board</b><span>공감 모으는 중 {gathering}개</span></Go>
-            <Go go={api.go} view="cases"><b>Client Case</b><span>솔루션 {cases.reduce((n, c) => n + c.solutions.length, 0)}개</span></Go>
+            <Go go={api.go} view="cases"><b>Client Solutions</b><span>솔루션 {cases.reduce((n, c) => n + c.solutions.length, 0)}개</span></Go>
             <Go go={api.go} view="maker"><b>Agent 등록 가이드</b><span>만들러 가기</span></Go>
           </nav>
         </div>
@@ -312,7 +312,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
           </div>
           <div className={zr(2, false)}>
             <div className="zbox rv"><span className="zn">03</span><h3>프로젝트 사례 살펴보기</h3><p>과거 프로젝트에서 만들어진 다양한 솔루션을 살펴보고<br />새로운 업무 인사이트를 발견해 보세요.</p>
-              <Go go={api.go} view="cases" className="btn pri b6-more b6-home">Client Case 가기<ArrowMore /></Go></div>
+              <Go go={api.go} view="cases" className="btn pri b6-more b6-home">Client Solutions 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}><p className="zlead rv">최근 고객사 솔루션 사례</p>
               {recentSols.length ? (
                 <div className="zcases c18-cases" role="table" aria-label="최근 고객사 솔루션 사례">

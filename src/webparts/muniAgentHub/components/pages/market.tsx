@@ -45,8 +45,8 @@ export function MarketView(props: { api: IHubApi }): JSX.Element {
   const tOf = (k: string): 'Agent' | 'Skill' | 'Html' => k === 'Agent' ? 'Agent' : k === 'Skill' ? 'Skill' : 'Html';
   return (
     <div className="wrap">
-      <div className="ptop mp"><div><h1>Marketplace</h1><p>동료들이 만든 AI 도구와 유용한 자료를 찾아 업무에 활용해 보세요</p></div></div>
-      <InlineSearch api={api} scope="market" formId="mv-mkSearch" className="search mk-search" title="통합 검색" label="Marketplace 검색" placeholder="찾고 싶은 Agent, Skill, HTML을 검색해 보세요" />
+      <div className="ptop mp"><div><h1>Marketplace</h1><p>동료들이 만든 AX 도구를 찾아 내 업무에 활용해 보세요</p></div></div>
+      <InlineSearch api={api} scope="market" formId="mv-mkSearch" className="search mk-search" title="통합 검색" label="Marketplace 검색" placeholder="Agent, Skill, HTML 또는 업무 키워드로 찾아보세요" />
       <div className="fboards sec">
         <section className="fboard" aria-labelledby="hub-fb-hot"><header className="fb-h"><h2 id="hub-fb-hot">지금 인기</h2><span className="fb-sub">최근 30일</span></header>
           <div className="fb-cols" aria-hidden="true"><span>순위</span><span>구분</span><span>이름</span><span>평점</span><span>리뷰</span></div>
@@ -190,7 +190,7 @@ export function AgentStore(props: { api: IHubApi }): JSX.Element {
       {api.data.agentsError ? <ListError what="Agent" message={api.data.agentsError} /> : <div className="store">
         <Filters idBase="hub-af" label="필터" groups={AGENT_FILTERS} value={fl} onChange={setFl} />
         <div>
-          <ListSearch id="hub-ag-q" label="Agent 검색" placeholder="Agent 이름이나 맡기고 싶은 일로 검색해 보세요" value={q} onChange={setQ} />
+          <ListSearch id="hub-ag-q" label="Agent 검색" placeholder="어떤 업무를 도와줄 Agent가 필요하신가요?" value={q} onChange={setQ} />
           <div className="rbar"><span className="rcount" aria-live="polite"><b>{q.trim() ? `'${q.trim()}' ` : ''}Agent {rows.length}개</b></span><Applied groups={AGENT_FILTERS} value={fl} onChange={setFl} />
             <Sort id="hub-ag-sort" value={sort} onChange={setSort} options={[['hot', '인기순'], ['new', '최신순'], ['review', '후기순']]} /></div>
           {rows.length ? <div className="g3">{rows.slice(0, more).map(a => <AgentCard key={a.id} api={api} agent={a} q={q} />)}</div>
@@ -275,7 +275,7 @@ export function SkillStore(props: { api: IHubApi }): JSX.Element {
         <div className="store">
           <Filters idBase="hub-sf" label="Skill 필터" groups={SKILL_FILTERS} value={fl} onChange={setFl} />
           <div>
-            <ListSearch id="hub-sk-q" label="Skill 검색" placeholder="Skill 이름이나 활용할 상황으로 검색해 보세요" value={q} onChange={setQ} />
+            <ListSearch id="hub-sk-q" label="Skill 검색" placeholder="어떤 작업에 필요한 Skill을 찾고 계신가요?" value={q} onChange={setQ} />
             <div className="rbar"><span className="rcount" aria-live="polite"><b>{q.trim() ? `'${q.trim()}' ` : ''}Skill {rows.length}개</b></span><Applied groups={SKILL_FILTERS} value={fl} onChange={setFl} />
               <Sort id="hub-sk-sort" value={sort} onChange={setSort} options={[['hot', '많이 쓰는 순'], ['new', '최신순'], ['star', '별점순']]} /></div>
             {rows.length ? <div className="g3" style={{ marginBottom: 72 }}>{rows.map(s => <SkillCard key={s.id} api={api} skill={s} q={q} />)}</div>
@@ -348,7 +348,7 @@ export function HtmlStore(props: { api: IHubApi }): JSX.Element {
         <div className="store">
           <Filters idBase="hub-hf" label="HTML 필터" groups={HTML_FILTERS} value={fl} onChange={setFl} />
           <div>
-            <ListSearch id="hub-ht-q" label="HTML 검색" placeholder="HTML 이름이나 필요한 기능으로 검색해 보세요" value={q} onChange={setQ} />
+            <ListSearch id="hub-ht-q" label="HTML 검색" placeholder="어떤 업무에 활용할 HTML을 찾고 계신가요?" value={q} onChange={setQ} />
             <div className="rbar"><span className="rcount" aria-live="polite"><b>{q.trim() ? `'${q.trim()}' ` : ''}HTML {rows.length}개</b></span><Applied groups={HTML_FILTERS} value={fl} onChange={setFl} />
               <Sort id="hub-ht-sort" value={sort} onChange={setSort} options={[['hot', '많이 쓰는 순'], ['new', '최신순'], ['star', '별점순']]} /></div>
             {rows.length ? <div className="g3" style={{ marginBottom: 72 }}>{rows.map(h => <HtmlCard key={h.id} api={api} tool={h} q={q} />)}</div>

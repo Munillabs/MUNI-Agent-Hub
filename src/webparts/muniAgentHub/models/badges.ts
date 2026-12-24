@@ -14,7 +14,7 @@ export const GRP: { [g: string]: { n: string; go?: [HubView, string] } } = {
   maker: { n: 'Marketplace', go: ['maker', 'Agent 등록 가이드 보기'] },
   market: { n: 'Marketplace', go: ['market', 'Marketplace 가기'] },
   idea: { n: 'Idea Board', go: ['ideas', 'Idea Board 가기'] },
-  case: { n: 'Client Case', go: ['cases', 'Client Case 가기'] },
+  case: { n: 'Client Solutions', go: ['cases', 'Client Solutions 가기'] },
   hidden: { n: '숨은 배지' }
 };
 /** 칸 이름과 받는 방법 (배지 모음 화면) */
@@ -26,7 +26,7 @@ export const SERIES_HOW: { [id: string]: string } = {
 export const CATS: { k: string; n: string; has: (g: BGroup) => boolean }[] = [
   { k: 'market', n: 'Marketplace', has: g => g === 'maker' || g === 'market' },
   { k: 'idea', n: 'Idea Board', has: g => g === 'idea' },
-  { k: 'case', n: 'Client Case', has: g => g === 'case' },
+  { k: 'case', n: 'Client Solutions', has: g => g === 'case' },
   { k: 'hidden', n: '숨은 배지', has: g => g === 'hidden' }
 ];
 
@@ -81,7 +81,7 @@ export const SERIES: ISeriesDef[] = [
     { n: '전설의 헌터', t: 4, c: '서로 다른 업종의 사례 5개를 올려요', d: '서로 다른 업종의 사례를 5개 올리셨네요', need: 5 }] },
   { id: 's12', g: 'hidden', a: 'gold-s12', hid: true, steps: [{ n: '원년 멤버', t: 4, c: 'MUNIVERSE를 연 첫 달에 무엇이든 하나 올려요', d: 'MUNIVERSE를 연 첫 달부터 함께하셨네요', need: 1 }] },
   { id: 's13', g: 'hidden', a: 'gold-s13', hid: true, rep: true, again: '다른 달에 1위를 하면 한 번 더 받아요', steps: [{ n: '이달의 MVP', t: 4, c: '한 달 동안 아이디어왕, 메이커, 기록왕 중 하나로 1위를 해요', d: '이번 달 1위를 하셨네요', need: 1 }] },
-  { id: 's14', g: 'hidden', a: 'gold-s14', hid: true, steps: [{ n: '그랜드슬램', t: 4, c: 'Marketplace, Idea Board, Client Case에서 배지를 하나씩 모아요', d: '세 메뉴에서 배지를 하나씩 모으셨네요', need: 3 }] },
+  { id: 's14', g: 'hidden', a: 'gold-s14', hid: true, steps: [{ n: '그랜드슬램', t: 4, c: 'Marketplace, Idea Board, Client Solutions에서 배지를 하나씩 모아요', d: '세 메뉴에서 배지를 하나씩 모으셨네요', need: 3 }] },
   { id: 's15', g: 'hidden', a: 'gold-s15', hid: true, steps: [{ n: '럭키 세븐', t: 4, c: 'MUNIVERSE에 7번째, 77번째, 777번째로 올라온 콘텐츠의 주인이 돼요', d: '행운의 번호로 콘텐츠를 올리셨네요', need: 1 }] },
   { id: 's16', g: 'hidden', a: 'gold-s16', hid: true, steps: [{ n: '불사조', t: 4, c: '보관함으로 간 내 아이디어가 다시 만들기 단계에 들어가요', d: '보관함에 있던 아이디어가 다시 살아났어요', need: 1 }] },
   { id: 's17', g: 'hidden', a: 'gold-s17', hid: true, steps: [{ n: '나는야 콜롬버스', t: 4, c: '새로 올라온 Agent, Skill, HTML에 가장 먼저 리뷰를 남겨요', d: '새 콘텐츠에 가장 먼저 리뷰를 남기셨네요', need: 1 }] },
@@ -252,7 +252,7 @@ export function badgeSeries(d: IHubData, p: IPerson): ISeriesState[] {
     if (s.id === 's14') { return; } // 그랜드슬램은 다른 칸을 본 뒤 계산
     res.push(build(s, pr[s.id] || { cur: [], date: [] }));
   });
-  // 그랜드슬램: Marketplace · Idea Board · Client Case 에서 배지를 하나씩
+  // 그랜드슬램: Marketplace · Idea Board · Client Solutions 에서 배지를 하나씩
   const has = (f: (g: BGroup) => boolean): boolean => res.some(x => f(x.g) && x.L > 0);
   const slam = [has(g => g === 'maker' || g === 'market'), has(g => g === 'idea'), has(g => g === 'case')].filter(Boolean).length;
   const def14 = SERIES.filter(s => s.id === 's14')[0];
