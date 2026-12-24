@@ -232,9 +232,16 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
   useScrollTick(zig, () => {
     const z = zig.current;
     if (!z || !z.offsetParent) { return; }
-    const r = z.getBoundingClientRect(), mid = window.innerHeight * 0.55 + 60; // +60: 01 칸은 위 제목만큼 점이 아래에 있어서, 한 화면에 맞춰졌을 때도 선이 점까지 닿게
-    setZp(Math.round(Math.max(0, Math.min(r.height, mid - r.top - 146)))); // 146: 가운데 선 시작 위치 (design/hub-overrides.css 의 .zig::before top 과 같게)
+    const r = z.getBoundingClientRect(), vh = window.innerHeight;
     const rows = z.querySelectorAll('.zrow');
+    // 선 끝: 화면 55% 지점. 다만 지금 보고 있는 칸(윗변이 화면 위쪽 절반에 있는 칸)의 점이 화면 안에 있으면
+    // 그 점까지는 꼭 채워요. 화면 높이 · SharePoint 머리글 높이와 상관없이 01 점에도 닿게
+    let mid = vh * 0.55;
+    rows.forEach(w => {
+      const b = w.getBoundingClientRect(), c = b.top + b.height / 2;
+      if (b.top < vh * 0.5 && c < vh) { mid = Math.max(mid, c + 12); }
+    });
+    setZp(Math.round(Math.max(0, Math.min(r.height, mid - r.top - 146)))); // 146: 가운데 선 시작 위치 (design/hub-overrides.css 의 .zig::before top 과 같게)
     const next: boolean[] = [];
     rows.forEach(w => { const b = w.getBoundingClientRect(); next.push(b.top + b.height / 2 < mid); });
     setZon(p => p.join() === next.join() ? p : next);

@@ -678,11 +678,11 @@ export function IdeaPage(props: { api: IHubApi; idea?: IIdea }): JSX.Element {
         <section className="dsec idcmt" aria-labelledby="hub-cmt-h"><h2 id="hub-cmt-h">댓글 {comments.length}</h2>
           <form className="cform" id="mv-cmtForm" onSubmit={e => { submit(e).catch(() => undefined); }}>
             <label className="sr" htmlFor="mv-cmtIn">댓글 쓰기</label>
-            <textarea id="mv-cmtIn" className="cmtIn" rows={1} maxLength={500} placeholder="예: 저희 팀은 이런 상황에서 필요해요" autoComplete="off" value={text}
+            <textarea id="mv-cmtIn" className="cmtIn" rows={1} maxLength={500} placeholder="이 아이디어, 어떻게 생각하세요?" autoComplete="off" value={text}
               onChange={e => { setText(e.target.value); const t = e.target; t.style.height = 'auto'; t.style.height = Math.max(44, Math.min(t.scrollHeight + 2, 180)) + 'px'; }} />
             <button className="btn pri" id="mv-cmtBtn" type="submit" disabled={busy || !text.trim()}>등록</button></form>
           <ul className="cmt2" id="mv-cmtList">{comments.length ? comments.slice().reverse().map(c => <CommentItem key={c.id} api={api} c={c} authorId={i.author ? i.author.id : undefined} />)
-            : <li className="cempty">아직 댓글이 없어요. 궁금한 점이나 필요한 이유를 처음으로 남겨 보세요.</li>}</ul>
+            : <li className="cempty">아직 댓글이 없어요. 궁금한 점이나 공감하는 점을 자유롭게 남겨 보세요.</li>}</ul>
         </section>
       </div>
         <aside className="idside"><div className="box idmini idp" data-stage={pstage}>
