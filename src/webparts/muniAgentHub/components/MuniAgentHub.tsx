@@ -1135,7 +1135,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       /* 홈: 사이트맵 푸터 */
       <footer className="sfoot smap" ref={footRef}><div className="wrap">
         <div className="smap-in">
-          <p className="smap-tag"><a href="#home" onClick={e => { e.preventDefault(); goHome(); }}>우리의 AI 경험이 모여<br />함께 빛나는 곳, MUNI<b>VERSE</b></a></p>
+          <p className="smap-tag"><a href="#home" onClick={e => { e.preventDefault(); goHome(); }}>우리의 AX 경험이 모여<br />함께 빛나는 곳, MUNI<b>VERSE</b></a></p>
           <div className="smap-r">
             <div className="smap-grid">
               {([

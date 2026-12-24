@@ -2814,3 +2814,31 @@ main.page:is(#_a,main):has(.modal.on,.bdg-dlg.on,.izoom,.ci-ov,.viewer){z-index:
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article){box-shadow:0 14px 22px -14px rgba(24,48,72,.4),0 2px 5px rgba(24,48,72,.12)!important}
 /* 접힌 Top 3 포스트잇 아래 그림자를 더 약하게 (아주 옅은 윤곽만) */
 #ideas .wall.ibtop-w>.ib3-sh.ibtop-f>.pn:is(#_a#_b#_c,article){box-shadow:0 6px 10px -8px rgba(24,48,72,.22),0 1px 2px rgba(24,48,72,.08)!important}
+
+/* 홈 배너 제목 밑 작은 설명 문구 */
+#home#home .hero h1.hero-h-sub{margin-bottom:16px!important}
+#home#home .hero p.hero-sub{margin:0 auto 36px;max-width:640px;text-wrap:balance;font-size:17px;line-height:1.6;font-weight:500;color:#5b6b78!important;word-break:keep-all}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #home#home .hero p.hero-sub{color:#a9bccb!important}
+@media (max-width:600px){#home#home .hero p.hero-sub{font-size:15px;margin-bottom:28px}}
+
+/* 홈: 배너 다음 화면(빛내는 사람들)이 머리글 밑을 꽉 채우게. 휠 한 번에 이 화면으로 넘어가요(home.tsx) */
+#home .wrap>.c15-hof:is(#_a,section):first-child{margin-top:0;margin-bottom:0;min-height:calc(100svh - 61px);box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:40px 0 56px}
+@media (max-width:820px){#home .wrap>.c15-hof:is(#_a,section):first-child{min-height:calc(100svh - 56px)}}
+@media (max-width:600px){#home .wrap>.c15-hof:is(#_a,section):first-child{min-height:0;padding:32px 0 48px}}
+
+/* 홈 '처음이라면 이렇게 시작해요' 01~04: 칸 하나가 한 화면(머리글 밑)을 채우게. 휠 한 번에 한 칸씩 넘어가요(home.tsx).
+   01은 위 제목(약 51px)과 함께 한 화면 */
+@media (min-width:901px){
+#home .zig>.zrow:is(#_a,div){min-height:calc(100svh - 61px)!important;padding-top:6vh!important;padding-bottom:6vh!important;box-sizing:border-box}
+#home .zig>h2+.zrow:is(#_a,div){min-height:calc(100svh - 112px)!important}
+}
+
+/* 홈 빛내는 사람들: Agent 챔피언 카드의 Agent 이름 버튼 (다른 카드의 '나 순위' 자리) */
+#home .c15-hof .c15-me.c15-agbtn{display:flex;justify-content:center}
+#home .c15-hof a.c15-agb:is(#_a,a){position:relative;z-index:3;display:inline-flex;align-items:center;gap:6px;max-width:100%;height:38px;padding:0 14px 0 16px;border-radius:999px;background:#eef5fb;border:1px solid #cfe1ef;color:#004772;font-size:14px;font-weight:700;text-decoration:none;box-sizing:border-box;transition:background .2s,border-color .2s,transform .2s}
+#home .c15-hof a.c15-agb>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home .c15-hof a.c15-agb svg{flex:none;width:14px;height:14px}
+#home .c15-hof a.c15-agb:is(:hover,:focus-visible){background:#e1eef8;border-color:#9fc4e0;transform:translateY(-1px)}
+#home .c15-hof a.c15-agb:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #home .c15-hof a.c15-agb{background:rgba(128,202,255,.1);border-color:rgba(128,202,255,.3);color:#BFE3FF}
+:root[data-theme=dark]:is(#_d,html):is(#_e,html) #home .c15-hof a.c15-agb:is(:hover,:focus-visible){background:rgba(128,202,255,.18);border-color:rgba(128,202,255,.5)}

@@ -101,7 +101,7 @@ export function awards(d: IHubData, me: IPerson, now: Date): IAward[] {
   d.ideas.forEach(i => { if (i.author) { add(ideaKing, String(i.author.id), i.author.name, 1); } });
   const popular: { [k: string]: { name: string; value: number; view?: HubView; id?: number; tie?: number[] } } = {};
   // 5개 부문 모두 기간 제한 없이 지금까지의 활동으로 셉니다. (Home에서는 1분마다 다시 계산)
-  // 인기 Agent: 평점(받은 별점의 평균, 소수 첫째 자리). 같으면 ① 조회수(ViewCount) ② 평가 수 ③ 글을 남긴 리뷰 수 순으로 가립니다
+  // Agent 챔피언(예전 이름 인기 Agent): 평점(받은 별점의 평균, 소수 첫째 자리). 같으면 ① 조회수(ViewCount) ② 평가 수 ③ 글을 남긴 리뷰 수 순으로 가립니다
   d.agents.forEach(a => {
     const rv = d.reactions.filter(r => r.kind === '리뷰' && r.targetType === 'Agent' && r.targetId === a.id);
     const rated = rv.filter(r => !!r.rating);
@@ -139,7 +139,7 @@ export function awards(d: IHubData, me: IPerson, now: Date): IAward[] {
   const meKey = String(me.id);
   const list: IAward[] = [
     { k: 'idea', title: '아이디어 뱅크', icon: '💡', crit: 'Idea Board에 올린 아이디어 수', unit: '아이디어', rows: rank(ideaKing) },
-    { k: 'pop', title: '인기 Agent', icon: '🔥', crit: '평점 (받은 별점의 평균, 같으면 조회수 → 평가 수 → 리뷰 글 수)', unit: '평점', rows: rank(popular), fmt: n => n.toFixed(1),
+    { k: 'pop', title: 'Agent 챔피언', icon: '🔥', crit: '평점 (받은 별점의 평균, 같으면 조회수 → 평가 수 → 리뷰 글 수)', unit: '평점', rows: rank(popular), fmt: n => n.toFixed(1),
       tieLabels: [{ label: '조회', fmt: n => n + '회' }, { label: '평가', fmt: n => n + '개' }, { label: '리뷰 글', fmt: n => n + '개' }] },
     { k: 'review', title: '리뷰 마스터', icon: '⭐', crit: '다른 사람 Agent·Skill·HTML에 남긴 리뷰 + 아이디어에 남긴 댓글 수', unit: '리뷰', rows: rank(reviewer) },
     { k: 'share', title: '공유 MVP', icon: '📚', crit: 'Marketplace에 올린 Skill·HTML 수', unit: 'Skill·HTML 공유', rows: rank(sharer) },

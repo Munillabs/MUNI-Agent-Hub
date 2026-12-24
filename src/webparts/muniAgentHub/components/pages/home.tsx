@@ -7,14 +7,18 @@ import { IHubApi } from '../api';
 import { Go, KindIco, KindTag } from '../ui';
 import { BadgeMedal } from '../badge';
 import { catLabel, catVars, ideaCats } from './ideas';
-import { ArrowMore, CountUp, Globe, IGlobePin, reducedMotion, useScrollTick, useTypingPlaceholder } from '../mv';
+import { ArrowMore, CountUp, Globe, IGlobePin, reducedMotion, scrollHostOf, scrollTopOf, useScrollTick, useTypingPlaceholder } from '../mv';
 import { InlineSearch } from '../searchov';
 
 /** 배너 문구: 열 때마다 5개 중 하나를 무작위로. 색은 첫째 줄·둘째 줄로 나뉩니다(design/hub-overrides.css).
     특정 말만 강조하려면 [ ] 로 감싸세요 */
-/** 홈 메인 문구: 들어올 때마다 5개 중 하나를 무작위로 보여 줘요 */
+/** 홈 메인 문구: HERO_RANDOM 이 true 면 들어올 때마다 5개 중 하나를 무작위로, false 면 첫 문구로 고정해요.
+    나머지 문구는 지우지 않고 남겨 둬요 */
+const HERO_RANDOM = false;
+/** 배너 제목 밑 작은 설명 (빈 문자열이면 안 보여요) */
+const HERO_SUB = '동료가 만든 솔루션부터 새로운 아이디어, 프로젝트 사례까지 MUNIVERSE에서 필요한 경험과 지식을 발견해 보세요.';
 const HERO_LINES: [string, string][] = [
-  ['우리의 AI 경험이 모여', '함께 빛나는 곳, MUNIVERSE'],
+  ['우리의 AX 경험이 모여', '함께 빛나는 곳, MUNIVERSE'],
   ['매번 반복하는 업무,', '동료의 Agent가 도와줄지도 몰라요'],
   ['혼자 떠올린 아이디어도,', '나누면 함께 만들 수 있어요'],
   ['고객의 고민을 해결한 솔루션,', '어떤 사례가 있는지 살펴볼까요?'],
@@ -51,7 +55,7 @@ function HallOfFame(props: { api: IHubApi }): JSX.Element {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  // 스크롤에 따라 칸마다 육각형이 다른 속도로 떠오름(홀짝 반대 방향)
+  // 스크롤에 따라 카드가 살짝 떠오름. 예전에는 칸마다 속도가 달라 카드 높이가 들쭉날쭉해 보였어요
   const [par, setPar] = React.useState(0);
   useScrollTick(sec, () => {
     const el = sec.current;
@@ -60,10 +64,10 @@ function HallOfFame(props: { api: IHubApi }): JSX.Element {
     if (r.bottom < 0 || r.top > vh) { return; }
     setPar(Math.max(-1, Math.min(1, ((r.top + r.height / 2) - vh / 2) / (vh / 2))));
   }, []);
-  const K = [1, -0.6, 1.2, -0.6, 1];
+  const K = [1, 1, 1, 1, 1]; // 카드 높이가 어긋나 보이지 않게 모두 같은 속도로 (예전: 1, -0.6, 1.2, -0.6, 1)
   return (
     <section className={'sec c15-hof' + (on ? ' c15-in' : '')} aria-labelledby="hub-awH" ref={sec}>
-      <div className="c15-h"><h2 id="hub-awH">지금 우리 MUNIVERSE를 빛내는 사람들</h2><p className="bsub"><span className="live" aria-hidden="true" />실시간 · 지금까지의 활동 기준</p></div>
+      <div className="c15-h"><h2 id="hub-awH">지금 우리 MUNIVERSE를 빛내는 사람들</h2><p className="bsub"><span className="live" aria-hidden="true" />실시간 현재까지의 활동 기준</p></div>
       <ul>
         {HOF.map((h, i) => {
           const a = aw.filter(x => x.k === h.k)[0] as IAward | undefined;
@@ -71,7 +75,9 @@ function HallOfFame(props: { api: IHubApi }): JSX.Element {
           const top: IRankRow | undefined = a.rows[0];
           const isAgent = h.k === 'pop';
           const dg = isAgent ? 1 : 0;
-          const person: IPerson | undefined = top && !isAgent ? { id: Number(top.key), name: top.name, email: '' } : undefined;
+          // Agent 챔피언은 1위 Agent를 만든 사람을 다른 카드처럼 보여 주고, Agent 이름은 아래 버튼으로
+          const ag = isAgent && top ? api.data.agents.filter(x => x.id === top.id)[0] : undefined;
+          const person: IPerson | undefined = !top ? undefined : isAgent ? (ag && ag.owner ? ag.owner : undefined) : { id: Number(top.key), name: top.name, email: '' };
           const badge = person ? api.avatarOf(person) : undefined;
           const mine = a.mine;
           const pct = top && mine ? Math.max(6, Math.min(100, Math.round(mine.value / (top.value || 1) * 100))) : 0;
@@ -79,19 +85,22 @@ function HallOfFame(props: { api: IHubApi }): JSX.Element {
           const card = (
             <>
               <div className="c15-icon"><span className="hex" aria-hidden="true"><span>{a.icon}</span><small>{a.title}</small></span></div>
-              <p className="c15-who">{!top ? <b>아직 없어요</b> : isAgent ? <span className="c15-agent">{top.name}</span>
-                : <><span className="c15-pb" aria-hidden="true">{badge && badge !== 'photo' ? <BadgeMedal k={badge} size={28} /> : null}</span><b>{top.name}</b></>}</p>
+              <p className="c15-who">{!top ? <b>아직 없어요</b>
+                : <><span className="c15-pb" aria-hidden="true">{badge && badge !== 'photo' ? <BadgeMedal k={badge} size={28} /> : null}</span><b>{person ? person.name : top.name}</b></>}</p>
               <p className="c15-num"><span>{h.u}</span><b><CountUp to={top ? top.value : 0} digits={dg} start={on} delay={i * 160} /></b><span className="c15-sx">{h.sx}</span></p>
               {!isAgent && top && mine ? (
                 <div className="c15-me"><p className="c15-gl"><span className="c15-mr">나 <b>{mine.value ? `${mine.rank}위` : '-'}</b></span><span className="c15-left">{mine.rank === 1 && mine.value ? '지금 1위' : <>1위까지 <b>{left}</b></>}</span></p>
                   <span className="c15-bar" role="img" aria-label={`1위의 ${pct}%, 1위까지 ${left} 남음`}><i style={{ '--w': pct + '%' } as React.CSSProperties} /></span></div>
               ) : null}
-              <span className="sr">{a.title} 1위 {top ? top.name : '없음'}, {h.u} {top ? top.value : 0}</span>
+              {isAgent && top && top.view && top.id ? (
+                <div className="c15-me c15-agbtn"><Go go={api.go} view={top.view} id={top.id} className="c15-agb" label={`${top.name} Agent 보기`}>
+                  <span>{top.name}</span><ArrowMore /></Go></div>
+              ) : null}
+              <span className="sr">{a.title} 1위 {top ? (person ? `${person.name}의 ${top.name}` : top.name) : '없음'}, {h.u} {top ? top.value : 0}</span>
             </>
           );
           const style = { '--i': i, '--c15p': (par * 10 * (K[i] || 1)).toFixed(1) + 'px' } as React.CSSProperties;
-          return <li key={h.k} style={style} className={isAgent ? 'c15-ag' : undefined}>
-            {isAgent && top && top.view && top.id ? <Go go={api.go} view={top.view} id={top.id} className="stretch" label={`${top.name} 보기`}>{null}</Go> : null}{card}</li>;
+          return <li key={h.k} style={style}>{card}</li>;
         })}
       </ul>
     </section>
@@ -101,7 +110,8 @@ function HallOfFame(props: { api: IHubApi }): JSX.Element {
 export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.RefObject<HTMLElement> }): JSX.Element {
   const { api } = props;
   const d = api.data;
-  const line = React.useMemo(() => HERO_LINES[Math.floor(Math.random() * HERO_LINES.length)], []);
+  // 지금은 첫 문구로 고정. 다시 무작위로 돌리려면 HERO_RANDOM 을 true 로 바꾸세요
+  const line = React.useMemo(() => HERO_RANDOM ? HERO_LINES[Math.floor(Math.random() * HERO_LINES.length)] : HERO_LINES[0], []);
   const market = d.agents.length + d.skills.length + d.htmls.length;
   const gathering = d.ideas.filter(i => api.stageOf(i) === 'live').length;
   const cases = d.cases.filter(c => !c.pending);
@@ -147,6 +157,73 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
   // 아래로 스크롤 안내: 스크롤하면 사라짐
   const [cueGone, setCueGone] = React.useState(false);
   useScrollTick(hero, y => { const g = y > 40; setCueGone(p => p === g ? p : g); }, []);
+  // 홈을 한 화면씩 넘겨요: 배너 → 빛내는 사람들 → 처음이라면(01) → 02 → 03 → 04. 휠 한 번에 다음(이전) 화면이 머리글 바로 밑에 맞춰져요.
+  // 화면보다 긴 칸은 끝까지 보통처럼 스크롤한 뒤 넘어가고, 마지막 칸 뒤(바닥글)는 보통 스크롤이에요. 폭 900px 이하는 배너 → 빛내는 사람들만
+  React.useEffect(() => {
+    let lock = 0;
+    const canScrollInside = (t: Element | null, host: HTMLElement | Window, dy: number): boolean => {
+      for (let p = t; p && p !== host && p !== document.body; p = p.parentElement) {
+        const s = window.getComputedStyle(p);
+        if (/(auto|scroll|overlay)/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1 &&
+          (dy > 0 ? p.scrollTop + p.clientHeight < p.scrollHeight - 1 : p.scrollTop > 0)) { return true; }
+      }
+      return false;
+    };
+    const pages = (h: HTMLElement): Element[] => {
+      const root = h.parentElement;
+      const out: Element[] = [h];
+      if (!root) { return out; }
+      const hof = root.querySelector('.c15-hof');
+      if (hof) { out.push(hof); }
+      if (window.innerWidth > 900) {
+        const z = root.querySelector('.zig');
+        if (z) {
+          out.push(z);
+          const rows = z.querySelectorAll(':scope>.zrow');
+          for (let i = 1; i < rows.length; i++) { out.push(rows[i]); }
+        }
+      }
+      return out;
+    };
+    const onWheel = (e: WheelEvent): void => {
+      const h = hero.current;
+      if (!h || !h.offsetParent || e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) { return; }
+      const host = scrollHostOf(h);
+      if (Date.now() < lock) { e.preventDefault(); return; }
+      if (canScrollInside(e.target as Element, host, e.deltaY)) { return; }
+      const hd = document.querySelector('header.hd');
+      const top = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
+      const avail = window.innerHeight - top; // 머리글 밑으로 보이는 높이
+      const P = pages(h);
+      const t = P.map(p => p.getBoundingClientRect().top - top); // 칸 윗변이 머리글 밑까지 남은 거리
+      const ht = P.map((p, i) => i < P.length - 1 ? t[i + 1] - t[i] : p.getBoundingClientRect().height);
+      const y = scrollTopOf(host);
+      let to = -1;
+      if (e.deltaY > 0) {
+        let n = -1;
+        for (let i = 0; i < t.length; i++) { if (t[i] > 2) { n = i; break; } }
+        // 다음 칸이 화면 안에 들어와 있으면(지금 칸을 끝까지 봤으면, 60px 안쪽 차이는 무시) 다음 칸으로
+        if (n >= 0 && t[n] <= avail + 60) { to = y + t[n]; }
+      } else if (y > 0) {
+        let k = -1, c = -1;
+        for (let i = 0; i < t.length; i++) { if (Math.abs(t[i]) <= 2) { k = i; } if (t[i] < -2) { c = i; } }
+        if (k > 0) {
+          // 칸 맨 위에 맞춰져 있으면 이전 칸으로 (긴 칸이면 그 칸의 끝이 보이게)
+          to = ht[k - 1] <= avail + 60 ? y + t[k - 1] : y + t[k] - avail;
+        } else if (k < 0 && c >= 0 && (ht[c] <= avail + 60 ? t[c] + ht[c] > 0 : t[c] > -160)) {
+          // 지금 칸 안이면 그 칸 맨 위로
+          to = y + t[c];
+        }
+      }
+      if (to < 0) { return; }
+      e.preventDefault();
+      lock = Date.now() + (reducedMotion() ? 200 : 900); // 트랙패드 관성으로 두 번 넘어가지 않게
+      const opt: ScrollToOptions = { top: Math.round(to), behavior: reducedMotion() ? 'auto' : 'smooth' };
+      if (host === window) { window.scrollTo(opt); } else { (host as HTMLElement).scrollTo(opt); }
+    };
+    document.addEventListener('wheel', onWheel, { passive: false } as AddEventListenerOptions);
+    return () => document.removeEventListener('wheel', onWheel, { passive: false } as EventListenerOptions);
+  }, []);
 
   /* 지그재그: 가운데 선이 스크롤만큼 차오르고, 지나간 단계 점이 켜짐 */
   const zig = React.useRef<HTMLElement>(null);
@@ -173,7 +250,8 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
         <span className="blob" style={{ width: 80, height: 80, right: '10%', top: '20%', borderRadius: '50%' }} />
         <span className="blob" style={{ width: 120, height: 120, right: '14%', bottom: -30, transform: 'rotate(12deg)' }} />
         <div className="wrap" style={{ position: 'relative' }}>
-          <h1><Hl t={line[0]} /><br /><span className="hl"><Hl t={line[1]} /></span></h1>
+          <h1 className={HERO_SUB ? 'hero-h-sub' : undefined}><Hl t={line[0]} /><br /><span className="hl"><Hl t={line[1]} /></span></h1>
+          {HERO_SUB ? <p className="hero-sub">{HERO_SUB}</p> : null}
           <InlineSearch api={api} scope="all" formId="mv-homeSearch" className="search" label="통합 검색" placeholder="통합 검색"
             labelClass={'b6-sx ' + sIn} labelRef={sf} inputRef={qIn} noClose={true} />
           <nav className="hero-links" aria-label="주요 메뉴">
@@ -184,15 +262,24 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
           </nav>
         </div>
         <a className={'b5-cue' + (cueGone ? ' b10-gone' : '')} href="#home" aria-label="아래로 스크롤" ref={cue}
-          onClick={e => { e.preventDefault(); const n = hero.current && hero.current.nextElementSibling; if (n) { n.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' }); } }}>
+          onClick={e => {
+            e.preventDefault();
+            const h = hero.current, nx = h && h.nextElementSibling, n = nx && (nx.firstElementChild || nx);
+            if (!h || !n) { return; }
+            // 휠로 넘어갈 때와 같은 자리(머리글 바로 밑)에 맞춰요
+            const host = scrollHostOf(h), hd = document.querySelector('header.hd');
+            const top = Math.round(scrollTopOf(host) + n.getBoundingClientRect().top - (hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0));
+            const opt: ScrollToOptions = { top, behavior: reducedMotion() ? 'auto' : 'smooth' };
+            if (host === window) { window.scrollTo(opt); } else { (host as HTMLElement).scrollTo(opt); }
+          }}>
           <span className="c14-t" aria-hidden="true">SCROLL</span><i aria-hidden="true" /></a>
       </section>
       <div className="wrap">
         <HallOfFame api={api} />
         <section className="zig" aria-labelledby="hub-stH" ref={zig} style={{ '--zp': zp + 'px' } as React.CSSProperties}>
-          <h2 id="hub-stH" className="rv">처음이라면 이렇게 시작해요</h2>
+          <h2 id="hub-stH" className="rv">이렇게 시작해 볼까요?</h2>
           <div className={zr(0, false)}>
-            <div className="zbox rv"><span className="zn">01</span><h3>써 보기</h3><p>우리 조직에 필요한 도구와 자료를 찾고, 바로 사용해 보세요</p>
+            <div className="zbox rv"><span className="zn">01</span><h3>활용하기</h3><p>동료들의 노하우가 담긴 도구를 내 업무에도 활용해 보세요.</p>
               <Go go={api.go} view="market" className="btn pri b6-more b6-home">Marketplace 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}>
               <ul className="zfacts">
@@ -208,7 +295,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
             </div>
           </div>
           <div className={zr(1, true)}>
-            <div className="zbox rv"><span className="zn">02</span><h3>아이디어 나누기</h3><p>작은 아이디어를 공유하고, 동료와 함께 실제로 만들어 보세요</p>
+            <div className="zbox rv"><span className="zn">02</span><h3>아이디어 나누기</h3><p>업무 아이디어를 공유하고, 동료와 함께 실제로 만들어 보세요.</p>
               <Go go={api.go} view="ideas" className="btn pri b6-more b6-home">Idea Board 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}><p className="zlead rv">최근 올라온 아이디어</p>
               {recentIdeas.length ? <div className="c14-notes">{recentIdeas.map(i => {
@@ -224,7 +311,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
             </div>
           </div>
           <div className={zr(2, false)}>
-            <div className="zbox rv"><span className="zn">03</span><h3>고객사 사례 살펴보기</h3><p>과거 프로젝트에서 활용한 다양한 솔루션을 살펴보고,<br />새로운 업무 아이디어를 발견해 보세요</p>
+            <div className="zbox rv"><span className="zn">03</span><h3>프로젝트 사례 살펴보기</h3><p>과거 프로젝트에서 만들어진 다양한 솔루션을 살펴보고<br />새로운 업무 인사이트를 발견해 보세요.</p>
               <Go go={api.go} view="cases" className="btn pri b6-more b6-home">Client Case 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}><p className="zlead rv">최근 고객사 솔루션 사례</p>
               {recentSols.length ? (
