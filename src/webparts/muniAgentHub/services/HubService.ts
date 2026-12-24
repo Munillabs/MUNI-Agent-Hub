@@ -427,7 +427,7 @@ export class HubService {
     });
     return out.sort((a, b) => a.slot - b.slot);
   }
-  /** Agent 소개 고치기 (Owner). 한 줄 소개 · 이런 일을 해요 · 이렇게 말해 보세요 · 제작자 글 + 썸네일 · 결과 이미지 2장.
+  /** Agent 소개 고치기 (Owner). 한 줄 소개 · 이런 일을 해요 · 추천 프롬프트 · 제작자 글 + 썸네일 · 결과 이미지 2장.
       상세 정보(사용 대상 · 모델 · 실행 방식 · 지침 · 지식 원본 · 도구)는 Agent Builder로 만든 Agent만, 바뀐 값만 저장합니다. 이름 · 버전은 건드리지 않습니다. */
   public async updateAgent(a: IAgent, e: IAgentEdit): Promise<void> {
     const list = this.lists.agents;

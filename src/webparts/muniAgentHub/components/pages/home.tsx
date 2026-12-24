@@ -16,7 +16,7 @@ import { InlineSearch } from '../searchov';
     나머지 문구는 지우지 않고 남겨 둬요 */
 const HERO_RANDOM = false;
 /** 배너 제목 밑 작은 설명 (빈 문자열이면 안 보여요). \n 자리에서 줄을 바꿔요 */
-const HERO_SUB = '동료들이 공유한 AX 도구부터 새로운 아이디어, 프로젝트 적용 사례까지\n서로의 경험과 지식을 공유하고, 내 업무에 활용해 보세요';
+const HERO_SUB = 'AX 도구부터 새로운 아이디어, 프로젝트 적용 사례까지 한곳에서 만나보세요';
 const HERO_LINES: [string, string][] = [
   ['우리의 AX 경험이 모여', '함께 빛나는 곳, MUNIVERSE'],
   ['매번 반복하는 업무,', '동료의 Agent가 도와줄지도 몰라요'],

@@ -190,7 +190,7 @@ function checkText(v: string, o: { what: string; max: number; req?: boolean }): 
 const PURPOSE_MAX = 5;
 /** '이런 일을 해요' 최대 항목 수 */
 const DOES_MAX = 5;
-/** '이렇게 말해 보세요' 최대 예시 질문 수 */
+/** '추천 프롬프트' 최대 예시 질문 수 */
 const PROMPTS_MAX = 5;
 /** 프롬프트 한 줄 = '제목|프롬프트' (SharePoint에 저장되는 형식). 입력은 두 칸으로 나눠 받아요. 제목이 없으면 프롬프트만 */
 const pairOf = (x: string): { t: string; q: string } => { const i = x.indexOf('|'); return i < 0 ? { t: '', q: x } : { t: x.slice(0, i), q: x.slice(i + 1) }; };
@@ -216,7 +216,7 @@ function LinesInput(props: { id: string; value: string; onChange: (v: string) =>
         <li key={i} className="lines-r">
           <span className="lines-n" aria-hidden="true" />
           {props.pair ? <span className="lines-p">
-            <input ref={el => { refs.current[i] = el; }} id={i === 0 ? props.id : `${props.id}-${i}`} className="lines-pt" value={pairOf(x).t} placeholder="제목 (선택)" aria-label={`${i + 1}번째 프롬프트 제목`}
+            <input ref={el => { refs.current[i] = el; }} id={i === 0 ? props.id : `${props.id}-${i}`} className="lines-pt" value={pairOf(x).t} placeholder="활용 맥락 (선택)" aria-label={`${i + 1}번째 프롬프트 활용 맥락`}
               onChange={e => edit(i, pairText(e.target.value, pairOf(x).q))}
               onKeyDown={e => {
                 if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); const q = e.currentTarget.nextElementSibling as HTMLInputElement | null; if (q) { q.focus(); } }
@@ -1264,7 +1264,7 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Skill
     const doesL = splitLines(f.does), promptL = splitLines(f.prompts).map(pairTrim);
     const dErr = checkLines(doesL, { what: '이런 일을 해요', min: 1, max: DOES_MAX, len: 80 });
     if (dErr) { e.does = dErr; } else if (doesL.some(looksLikeSecret)) { e.does = SECRET_MSG; }
-    const pErr = checkLines(promptL, { what: '이렇게 말해 보세요', min: 1, max: PROMPTS_MAX, len: 150 });
+    const pErr = checkLines(promptL, { what: '추천 프롬프트', min: 1, max: PROMPTS_MAX, len: 150 });
     const noText = promptL.map(x => !pairOf(x).q).indexOf(true);
     if (pErr) { e.prompts = pErr; } else if (noText >= 0) { e.prompts = `${noText + 1}번째 프롬프트 내용을 적어 주세요.`; } else if (promptL.some(looksLikeSecret)) { e.prompts = SECRET_MSG; }
     if (f.makerNote.trim().length > 1000) { e.makerNote = `1000자 이하로 적어 주세요. (지금 ${f.makerNote.trim().length}자)`; }
@@ -1299,7 +1299,7 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Skill
     if (!same(splitLines(f.does), cur.does)) { changed.push('이런 일을 해요'); }
     if (f.makerNote.trim() !== cur.makerNote) { changed.push('제작자는 이렇게 썼어요'); }
     if (shots.some(x => !!x.file || x.drop)) { changed.push('결과 이미지'); }
-    if (!same(promptL, cur.prompts.map(pairTrim))) { changed.push('이렇게 말해 보세요'); }
+    if (!same(promptL, cur.prompts.map(pairTrim))) { changed.push('추천 프롬프트'); }
     if (!same(scopes.slice().sort(), cur.scopes.slice().sort())) { changed.push('사용 대상'); }
     const areaNew = !sameSet(areas, cur.workTypes), outNew = !sameSet(outs, cur.outputs);
     if (areaNew) { changed.push('업무 카테고리'); }
@@ -1327,13 +1327,13 @@ export function AgentForm(props: { agent: IAgent; /** 연결할 수 있는 Skill
   return (
     <div className="fgrid one">
       <form ref={ref} className="skf2 agf" noValidate={true} onSubmit={e => { submit(e).catch(() => undefined); }}>
-        {/* Skill · HTML 수정 폼과 같은 구성: 필수 칸은 위 (한 줄 소개 · 이런 일을 해요 · 이렇게 말해 보세요 · 업무 카테고리 · 결과물 · 사용 대상),
+        {/* Skill · HTML 수정 폼과 같은 구성: 필수 칸은 위 (한 줄 소개 · 이런 일을 해요 · 추천 프롬프트 · 업무 카테고리 · 결과물 · 사용 대상),
             선택 칸은 '활용 방법' 접는 칸, 아이디어 · Skill 연결은 '연결하기' 접는 칸, 업데이트 기록은 맨 아래. */}
         {/* 썸네일 · 프로필: 맨 위 */}
         <ThumbField id="hub-ag-thumb" current={cur.thumb ? cur.thumb.url : undefined} currentIcon={cur.icon ? cur.icon.url : undefined} fallback={<AgentThumbSvg name={cur.title} seed={cur.id} />} value={thumb} onChange={setThumb} errors={errors} setErrors={setErrors} />
         <Field id="hub-ag-desc" k="desc" label="한 줄 소개" req={true} errors={errors}><input id="hub-ag-desc" maxLength={SUMMARY_MAX} value={f.summary} onChange={e => set('summary', e.target.value)} {...inv(errors, 'desc')} /></Field>
         <Field id="hub-ag-does" k="does" label={<>이런 일을 해요<Req /><span className="lmax">최대 {DOES_MAX}개</span></>} errors={errors}><LinesInput max={DOES_MAX} id="hub-ag-does" value={f.does} onChange={v => set('does', v)} invalid={!!errors.does} add="내용 추가" /></Field>
-        <Field id="hub-ag-pr" k="prompts" label={<>이렇게 말해 보세요<Req /><span className="lmax">최대 {PROMPTS_MAX}개</span></>} errors={errors}><LinesInput pair={true} max={PROMPTS_MAX} id="hub-ag-pr" value={f.prompts} onChange={v => set('prompts', v)} invalid={!!errors.prompts} add="내용 추가" /></Field>
+        <Field id="hub-ag-pr" k="prompts" label={<>추천 프롬프트<Req /><span className="lmax">최대 {PROMPTS_MAX}개</span></>} hintTop={true} hint="동료들이 Agent를 쉽게 활용할 수 있도록 프롬프트 예시를 추가해 주세요." errors={errors}><LinesInput pair={true} max={PROMPTS_MAX} id="hub-ag-pr" value={f.prompts} onChange={v => set('prompts', v)} invalid={!!errors.prompts} add="내용 추가" /></Field>
         <div className="row2">
           <PickOne id="hub-ag-area" k="area" label="업무 카테고리" req={true} options={WORK_TYPES} tip={IDEA_CAT_DESC} value={areas} errors={errors} onChange={v => { setAreas(v); setErrors(er => { const n = { ...er }; delete n.area; return n; }); }} />
           <PickOne id="hub-ag-out" k="output" label="결과물 유형" options={OUTPUTS} value={outs} errors={errors} onChange={v => { setOuts(v); setErrors(er => { const n = { ...er }; delete n.output; return n; }); }} />

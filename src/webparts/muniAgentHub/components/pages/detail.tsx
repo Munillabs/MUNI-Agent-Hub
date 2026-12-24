@@ -271,7 +271,7 @@ export function AgentPage(props: { api: IHubApi; agent?: IAgent }): JSX.Element 
             {/* 결과 이미지: AgentList 항목 첨부 파일 result1.* · result2.* (Owner는 여기서 넣기 · 바꾸기 · 빼기) */}
             <MakerNote text={a.makerNote} images={a.images} stamp={a.stamp || a.modified} max={2} />
             {a.prompts.length ? (
-              <section className="dsec"><h2>이렇게 말해 보세요</h2>
+              <section className="dsec"><h2>추천 프롬프트</h2>
                 <ul className="pex">{a.prompts.map((p, k) => {
                   // 리스트에는 '제목|프롬프트'로 저장돼요. 위에 제목, 아래에 프롬프트 (| 가 없으면 전체가 프롬프트, 제목은 카테고리)
                   const bar = p.indexOf('|');

@@ -217,7 +217,7 @@ export function notices(d: IHubData, me: IPerson, now: Date): INotice[] {
 
   myAgents.forEach(a => {
     if (!a.does.length || !a.prompts.length) {
-      out.push({ id: 'fill-' + a.id + '-' + a.modified, kind: 'mine', title: `${a.title} 소개를 채워 주세요`, sub: "'이런 일을 해요'와 '이렇게 말해 보세요'가 비어 있어요. 배포 Agent에서 Profile Card를 다시 보내 주세요", date: a.modified, view: 'agent', target: a.id, btn: '자세히' });
+      out.push({ id: 'fill-' + a.id + '-' + a.modified, kind: 'mine', title: `${a.title} 소개를 채워 주세요`, sub: "'이런 일을 해요'와 '추천 프롬프트'가 비어 있어요. 배포 Agent에서 Profile Card를 다시 보내 주세요", date: a.modified, view: 'agent', target: a.id, btn: '자세히' });
     }
   });
   d.reactions.filter(r => r.kind === '리뷰' && others(r.author) && within(r.created, now)).forEach(r => {

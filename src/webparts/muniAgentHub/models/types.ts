@@ -36,7 +36,7 @@ export interface IAgent {
   outputNote: string;
   /** 이런 일을 해요 (한 줄에 하나) */
   does: string[];
-  /** 이렇게 말해 보세요 (한 줄에 프롬프트 하나) */
+  /** 추천 프롬프트 (한 줄에 프롬프트 하나) */
   prompts: string[];
   makerNote: string;
   instructions: string;
