@@ -1094,7 +1094,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
             <div className="wrap"><p className="mk-h">우리 업무에 쓰는 도구들</p><div className="mk-grid">
               <Go go={go} view="agents" className="mk-card"><span className="mk-top"><IconAgent /></span><b>Agent</b><span>반복되는 업무를 도와줄 AI가 필요할 때</span></Go>
               <Go go={go} view="skills" className="mk-card"><span className="mk-top"><IconSkill /></span><b>Skill</b><span>AI에 지침과 노하우를 더해 맞춤형 결과를 얻고 싶을 때</span></Go>
-              <Go go={go} view="htools" className="mk-card"><span className="mk-top"><IconHtml /></span><b>HTML</b><span>업무를 더 쉽고 편리하게 해 주는 웹 도구가 필요할 때</span></Go>
+              <Go go={go} view="htools" className="mk-card"><span className="mk-top"><IconHtml /></span><b>HTML</b><span>업무에 유용한 웹도구가 필요할 때</span></Go>
               <Go go={go} view="market" className="mk-all"><b>Marketplace 전체 보기 →</b><span>동료들이 만든 다양한 도구와 자료를 살펴보세요</span></Go>
             </div></div>
           </div>

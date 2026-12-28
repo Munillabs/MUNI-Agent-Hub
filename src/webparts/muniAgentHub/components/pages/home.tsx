@@ -234,16 +234,14 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
     if (!z || !z.offsetParent) { return; }
     const r = z.getBoundingClientRect(), vh = window.innerHeight;
     const rows = z.querySelectorAll('.zrow');
-    // 선 끝: 화면 55% 지점. 다만 지금 보고 있는 칸(윗변이 화면 위쪽 절반에 있는 칸)의 점이 화면 안에 있으면
-    // 그 점까지는 꼭 채워요. 화면 높이 · SharePoint 머리글 높이와 상관없이 01 점에도 닿게
-    let mid = vh * 0.55;
-    rows.forEach(w => {
-      const b = w.getBoundingClientRect(), c = b.top + b.height / 2;
-      if (b.top < vh * 0.5 && c < vh) { mid = Math.max(mid, c + 12); }
-    });
-    setZp(Math.round(Math.max(0, Math.min(r.height, mid - r.top - 146)))); // 146: 가운데 선 시작 위치 (design/hub-overrides.css 의 .zig::before top 과 같게)
+    // 점 켜짐: 점이 화면 55% 지점보다 위로 올라왔거나, 지금 보고 있는 칸(윗변이 화면 위쪽 절반)의 점이 화면 안에 있으면 켜져요.
+    // 선 끝: 켜진 점 중 마지막 점의 가운데까지만. 점과 점 사이에서 멈추거나 점 밑으로 삐져나오지 않아요
+    let lim = vh * 0.55;
+    rows.forEach(w => { const b = w.getBoundingClientRect(), c = b.top + b.height / 2; if (b.top < vh * 0.5 && c < vh) { lim = Math.max(lim, c); } });
     const next: boolean[] = [];
-    rows.forEach(w => { const b = w.getBoundingClientRect(); next.push(b.top + b.height / 2 < mid); });
+    let end = -1;
+    rows.forEach(w => { const b = w.getBoundingClientRect(), c = b.top + b.height / 2, on = c <= lim + 1; next.push(on); if (on) { end = c; } });
+    setZp(end < 0 ? 0 : Math.round(Math.max(0, Math.min(r.height, end - r.top - 146)))); // 146: 가운데 선 시작 위치 (design/hub-overrides.css 의 .zig::before top 과 같게)
     setZon(p => p.join() === next.join() ? p : next);
   }, []);
   const zr = (i: number, rev: boolean): string => 'zrow' + (rev ? ' rev' : '') + (zon[i] ? ' on' : '');
@@ -286,15 +284,15 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
         <section className="zig" aria-labelledby="hub-stH" ref={zig} style={{ '--zp': zp + 'px' } as React.CSSProperties}>
           <h2 id="hub-stH" className="rv">이렇게 시작해 볼까요?</h2>
           <div className={zr(0, false)}>
-            <div className="zbox rv"><span className="zn">01</span><h3>AX 도구 활용하기</h3><p>동료들의 노하우가 담긴 도구를 내 업무에도 활용해 보세요.</p>
+            <div className="zbox rv"><span className="zn">01</span><h3>AX 도구 활용하기</h3><p>동료들의 노하우가 담긴 도구를 내 업무에도 활용해 보세요</p>
               <Go go={api.go} view="market" className="btn pri b6-more b6-home">Marketplace 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}>
               <ul className="zfacts">
-                <li className="rv"><span className="kchip t-a has-kico"><KindIco k="a" />Agent</span><span>반복되는 업무를<br />빠르게 해결해 보세요</span></li>
-                <li className="rv" style={{ '--d': '140ms' } as React.CSSProperties}><span className="kchip t-s has-kico"><KindIco k="s" />Skill</span><span>원하는 결과를 쉽고 정확하게 받아 보세요</span></li>
-                <li className="rv" style={{ '--d': '280ms' } as React.CSSProperties}><span className="kchip t-h has-kico"><KindIco k="h" />HTML</span><span>복잡한 정보를 한눈에 확인하세요</span></li>
+                <li className="rv"><span className="kchip t-a has-kico"><KindIco k="a" />Agent</span><span>반복되는 업무를<br />쉽고 빠르게 진행해 보세요</span></li>
+                <li className="rv" style={{ '--d': '140ms' } as React.CSSProperties}><span className="kchip t-s has-kico"><KindIco k="s" />Skill</span><span>맞춤형 결과를<br />간편하게 받아 보세요</span></li>
+                <li className="rv" style={{ '--d': '280ms' } as React.CSSProperties}><span className="kchip t-h has-kico"><KindIco k="h" />HTML</span><span>다양한 정보를<br />유용하게 활용해 보세요</span></li>
               </ul>
-              {fresh.length ? <div className="znew"><p className="znew-h rv">새로 올라왔어요</p>
+              {fresh.length ? <div className="znew"><p className="znew-h rv">NEW</p>
                 {fresh.map((x, k) => (
                   <Go key={x.k + x.id} go={api.go} view={x.view} id={x.id} className="znew-r rv" style={{ '--d': (k + 1) * 140 + 'ms' } as React.CSSProperties}>
                     <span className={'zk has-kico ' + KIND[x.k][0]}><KindIco k={x.k} />{KIND[x.k][1]}</span><b>{x.title}</b><em>{monthDay(x.created)}</em></Go>
@@ -302,7 +300,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
             </div>
           </div>
           <div className={zr(1, true)}>
-            <div className="zbox rv"><span className="zn">02</span><h3>아이디어 나누기</h3><p>업무 아이디어를 공유하고, 동료와 함께 실제로 만들어 보세요.</p>
+            <div className="zbox rv"><span className="zn">02</span><h3>아이디어 나누기</h3><p>업무 아이디어를 공유하고, 함께 만들어갈 동료를 모아 보세요</p>
               <Go go={api.go} view="ideas" className="btn pri b6-more b6-home">Idea Board 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}><p className="zlead rv">최근 올라온 아이디어</p>
               {recentIdeas.length ? <div className="c14-notes">{recentIdeas.map(i => {
@@ -314,11 +312,11 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
                     <span className="c14-top"><span className="c14-kd ib3-k">{catLabel(i)}</span><span>{days > 0 ? days + '일 전' : '오늘'}</span></span>
                     <b>{i.title}</b><span className="c14-meta"><span>♡ {api.likeCount('Idea', i.id)}</span>{mk ? <span>{mk}명이 함께해요</span> : null}</span></Go>
                 );
-              })}</div> : <p className="note">아직 올라온 아이디어가 없어요. 첫 아이디어를 올려 보세요.</p>}
+              })}</div> : <p className="note">아직 올라온 아이디어가 없어요. 첫 아이디어를 올려 보세요</p>}
             </div>
           </div>
           <div className={zr(2, false)}>
-            <div className="zbox rv"><span className="zn">03</span><h3>프로젝트 사례 살펴보기</h3><p>과거 프로젝트에서 만들어진 다양한 솔루션을 살펴보고<br />새로운 업무 인사이트를 발견해 보세요.</p>
+            <div className="zbox rv"><span className="zn">03</span><h3>프로젝트 사례 살펴보기</h3><p>과거 프로젝트에서 새로운 업무 인사이트를 발견해 보세요</p>
               <Go go={api.go} view="cases" className="btn pri b6-more b6-home">Client Solutions 가기<ArrowMore /></Go></div>
             <div className="zside rv" style={{ '--d': '140ms' } as React.CSSProperties}><p className="zlead rv">최근 고객사 솔루션 사례</p>
               {recentSols.length ? (
@@ -333,7 +331,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
                     </Go>
                   ); })}
                 </div>
-              ) : <p className="note">아직 올라온 사례가 없어요.</p>}
+              ) : <p className="note">아직 올라온 사례가 없어요</p>}
             </div>
           </div>
           <div className={zr(3, true)}>

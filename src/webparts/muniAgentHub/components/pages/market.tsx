@@ -48,7 +48,7 @@ export function MarketView(props: { api: IHubApi }): JSX.Element {
       <div className="ptop mp"><div><h1>Marketplace</h1><p>동료들이 만든 AX 도구를 찾아 내 업무에 활용해 보세요</p></div></div>
       <InlineSearch api={api} scope="market" formId="mv-mkSearch" className="search mk-search" title="통합 검색" label="Marketplace 검색" placeholder="Agent, Skill, HTML 또는 업무 키워드로 찾아보세요" />
       <div className="fboards sec">
-        <section className="fboard" aria-labelledby="hub-fb-hot"><header className="fb-h"><h2 id="hub-fb-hot">지금 인기</h2><span className="fb-sub">최근 30일</span></header>
+        <section className="fboard" aria-labelledby="hub-fb-hot"><header className="fb-h"><h2 id="hub-fb-hot">BEST</h2><span className="fb-sub">최근 30일</span></header>
           <div className="fb-cols" aria-hidden="true"><span>순위</span><span>구분</span><span>이름</span><span>평점</span><span>리뷰</span></div>
           <ul className="fb-list">{hot.map((h, k) => (
             <li key={h.kind + h.id}><Go go={api.go} view={h.view} id={h.id}>
@@ -58,7 +58,7 @@ export function MarketView(props: { api: IHubApi }): JSX.Element {
             </Go></li>))}</ul>
           {!hot.length ? <p className="note" style={{ margin: 16 }}>아직 올라온 것이 없어요.</p> : null}
         </section>
-        <section className="fboard fb-new" aria-labelledby="hub-fb-new"><header className="fb-h"><h2 id="hub-fb-new">새로 올라왔어요</h2><span className="fb-sub">등록 순</span></header>
+        <section className="fboard fb-new" aria-labelledby="hub-fb-new"><header className="fb-h"><h2 id="hub-fb-new">NEW</h2><span className="fb-sub">등록 순</span></header>
           <div className="fb-cols" aria-hidden="true"><span>게시 날짜</span><span>구분</span><span>이름</span><span>등록자</span></div>
           <ul className="fb-list">{news.map(n => (
             <li key={n.kind + n.id}><Go go={api.go} view={n.view} id={n.id}>
@@ -343,7 +343,7 @@ export function HtmlStore(props: { api: IHubApi }): JSX.Element {
       : (a, b) => heat(api, 'Html', b.id) - heat(api, 'Html', a.id));
   return (
     <div className="wrap">
-      <div className="ptop mp"><div><h1>HTML</h1><p>업무를 더 쉽고 편리하게 해 주는 웹 도구가 필요할 때</p></div><button type="button" className="btn c11-pill" onClick={() => api.openHtmlForm()}>＋ HTML 등록</button></div>
+      <div className="ptop mp"><div><h1>HTML</h1><p>업무에 유용한 웹도구가 필요할 때</p></div><button type="button" className="btn c11-pill" onClick={() => api.openHtmlForm()}>＋ HTML 등록</button></div>
       {api.data.htmlsError ? <ListError what="HTML" message={api.data.htmlsError} /> : (
         <div className="store">
           <Filters idBase="hub-hf" label="HTML 필터" groups={HTML_FILTERS} value={fl} onChange={setFl} />

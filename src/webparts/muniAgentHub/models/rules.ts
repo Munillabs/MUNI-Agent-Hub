@@ -219,6 +219,13 @@ export function daysSince(iso: string, now: Date): number {
   if (isNaN(d.getTime())) { return 0; }
   return Math.max(0, Math.floor((now.getTime() - d.getTime()) / 86400000));
 }
+/** 날짜(달력) 기준으로 며칠 전인지: 오늘 0, 어제 1 … 시각은 보지 않아요 (내 컴퓨터 시간대 기준) */
+export function calDaysSince(iso: string, now: Date): number {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) { return 0; }
+  const a = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()), b = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.max(0, Math.round((b - a) / 86400000));
+}
 /** ISO 날짜 → 'YYYY/MM/DD' (화면 표시용. 이름은 예전 MM/DD 때 그대로) */
 /** '새로 올라왔어요'(Marketplace 전체 · 홈 01)의 게시 날짜: MM/DD. 다른 화면은 mmdd(yyyy/mm/dd) */
 /** 사용 대상(Scope 열 값) → 화면 이름 (필터와 같은 이름) */

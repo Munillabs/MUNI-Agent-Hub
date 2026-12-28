@@ -251,14 +251,16 @@ function CaseIdeaDialog(props: { api: IHubApi; c: ICase; s: ISolution; related: 
   const [cat, setCat] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [tried, setTried] = React.useState(false);
-  const picker = useCatPicker(cats, cat, setCat);
   const [host, setHost] = React.useState<HTMLElement | null>(null);
   const txRef = React.useRef<HTMLTextAreaElement>(null);
+  /** 포스트잇 글 끝에 커서를 둬요 (깜빡이는 커서로 고쳐 쓸 수 있다는 걸 보여 줘요) */
+  const focusTx = (): void => { const t = txRef.current; if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); } };
+  // 카테고리를 고르면 다시 포스트잇 글로 커서를 돌려놔요
+  const picker = useCatPicker(cats, cat, v => { setCat(v); setTimeout(focusTx, 0); });
   const last = React.useRef<Element | null>(null);
   const close = (): void => { props.onClose(); const l = last.current as HTMLElement | null; if (l && l.focus) { l.focus(); } };
   React.useEffect(() => {
     last.current = document.activeElement;
-    if (txRef.current) { const t = txRef.current; t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
     const esc = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') { return; }
       const lb = document.querySelector('.ci3 .ib3-lb') as HTMLElement | null;
@@ -268,6 +270,15 @@ function CaseIdeaDialog(props: { api: IHubApi; c: ICase; s: ISolution; related: 
     document.addEventListener('keydown', esc);
     return () => document.removeEventListener('keydown', esc);
   }, []);
+  // 창은 host 를 찾은 뒤에 그려져서, 그때 포스트잇 글에 커서를 둬요
+  // SharePoint 등이 열린 직후 포커스를 가져가도, 창 밖에 있으면 잠깐 뒤에 한 번 더 메모지로 돌려놔요 (창 안을 누른 경우엔 그대로)
+  React.useEffect(() => {
+    if (!host) { return undefined; }
+    focusTx();
+    const again = (): void => { const d = document.querySelector('.ci3'), a = document.activeElement; if (!d || !a || !d.contains(a)) { focusTx(); } };
+    const t1 = setTimeout(again, 80), t2 = setTimeout(again, 350);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [host]);
   const ok = !!cat && !!text.trim();
   const need = !cat ? '카테고리를 고르면 게시할 수 있어요' : '아이디어를 한 줄 써 주세요';
   const post = async (e?: React.FormEvent): Promise<void> => {
@@ -297,19 +308,27 @@ function CaseIdeaDialog(props: { api: IHubApi; c: ICase; s: ISolution; related: 
             })}</ul>
           </section> : null}
           <div className="ci3-row">
+            {/* 왼쪽: 단계 안내 → 함께 연결되는 솔루션 / 오른쪽: 포스트잇 */}
+            <div className="ci3-side">
+              <ol className="ci3-steps">
+                {/* ① 안의 버튼 그림은 오른쪽 포스트잇의 카테고리 버튼과 같은 모양 (누를 수는 없는 그림) */}
+                <li><b>①</b><span><span className="ci3-catchip"><span className="sr">카테고리 선택</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#5b5b5b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></span> 버튼을 눌러 업무 카테고리를 선택해요</span></li>
+                <li><b>②</b><span>오른쪽 메모지의 내용을 자유롭게 수정해도 좋아요</span></li>
+                <li><b>③</b><span>작성이 끝나면 하단의 게시 버튼을 눌러 주세요</span></li></ol>
+              <p className="ci3-lab">함께 연결되는 솔루션</p>
+              <div className="ci3-card"><KindTag icon className="kpill" k={KIND_LABEL[s.kind]} /><b>{s.name}</b>{s.does ? <small>{s.does}</small> : null}<em>📚 Client Solutions</em></div></div>
             <form className="ci-post" id="hub-ciForm" noValidate={true} onSubmit={e => { post(e).catch(() => undefined); }}>
               <div className="ci-note" style={tint ? { background: tint[0] } : undefined}>
                 {picker.button(tried && !cat)}
+                {/* 오른쪽 위 연필: 고쳐 쓸 수 있다는 표시용 그림 (버튼 아님) */}
+                <span className="ci-pen" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></span>
                 <label className="sr" htmlFor="hub-ciTx">아이디어 한 줄</label>
-                <textarea ref={txRef} id="hub-ciTx" maxLength={60} rows={3} value={text} onChange={e => setText(e.target.value.replace(/[\r\n]+/g, ' '))}
+                <textarea ref={txRef} id="hub-ciTx" spellCheck={false} maxLength={60} rows={3} value={text} onChange={e => setText(e.target.value.replace(/[\r\n]+/g, ' '))}
                   onKeyDown={e => { if (e.key === 'Enter' && !(e.nativeEvent as KeyboardEvent).isComposing) { e.preventDefault(); post().catch(() => undefined); } }} />
                 <span className="ci-cnt" aria-live="polite">{text.length} / 60</span>
               </div>
               {picker.list}
             </form>
-            <div className="ci3-side"><p className="ci3-lab">함께 연결되는 솔루션</p>
-              <div className="ci3-card"><KindTag icon className="kpill" k={KIND_LABEL[s.kind]} /><b>{s.name}</b>{s.does ? <small>{s.does}</small> : null}<em>📚 Client Solutions</em></div>
-              <ol className="ci3-steps"><li><b>①</b>알맞은 업무 카테고리를 선택해요</li><li><b>②</b>아이디어를 더해 본문을 수정해도 좋아요</li><li><b>③</b>작성이 끝나면 게시 버튼을 눌러 주세요</li></ol></div>
           </div>
         </div>
         <div className="ci3-f"><p className={'ci3-need' + (tried && !ok ? ' bad' : '')} hidden={ok}>{need}</p>

@@ -1,7 +1,7 @@
 /* Idea Board (시안 그대로): 포스트잇 붙이기(한 줄 + 자세한 내용), 모집 중 · 제작 중 · 완성 · 보관함 / 아이디어 상세 */
 import * as React from 'react';
 import { ICaseRef, IIdea, IPerson, IReaction } from '../../models/types';
-import { IDEA_ARCHIVE_DAYS, IDEA_CATS, IDEA_CAT_DESC, IDEA_CAT_PAL, IDEA_SCRAP, daysSince, daysToArchive, first, ideaStart, isEmail, mmdd, relDate } from '../../models/rules';
+import { IDEA_ARCHIVE_DAYS, IDEA_CATS, IDEA_CAT_DESC, IDEA_CAT_PAL, IDEA_SCRAP, calDaysSince, daysSince, daysToArchive, first, ideaStart, isEmail, mmdd, relDate } from '../../models/rules';
 import { IHubApi } from '../api';
 import { Avatar, Crumb, Empty, Go, ListError, Modal, OwnerActs, meCrumb, THUMB } from '../ui';
 import { Person } from '../persona';
@@ -198,7 +198,7 @@ const TAB_IC: { [v: string]: JSX.Element } = {
   done: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>,
   arch: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1z" /><path d="M10 12h4" /></svg>
 };
-/** 공감 Top 3: 기간 (이번 주 = 최근 7일 · 이번 달 = 최근 30일에 올라온 아이디어). SharePoint가 공감한 날짜를 남기지 않아 올린 날로 기간을 나눠요 */
+/** 공감 Top 3: 기간 (이번 주 = 오늘 포함 최근 7일 · 이번 달 = 오늘 포함 최근 30일에 올라온 아이디어, 시각 말고 날짜로 세요). SharePoint가 공감한 날짜를 남기지 않아 올린 날로 기간을 나눠요 */
 type TopPeriod = 'week' | 'month' | 'all';
 const TOP_PERIODS: { v: TopPeriod; label: string; days: number; sub: string }[] = [
   { v: 'week', label: '이번 주', days: 7, sub: '최근 7일' }, { v: 'month', label: '이번 달', days: 30, sub: '최근 30일' }, { v: 'all', label: '전체', days: 0, sub: '전체 기간' }
@@ -211,7 +211,7 @@ function TopIdeas(props: { api: IHubApi }): JSX.Element {
   const [period, setPeriod] = React.useState<TopPeriod>('week');
   const p = TOP_PERIODS.filter(x => x.v === period)[0];
   const top = api.data.ideas
-    .filter(i => api.stageOf(i) !== 'archived' && (!p.days || (!!i.created && daysSince(i.created, api.now) < p.days)))
+    .filter(i => api.stageOf(i) !== 'archived' && (!p.days || (!!i.created && calDaysSince(i.created, api.now) < p.days)))
     .map(i => ({ i, n: api.likeCount('Idea', i.id) + api.comments(i.id).length + api.makers(i.id).length }))
     .filter(x => x.n > 0)
     .sort((x, y) => y.n - x.n || (y.i.created || '').localeCompare(x.i.created || '') || y.i.id - x.i.id)
@@ -306,11 +306,13 @@ export function useCatPicker(cats: string[], value: string, onPick: (v: string) 
   const close = (focus: boolean): void => { setOpen(false); if (focus && btnRef.current) { btnRef.current.focus(); } };
   const show = (): void => { const k = cats.indexOf(value); setAct(k < 0 ? 0 : k); setOpen(true); };
   const pick = (k: number): void => { onPick(cats[k]); close(true); };
-  React.useEffect(() => { if (open && lbRef.current) { lbRef.current.focus(); } }, [open]);
+  // 목록에 포커스를 줄 때 바깥(창 · 페이지)이 따라 스크롤되지 않게 preventScroll
+  React.useEffect(() => { if (open && lbRef.current) { lbRef.current.focus({ preventScroll: true }); } }, [open]);
   React.useEffect(() => {
     if (!open || !lbRef.current) { return; }
-    const li = lbRef.current.children[act] as HTMLElement | undefined;
-    if (li && li.scrollIntoView) { li.scrollIntoView({ block: 'nearest' }); }
+    // 고른 항목이 보이게 목록 안에서만 스크롤 (scrollIntoView 는 바깥 창까지 같이 내려가서 안 써요)
+    const lb = lbRef.current, li = lb.children[act] as HTMLElement | undefined;
+    if (li) { if (li.offsetTop < lb.scrollTop) { lb.scrollTop = li.offsetTop; } else if (li.offsetTop + li.offsetHeight > lb.scrollTop + lb.clientHeight) { lb.scrollTop = li.offsetTop + li.offsetHeight - lb.clientHeight; } }
   }, [open, act]);
   React.useEffect(() => {
     if (!open) { return undefined; }
