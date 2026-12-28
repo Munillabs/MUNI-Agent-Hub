@@ -4,6 +4,7 @@ import { CATS, GRP, ISeriesState, IStepBadge, SERIES_HOW, SERIES_NAME, holders, 
 import { mmdd } from '../../models/rules';
 import { IHubApi } from '../api';
 import { BadgeArt } from '../badgeArt';
+import { hashName } from '../ui';
 
 const dateOf = (iso?: string): string => iso ? mmdd(iso) : '';
 
@@ -51,7 +52,7 @@ export function BadgeDialog(props: { api: IHubApi; series: ISeriesState[]; stepI
             {on ? (props.pick === sid
               ? <button type="button" className="btn sm" disabled>지금 프로필 배지예요</button>
               : <button type="button" className="btn sm pri" onClick={() => props.onPick(sid)}>프로필 배지로 쓰기</button>)
-              : G.go && !q ? <a className="btn sm pri" href={'#' + G.go[0]} onClick={e => { e.preventDefault(); props.onClose(); api.go(G.go![0]); }}>{G.go[1]} →</a> : null}
+              : G.go && !q ? <a className="btn sm pri" href={'#' + hashName(G.go[0])} onClick={e => { e.preventDefault(); props.onClose(); api.go(G.go![0]); }}>{G.go[1]} →</a> : null}
           </div>
         </div>
       </div>
@@ -108,7 +109,7 @@ export function BadgesPage(props: { api: IHubApi; series: ISeriesState[]; pick: 
                 <span className="ba-nt"><small className="ba-ng">{G.n}{SERIES_NAME[s.sid] ? ' · ' + SERIES_NAME[s.sid] : ''}</small><b>{nx.n}</b>
                   <span className="ba-nd">{u.length === 3 ? <>{u[0]}<em>{u[1]}</em>{u[2]}</> : nx.u}</span>
                   <span className="ba-nb" aria-hidden="true"><i style={{ width: Math.max(4, ratioOf(s) * 100).toFixed(0) + '%' }} /></span></span></button>
-              {G.go ? <a className="ba-go" href={'#' + G.go[0]} onClick={e => { e.preventDefault(); api.go(G.go![0]); }}>{G.go[1]}<span aria-hidden="true"> →</span></a> : null}
+              {G.go ? <a className="ba-go" href={'#' + hashName(G.go[0])} onClick={e => { e.preventDefault(); api.go(G.go![0]); }}>{G.go[1]}<span aria-hidden="true"> →</span></a> : null}
             </li>
           );
         })}</ul> : <p className="ba-none">지금 진행 중인 배지를 모두 받았어요.</p>}</div>

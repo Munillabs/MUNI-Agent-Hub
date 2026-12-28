@@ -72,6 +72,10 @@ export function KindTag(props: { k: string; className: string; children?: React.
 
 /** 해시 링크 (화면 이동)
     버튼 모양이면 시안(11/18 버튼 B안)처럼 화살표를 붙입니다: 채운 버튼(btn pri) = 오른쪽 원 화살표, '… 가기'·'자세히' = → */
+/** 주소(#…)에 보이는 화면 이름. 화면 안쪽 이름은 그대로 두고 주소만 바꿔요: Client Solutions 목록 #solutions, 상세 #solution-12.
+    예전 주소(#cases, #case-12)도 그대로 열려요 (MuniAgentHub readHash) */
+export const HASH_NAME: { [v: string]: string } = { cases: 'solutions', case: 'solution' };
+export const hashName = (v: string): string => HASH_NAME[v] || v;
 export function Go(props: { go: (v: HubView, id?: number, sub?: number) => void; view: HubView; id?: number; sub?: number; className?: string; children: React.ReactNode; label?: string; style?: React.CSSProperties; current?: boolean }): JSX.Element {
   let cls = props.className || '';
   let kids = props.children;
@@ -86,7 +90,7 @@ export function Go(props: { go: (v: HubView, id?: number, sub?: number) => void;
     }
   }
   return (
-    <a href={'#' + props.view + (props.id ? '-' + props.id + (props.sub ? '-' + props.sub : '') : '')} className={cls || undefined} aria-label={props.label} style={props.style} aria-current={props.current ? 'page' : undefined}
+    <a href={'#' + hashName(props.view) + (props.id ? '-' + props.id + (props.sub ? '-' + props.sub : '') : '')} className={cls || undefined} aria-label={props.label} style={props.style} aria-current={props.current ? 'page' : undefined}
       onClick={e => { e.preventDefault(); props.go(props.view, props.id, props.sub); }}>{kids}</a>
   );
 }

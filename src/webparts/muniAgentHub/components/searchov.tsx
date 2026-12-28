@@ -7,6 +7,7 @@ import { HubView } from '../models/types';
 import { contains } from '../models/rules';
 import { IHubApi } from './api';
 import { Mag } from './mv';
+import { hashName } from './ui';
 
 const WORDS = ['회의록', '번역', '상담', '재고', '규정'];
 const RECENT = 'hubRecent';
@@ -65,7 +66,7 @@ function Results(props: { api: IHubApi; q: string; scope: Scope; f: string; setF
     {groups.filter(g => sxf === 'all' || g.k === sxf).map(g => (
       <section key={g.k} className="sx-g" aria-label={g.k}><h3>{g.k}<span>{g.rows.length}</span></h3>
         {(sxf === 'all' ? g.rows.slice(0, 4) : g.rows).map(r => (
-          <a key={r.key} className="sx-row" href={'#' + r.view + '-' + r.id} onClick={e => { e.preventDefault(); props.onOpen(r); }}>
+          <a key={r.key} className="sx-row" href={'#' + hashName(r.view) + '-' + r.id} onClick={e => { e.preventDefault(); props.onOpen(r); }}>
             <span className="sx-t"><b><Mark t={r.title} q={qq} /></b><span><Mark t={r.sub} q={qq} /></span></span><span className="sx-ty">{g.k}</span></a>
         ))}
         {sxf === 'all' && g.rows.length > 4 ? <button type="button" className="sx-more" onClick={() => props.setF(g.k)}>{g.k} {g.rows.length}개 모두 보기<span aria-hidden="true"> →</span></button> : null}

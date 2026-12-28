@@ -11,7 +11,7 @@ import { IDEA_CATS, first, nextVersion, ideaStage, isHttpsUrl, mmdd, ratingOf } 
 import { INotice, notices } from '../models/activity';
 import { IHubApi, IIdeaPreset } from './api';
 import { AgentForm, CaseForm, HtmlForm, IdeaEditForm, ReportForm, SkillForm } from './forms';
-import { Go, IconAgent, IconBell, IconGrid, IconCases, IconHtml, IconIdeas, IconMarket, IconSearch, IconSkill, ConfirmBox, ConfirmLayer, IAsk, Modal, Toast } from './ui';
+import { Go, hashName, IconAgent, IconBell, IconGrid, IconCases, IconHtml, IconIdeas, IconMarket, IconSearch, IconSkill, ConfirmBox, ConfirmLayer, IAsk, Modal, Toast } from './ui';
 import { BadgeMedal } from './badge';
 import { BadgeArt } from './badgeArt';
 import { badgeSeries, profileArt, ratioOf } from '../models/badges';
@@ -69,7 +69,7 @@ type ModalState =
   | { kind: 'idea'; id: number }
   | { kind: 'report'; target: IReportTarget }
   | undefined;
-/** sub: 사례 상세에서 고른 솔루션 번호 (#case-12-1) */
+/** sub: 사례 상세에서 고른 솔루션 번호 (주소 #solution-12-1) */
 /** from: 상세에 들어온 곳. 'me' = 나의 작업공간(주소 끝 @me), 'ideas' = Idea Board · 아이디어 상세의 결과물(@ideas).
     경로 · 메뉴 표시 · 삭제 뒤 이동이 그곳 기준이 돼요 */
 type RouteFrom = 'me' | 'ideas';
@@ -101,7 +101,8 @@ const CLOSE_ASK = { title: '이대로 닫을까요?', body: '지금까지 작성
 const TITLES: { [v: string]: string } = { search: '검색', case: '사례', skill: 'Skill', idea: '아이디어', me: '내 작업공간', awards: '랭킹 · 배지', badges: '배지 모음', market: 'Marketplace', htools: 'HTML', agents: 'Agent', skills: 'Skill', ideas: 'Idea Board', cases: 'Client Solutions', maker: 'Agent 등록 가이드' };
 
 function readHash(): IRoute {
-  const h = (window.location.hash || '').replace(/^#/, '');
+  // 주소 이름 → 화면 이름 (#solutions → cases, #solution-12 → case-12). 예전 #cases · #case-12 도 그대로
+  const h = (window.location.hash || '').replace(/^#/, '').replace(/^solutions$/, 'cases').replace(/^solution-/, 'case-');
   const m = /^(agent|skill|htool|idea|case)-(\d+)(?:-(\d+))?(?:@(me|ideas)(?:-(\d+))?)?$/.exec(h);
   if (m) {
     const from = fromFor(m[1] as HubView, m[4] as RouteFrom | undefined);
@@ -110,7 +111,7 @@ function readHash(): IRoute {
   return { view: LIST_VIEWS.indexOf(h as HubView) >= 0 ? h as HubView : 'home' };
 }
 function hashOf(r: IRoute): string {
-  return '#' + r.view + (r.id && ITEM_VIEWS.indexOf(r.view) >= 0 ? '-' + r.id + (r.sub ? '-' + r.sub : '') + (r.from ? '@' + r.from + (r.fromIdea ? '-' + r.fromIdea : '') : '') : '');
+  return '#' + hashName(r.view) + (r.id && ITEM_VIEWS.indexOf(r.view) >= 0 ? '-' + r.id + (r.sub ? '-' + r.sub : '') + (r.from ? '@' + r.from + (r.fromIdea ? '-' + r.fromIdea : '') : '') : '');
 }
 /** 조회수: 올린 사람이 자기 게시물을 본 것도 셀지 (true = 셈) */
 const COUNT_OWN_VIEWS = true;
@@ -1046,7 +1047,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
   const closeMk = (): void => { if (menu === 'market') { setMenu(''); } };
   /** tip: 마우스를 올리거나 키보드로 고르면 메뉴 아래에 뜨는 보라 말풍선 */
   const nav = (v: HubView, icon: JSX.Element, label: string, cls?: string, tip?: string): JSX.Element => (
-    <a key={v} href={'#' + v} className={cls} aria-current={navOn === v ? 'page' : undefined}
+    <a key={v} href={'#' + hashName(v)} className={cls} aria-current={navOn === v ? 'page' : undefined}
       onMouseEnter={closeMk} onFocus={closeMk}
       onClick={e => { e.preventDefault(); if (v === 'home') { goHome(); } else { go(v); } }}>{icon}{label}{tip ? <span className="nav-tip">{tip}</span> : null}</a>
   );
@@ -1145,11 +1146,11 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
               ] as [string, [HubView, string][]][]).map(([h, links]) => !h ? (
                 // 하위 메뉴가 없는 메뉴: 제목 자체가 링크
                 <nav key="solo" className="smap-col smap-solo" aria-label="Client Solutions · Idea Board">
-                  {links.map(([v, label]) => <h2 key={v}><a className="smap-h" href={'#' + v} onClick={e => { e.preventDefault(); go(v); }}>{label}</a></h2>)}
+                  {links.map(([v, label]) => <h2 key={v}><a className="smap-h" href={'#' + hashName(v)} onClick={e => { e.preventDefault(); go(v); }}>{label}</a></h2>)}
                 </nav>
               ) : (
                 <nav key={h} className="smap-col" aria-label={h}><h2>{h === 'Marketplace' ? <a className="smap-h" href="#market" onClick={e => { e.preventDefault(); go('market'); }}>{h}</a> : h}</h2><ul>
-                  {links.map(([v, label]) => <li key={v}><a href={'#' + v} onClick={e => { e.preventDefault(); if (v === 'home') { goHome(); } else { go(v); } }}>{label}</a></li>)}
+                  {links.map(([v, label]) => <li key={v}><a href={'#' + hashName(v)} onClick={e => { e.preventDefault(); if (v === 'home') { goHome(); } else { go(v); } }}>{label}</a></li>)}
                 </ul></nav>
               ))}
               <nav className="smap-col" aria-label="이용 안내"><h2>이용 안내</h2><ul>

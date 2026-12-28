@@ -5,7 +5,7 @@ import { notices } from '../../models/activity';
 import { HubView } from '../../models/types';
 import { contains, mmdd } from '../../models/rules';
 import { IHubApi } from '../api';
-import { Crumb, Go, KICO_D, KindIco } from '../ui';
+import { Crumb, Go, KICO_D, KindIco, hashName } from '../ui';
 import { Mag } from '../mv';
 
 function relDay(iso: string, now: Date): string {
@@ -139,7 +139,7 @@ export function MyWorkspace(props: { api: IHubApi }): JSX.Element {
             return (
               <tr key={key} className={r.draft ? 'mc-draft' : undefined}><td className="c-k"><span className={'kchip t-' + r.k + ' c14-k has-kico'} data-c14k={r.k}><KindIco k={r.k} />{KL[r.k]}</span></td>
                 <td className="c-n">{r.draft
-                  ? <><a href={'#' + r.view} onClick={e => { e.preventDefault(); edit(r); }}>{r.title}</a><span className="dtag after">임시저장 중</span></>
+                  ? <><a href={'#' + hashName(r.view)} onClick={e => { e.preventDefault(); edit(r); }}>{r.title}</a><span className="dtag after">임시저장 중</span></>
                   : <Go go={api.go} view={r.view} id={r.id}>{r.title}</Go>}</td>
                 <td className="c-d">{mmdd(r.date)}</td>
                 <td className="c-b"><span className="mcb">
