@@ -308,15 +308,6 @@ function CaseIdeaDialog(props: { api: IHubApi; c: ICase; s: ISolution; related: 
             })}</ul>
           </section> : null}
           <div className="ci3-row">
-            {/* 왼쪽: 단계 안내 → 함께 연결되는 솔루션 / 오른쪽: 포스트잇 */}
-            <div className="ci3-side">
-              <ol className="ci3-steps">
-                {/* ① 안의 버튼 그림은 오른쪽 포스트잇의 카테고리 버튼과 같은 모양 (누를 수는 없는 그림) */}
-                <li><b>①</b><span><span className="ci3-catchip"><span className="sr">카테고리 선택</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#5b5b5b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></span> 버튼을 눌러 업무 카테고리를 선택해요</span></li>
-                <li><b>②</b><span>오른쪽 메모지의 내용을 자유롭게 수정해도 좋아요</span></li>
-                <li><b>③</b><span>작성이 끝나면 하단의 게시 버튼을 눌러 주세요</span></li></ol>
-              <p className="ci3-lab">함께 연결되는 솔루션</p>
-              <div className="ci3-card"><KindTag icon className="kpill" k={KIND_LABEL[s.kind]} /><b>{s.name}</b>{s.does ? <small>{s.does}</small> : null}<em>📚 Client Solutions</em></div></div>
             <form className="ci-post" id="hub-ciForm" noValidate={true} onSubmit={e => { post(e).catch(() => undefined); }}>
               <div className="ci-note" style={tint ? { background: tint[0] } : undefined}>
                 {picker.button(tried && !cat)}
@@ -329,6 +320,15 @@ function CaseIdeaDialog(props: { api: IHubApi; c: ICase; s: ISolution; related: 
               </div>
               {picker.list}
             </form>
+            {/* 오른쪽: 단계 안내 → 함께 연결되는 솔루션 (왼쪽은 포스트잇) */}
+            <div className="ci3-side">
+              <ol className="ci3-steps">
+                {/* ① 안의 버튼 그림은 오른쪽 포스트잇의 카테고리 버튼과 같은 모양 (누를 수는 없는 그림) */}
+                <li><b>①</b><span><span className="ci3-catchip"><span className="sr">카테고리 선택</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#5b5b5b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></span> 버튼을 눌러 업무 카테고리를 선택해요</span></li>
+                <li><b>②</b><span>왼쪽 메모지의 내용을 자유롭게 수정해도 좋아요</span></li>
+                <li><b>③</b><span>작성이 끝나면 하단의 게시 버튼을 눌러 주세요</span></li></ol>
+              <p className="ci3-lab">함께 연결되는 솔루션</p>
+              <div className="ci3-card"><KindTag icon className="kpill" k={KIND_LABEL[s.kind]} /><b>{s.name}</b>{s.does ? <small>{s.does}</small> : null}<em>📚 Client Solutions</em></div></div>
           </div>
         </div>
         <div className="ci3-f"><p className={'ci3-need' + (tried && !ok ? ' bad' : '')} hidden={ok}>{need}</p>
