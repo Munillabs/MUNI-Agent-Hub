@@ -310,7 +310,7 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
                 return (
                   <Go key={i.id} go={api.go} view="idea" id={i.id} className="c14-pn t-etc ib3c" style={catVars(i.category, ideaCats(api))}>
                     <span className="c14-top"><span className="c14-kd ib3-k">{catLabel(i)}</span><span>{days > 0 ? days + '일 전' : '오늘'}</span></span>
-                    <b>{i.title}</b><span className="c14-meta"><span>♡ {api.likeCount('Idea', i.id)}</span>{mk ? <span>{mk}명이 함께해요</span> : null}</span></Go>
+                    <b>{i.title}</b><span className="c14-meta"><span>♡ {api.likeCount('Idea', i.id)}</span>{mk ? <span>{mk}명이 함께 만들고 있어요</span> : null}</span></Go>
                 );
               })}</div> : <p className="note">아직 올라온 아이디어가 없어요. 첫 아이디어를 올려 보세요</p>}
             </div>

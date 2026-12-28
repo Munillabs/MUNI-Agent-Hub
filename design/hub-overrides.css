@@ -2878,3 +2878,6 @@ main.page:is(#_a,main):has(.modal.on,.bdg-dlg.on,.izoom,.ci-ov,.viewer){z-index:
 /* Idea Board에 올리기 창: 메모지 글씨를 살짝 연하게 (#2b2b2b → #4f4f4f), 라이트 · 다크 같게 */
 .ci-note:is(#_a,div):is(#_b,div) textarea{color:#4f4f4f;-webkit-text-fill-color:#4f4f4f}
 :root[data-theme=dark]:is(#_d,html):is(#_e,html) .ci-note textarea{color:#4f4f4f!important;-webkit-text-fill-color:#4f4f4f!important}
+/* Idea Board에 올리기 창: 메모지 글 칸에 포커스가 가도 파란 테두리(다크 모드 공통 :focus-visible 테두리)를 그리지 않아요.
+   메모지 안 깜빡이는 커서로 입력 중인 걸 보여 줘요 */
+:root:is(#_d,html):is(#_e,html) .ci-note:is(#_a,div) textarea:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important;border:0!important}
