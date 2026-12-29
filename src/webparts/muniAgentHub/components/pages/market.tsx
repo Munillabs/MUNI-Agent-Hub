@@ -48,7 +48,7 @@ export function MarketView(props: { api: IHubApi }): JSX.Element {
       <div className="ptop mp"><div><h1>Marketplace</h1><p>동료들이 만든 AX 도구를 찾아 내 업무에 활용해 보세요</p></div></div>
       <InlineSearch api={api} scope="market" formId="mv-mkSearch" className="search mk-search" title="통합 검색" label="Marketplace 검색" placeholder="Agent, Skill, HTML 또는 업무 키워드로 찾아보세요" />
       <div className="fboards sec">
-        <section className="fboard" aria-labelledby="hub-fb-hot"><header className="fb-h"><h2 id="hub-fb-hot">BEST</h2><span className="fb-sub">최근 30일</span></header>
+        <section className="fboard" aria-labelledby="hub-fb-hot"><header className="fb-h"><h2 id="hub-fb-hot">BEST</h2><span className="fb-sub">최근 30일 · 리뷰 많은 순</span></header>
           <div className="fb-cols" aria-hidden="true"><span>순위</span><span>구분</span><span>이름</span><span>평점</span><span>리뷰</span></div>
           <ul className="fb-list">{hot.map((h, k) => (
             <li key={h.kind + h.id}><Go go={api.go} view={h.view} id={h.id}>
