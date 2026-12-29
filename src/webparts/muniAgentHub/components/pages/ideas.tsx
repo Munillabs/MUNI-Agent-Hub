@@ -198,17 +198,17 @@ const TAB_IC: { [v: string]: JSX.Element } = {
   done: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>,
   arch: <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1z" /><path d="M10 12h4" /></svg>
 };
-/** 공감 Top 3: 기간 (이번 주 = 오늘 포함 최근 7일 · 이번 달 = 오늘 포함 최근 30일에 올라온 아이디어, 시각 말고 날짜로 세요). SharePoint가 공감한 날짜를 남기지 않아 올린 날로 기간을 나눠요 */
-type TopPeriod = 'week' | 'month' | 'all';
+/** 공감 Top 3: 기간 (이번 달 = 오늘 포함 최근 30일에 올라온 아이디어, 시각 말고 날짜로 세요). SharePoint가 공감한 날짜를 남기지 않아 올린 날로 기간을 나눠요 */
+type TopPeriod = 'month' | 'all';
 const TOP_PERIODS: { v: TopPeriod; label: string; days: number; sub: string }[] = [
-  { v: 'week', label: '이번 주', days: 7, sub: '최근 7일' }, { v: 'month', label: '이번 달', days: 30, sub: '최근 30일' }, { v: 'all', label: '전체', days: 0, sub: '전체 기간' }
+  { v: 'month', label: '이번 달', days: 30, sub: '최근 30일' }, { v: 'all', label: '전체', days: 0, sub: '전체 기간' }
 ];
 const CROWN = <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" /></svg>;
 const STAR = <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" /></svg>;
-/** 이번 주 인기 Top 3 (Idea Board 맨 위): 보관된 아이디어는 빼고, 공감 + 댓글 + 함께 만드는 사람 수를 더한 점수가 1 이상인 것만 높은 순 (같으면 최신순) */
+/** 인기 Top 3 (Idea Board 맨 위): 보관된 아이디어는 빼고, 공감 + 댓글 + 함께 만드는 사람 수를 더한 점수가 1 이상인 것만 높은 순 (같으면 최신순) */
 function TopIdeas(props: { api: IHubApi }): JSX.Element {
   const { api } = props;
-  const [period, setPeriod] = React.useState<TopPeriod>('week');
+  const [period, setPeriod] = React.useState<TopPeriod>('month');
   const p = TOP_PERIODS.filter(x => x.v === period)[0];
   const top = api.data.ideas
     .filter(i => api.stageOf(i) !== 'archived' && (!p.days || (!!i.created && calDaysSince(i.created, api.now) < p.days)))
@@ -450,7 +450,7 @@ export function IdeaBoard(props: { api: IHubApi }): JSX.Element {
     <div className="wrap">
       <div className="ptop"><div><span className="k">Idea Board</span><h1>Idea Board</h1><p>필요한 AI 도구 아이디어를 자유롭게 나누고, 관심 있는 동료들과 함께 만들어 보세요</p></div></div>
       <div className="ib"><div className="ib-main">
-        {/* 공감 Top 3: 이번 주 · 이번 달 · 전체 */}
+        {/* 공감 Top 3: 이번 달 · 전체 */}
         <TopIdeas api={api} />
         <h2 className="sr">아이디어</h2>
         <div className="sec-h" style={{ marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
