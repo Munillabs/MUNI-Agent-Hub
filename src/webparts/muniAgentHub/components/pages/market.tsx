@@ -167,6 +167,38 @@ const AGENT_FILTERS: IFilterGroup[] = [
   { k: 'skill', label: 'Skill 사용 여부', items: ['사용함', '사용 안 함'], single: true },
   STAR_GROUP
 ];
+/** MUNI-ON 캐릭터: 몸을 살짝 기울이고 손을 흔드는 모습 (둥실 떠다니기 · 눈 깜빡임 · 손 흔들기 · 별 반짝임) */
+function MuniWave(): JSX.Element {
+  return (
+    <svg className="mw-mu" viewBox="-160 -160 320 326" aria-hidden="true">
+      <defs><radialGradient id="hub-mwBody" cx=".36" cy=".28" r=".8"><stop offset="0" stopColor="#b6b8ff" /><stop offset=".55" stopColor="#a5a7fb" /><stop offset="1" stopColor="#8587ef" /></radialGradient></defs>
+      <ellipse className="mw-sd" cx="0" cy="150" rx="70" ry="8" />
+      <g className="mw-fl"><g transform="rotate(-7)">
+        <g stroke="#a3a5fa" strokeWidth="13" strokeLinecap="round"><path d="M-56-116-42-86M58-116 46-86" /></g>
+        <g fill="#a9abfd"><circle cx="-57" cy="-121" r="17" /><circle cx="59" cy="-121" r="17" /></g>
+        <g stroke="#fff" strokeOpacity=".6" strokeWidth="5" strokeLinecap="round" fill="none"><path d="M-66-123q2-7 8-8M50-123q2-7 8-8" /></g>
+        <g fill="#8f91f2"><ellipse cx="-33" cy="96" rx="21" ry="14" /><ellipse cx="33" cy="96" rx="21" ry="14" /></g>
+        <circle r="100" fill="url(#hub-mwBody)" />
+        <path d="M-64-55Q-44-82-10-85" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="12" strokeLinecap="round" />
+        <g className="mw-ey"><ellipse cx="-40" cy="-16" rx="20" ry="24" fill="#05061f" /><circle cx="-33" cy="-26" r="6" fill="#fff" /></g>
+        <g className="mw-ey"><ellipse cx="32" cy="-16" rx="20" ry="24" fill="#05061f" /><circle cx="39" cy="-26" r="6" fill="#fff" /></g>
+        <g fill="#ffab9f"><ellipse cx="-62" cy="18" rx="15" ry="10" /><ellipse cx="58" cy="12" rx="15" ry="10" /></g>
+        <path d="M-15 8C-10 25 12 24 15 6" fill="none" stroke="#05061f" strokeWidth="6.5" strokeLinecap="round" />
+        <path fill="#2e2a98" d="M-34-94C10-133 80-112 99-46L83-42C64-100 14-112-34-94z" />
+        <ellipse cx="84" cy="-22" rx="16" ry="31" fill="#15144f" />
+        <path d="M95 6Q84 30 46 32" fill="none" stroke="#2e2a98" strokeWidth="5.5" />
+        <rect x="22" y="23" width="31" height="17" rx="8.5" fill="#15144f" />
+        <ellipse cx="101" cy="-22" rx="24" ry="31" fill="#2e2a98" />
+        <path fill="#ffd02e" stroke="#ffd02e" strokeWidth="3.5" strokeLinejoin="round" d="M102 -38Q105.36 -25.36 118 -22Q105.36 -18.64 102 -6Q98.64 -18.64 86 -22Q98.64 -25.36 102 -38z" />
+        <g className="mw-wv"><ellipse cx="-116" cy="-26" rx="21" ry="16" transform="rotate(62 -116 -26)" fill="#bfc0fb" /></g>
+        <ellipse cx="88" cy="58" rx="21" ry="16" transform="rotate(-40 88 58)" fill="#bfc0fb" />
+        <path className="mw-tw" fill="#ffd02e" stroke="#ffd02e" strokeWidth="2" strokeLinejoin="round" d="M-118 -75Q-116.11 -67.89 -109 -66Q-116.11 -64.11 -118 -57Q-119.89 -64.11 -127 -66Q-119.89 -67.89 -118 -75z" />
+        <path className="mw-tw mw-t2" fill="#ffd02e" stroke="#ffd02e" strokeWidth="1.5" strokeLinejoin="round" d="M128 -99Q129.47 -93.47 135 -92Q129.47 -90.53 128 -85Q126.53 -90.53 121 -92Q126.53 -93.47 128 -99z" />
+      </g></g>
+    </svg>
+  );
+}
+
 export function AgentStore(props: { api: IHubApi }): JSX.Element {
   const { api } = props;
   const [q, setQ] = useKept('agent.q', '');
@@ -186,7 +218,7 @@ export function AgentStore(props: { api: IHubApi }): JSX.Element {
   return (
     <div className="wrap">
       {/* Agent 는 Hub 에서 바로 올리지 않고 Agent 등록 가이드(만들기 · 배포 흐름)으로 이어져요 */}
-      <div className="ptop mp"><div><h1>Agent</h1><p>반복되는 업무를 도와줄 AI가 필요할 때</p></div><Go go={api.go} view="maker" className="btn c11-pill ag-up">＋ Agent 등록</Go></div>
+      <div className="ptop mp"><div><h1>Agent</h1><p>반복되는 업무를 도와줄 AI가 필요할 때</p></div><Go go={api.go} view="maker" className="mw-cta"><span className="mw-bb"><b>Agent를 직접 만들고 싶나요?</b><small>제작·등록 가이드 보기 <svg className="mw-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></small><svg className="mw-tl" viewBox="0 0 17 22" aria-hidden="true"><path d="M0 1C5 3 10 5 16 6 11 10 6 15 0 21" /></svg></span><MuniWave /></Go></div>
       {api.data.agentsError ? <ListError what="Agent" message={api.data.agentsError} /> : <div className="store">
         <Filters idBase="hub-af" label="필터" groups={AGENT_FILTERS} value={fl} onChange={setFl} />
         <div>

@@ -6,6 +6,7 @@
  * 입력
  *   - design/muniverse-mockup.css : 시안(MUNIVERSE 아티팩트)의 <style> 블록을 그대로 모은 것. 시안이 바뀌면 이 파일만 바꿉니다.
  *   - design/hub-overrides.css    : 시안에 없는 Hub 전용 화면 요소와 Hub에서 바꾼 부분. 시안 CSS 뒤에 붙습니다.
+ *   - design/agent-guide.css      : Agent 등록 가이드 화면(.gd5 안). 맨 뒤에 붙습니다.
  * 출력
  *   - src/webparts/muniAgentHub/theme/muniverseCss.ts : 웹 파트가 화면에 넣는 CSS 문자열 (직접 고치지 마세요)
  *
@@ -25,6 +26,8 @@ const sp = require('postcss-selector-parser');
 const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'design', 'muniverse-mockup.css');
 const OVR = path.join(ROOT, 'design', 'hub-overrides.css');
+/** Agent 등록 가이드 화면 (아티팩트 'Agent 등록 가이드 · MUNIVERSE 화면 간략안'에서 쓰는 규칙만, .gd5 안으로 범위를 좁힌 것) */
+const GUIDE = path.join(ROOT, 'design', 'agent-guide.css');
 const OUT = path.join(ROOT, 'src', 'webparts', 'muniAgentHub', 'theme', 'muniverseCss.ts');
 const R = 'mv-root';
 
@@ -139,7 +142,8 @@ function main() {
   const ovr = fs.existsSync(OVR) ? fs.readFileSync(OVR, 'utf8') : '';
   const a = convert(mock, 'muniverse-mockup.css');
   const b = convert(ovr, 'hub-overrides.css');
-  let css = a.toResult().css + '\n/* ===== Hub 전용 (design/hub-overrides.css) ===== */\n' + b.toResult().css;
+  const g = fs.existsSync(GUIDE) ? convert(fs.readFileSync(GUIDE, 'utf8'), 'agent-guide.css').toResult().css : '';
+  let css = a.toResult().css + '\n/* ===== Hub 전용 (design/hub-overrides.css) ===== */\n' + b.toResult().css + '\n/* ===== Agent 등록 가이드 (design/agent-guide.css) ===== */\n' + g;
   // 큰 그림은 변수로 한 번만
   const imgs = [];
   css = css.replace(/url\(\s*(["']?)(data:[^"')]{4000,})\1\s*\)/g, (m, q, data) => {
