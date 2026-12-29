@@ -6,7 +6,7 @@
 import * as React from 'react';
 import { IHubApi } from '../api';
 import { HubView } from '../../models/types';
-import { reducedMotion, scrollHostOf, scrollTopOf } from '../mv';
+import { reducedMotion, scrollHostOf, scrollTopOf, useWheelPages } from '../mv';
 import GUIDE_HTML from './guideHtml';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -257,5 +257,14 @@ export function MakerLab(props: { api: IHubApi }): JSX.Element {
   // 본문은 한 번만 넣어요 (같은 문자열이라 다시 그려도 React가 건드리지 않아요)
   const html = React.useMemo(() => ({ __html: GUIDE_HTML.replace('__MASCOT__', MASCOT) }), []);
   React.useEffect(() => box.current ? wireGuide(box.current, apiRef) : undefined, []);
+  // 홈처럼 휠 한 번에 한 파트씩: 맨 위 소개 → 각 장(지금 고른 도구에 맞는 장만). 긴 장은 끝까지 보통 스크롤한 뒤 다음 장으로 넘어가요. 그림 창이 열려 있으면 보통 스크롤
+  useWheelPages(box, (root: HTMLElement): Element[] => {
+    const vd = root.querySelector('#mv-vd') as HTMLDialogElement | null;
+    if (vd && vd.open) { return []; }
+    const top = root.querySelector('#mv-top');
+    const out: Element[] = top ? [top] : [];
+    root.querySelectorAll('section.g5-ch').forEach(s => out.push(s));
+    return out;
+  }, 24);
   return <div ref={box} className="gd5" data-tool-on="ab" data-acc="blue" data-lay="3" data-review="on" dangerouslySetInnerHTML={html} />;
 }

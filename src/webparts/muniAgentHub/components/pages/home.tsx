@@ -7,7 +7,7 @@ import { IHubApi } from '../api';
 import { Go, KindIco, KindTag } from '../ui';
 import { BadgeMedal } from '../badge';
 import { catLabel, catVars, ideaCats } from './ideas';
-import { ArrowMore, CountUp, Globe, IGlobePin, reducedMotion, scrollHostOf, scrollTopOf, useScrollTick, useTypingPlaceholder } from '../mv';
+import { ArrowMore, CountUp, Globe, IGlobePin, reducedMotion, scrollHostOf, scrollTopOf, useScrollTick, useTypingPlaceholder, useWheelPages } from '../mv';
 import { InlineSearch } from '../searchov';
 
 /** 배너 문구: 열 때마다 5개 중 하나를 무작위로. 색은 첫째 줄·둘째 줄로 나뉩니다(design/hub-overrides.css).
@@ -159,71 +159,22 @@ export function HomeView(props: { api: IHubApi; dark?: boolean; rootRef?: React.
   useScrollTick(hero, y => { const g = y > 40; setCueGone(p => p === g ? p : g); }, []);
   // 홈을 한 화면씩 넘겨요: 배너 → 빛내는 사람들 → 처음이라면(01) → 02 → 03 → 04. 휠 한 번에 다음(이전) 화면이 머리글 바로 밑에 맞춰져요.
   // 화면보다 긴 칸은 끝까지 보통처럼 스크롤한 뒤 넘어가고, 마지막 칸 뒤(바닥글)는 보통 스크롤이에요. 폭 900px 이하는 배너 → 빛내는 사람들만
-  React.useEffect(() => {
-    let lock = 0;
-    const canScrollInside = (t: Element | null, host: HTMLElement | Window, dy: number): boolean => {
-      for (let p = t; p && p !== host && p !== document.body; p = p.parentElement) {
-        const s = window.getComputedStyle(p);
-        if (/(auto|scroll|overlay)/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1 &&
-          (dy > 0 ? p.scrollTop + p.clientHeight < p.scrollHeight - 1 : p.scrollTop > 0)) { return true; }
+  useWheelPages(hero, (h: HTMLElement): Element[] => {
+    const root = h.parentElement;
+    const out: Element[] = [h];
+    if (!root) { return out; }
+    const hof = root.querySelector('.c15-hof');
+    if (hof) { out.push(hof); }
+    if (window.innerWidth > 900) {
+      const z = root.querySelector('.zig');
+      if (z) {
+        out.push(z);
+        const rows = z.querySelectorAll(':scope>.zrow');
+        for (let i = 1; i < rows.length; i++) { out.push(rows[i]); }
       }
-      return false;
-    };
-    const pages = (h: HTMLElement): Element[] => {
-      const root = h.parentElement;
-      const out: Element[] = [h];
-      if (!root) { return out; }
-      const hof = root.querySelector('.c15-hof');
-      if (hof) { out.push(hof); }
-      if (window.innerWidth > 900) {
-        const z = root.querySelector('.zig');
-        if (z) {
-          out.push(z);
-          const rows = z.querySelectorAll(':scope>.zrow');
-          for (let i = 1; i < rows.length; i++) { out.push(rows[i]); }
-        }
-      }
-      return out;
-    };
-    const onWheel = (e: WheelEvent): void => {
-      const h = hero.current;
-      if (!h || !h.offsetParent || e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) { return; }
-      const host = scrollHostOf(h);
-      if (Date.now() < lock) { e.preventDefault(); return; }
-      if (canScrollInside(e.target as Element, host, e.deltaY)) { return; }
-      const hd = document.querySelector('header.hd');
-      const top = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
-      const avail = window.innerHeight - top; // 머리글 밑으로 보이는 높이
-      const P = pages(h);
-      const t = P.map(p => p.getBoundingClientRect().top - top); // 칸 윗변이 머리글 밑까지 남은 거리
-      const ht = P.map((p, i) => i < P.length - 1 ? t[i + 1] - t[i] : p.getBoundingClientRect().height);
-      const y = scrollTopOf(host);
-      let to = -1;
-      if (e.deltaY > 0) {
-        let n = -1;
-        for (let i = 0; i < t.length; i++) { if (t[i] > 2) { n = i; break; } }
-        // 다음 칸이 화면 안에 들어와 있으면(지금 칸을 끝까지 봤으면, 60px 안쪽 차이는 무시) 다음 칸으로
-        if (n >= 0 && t[n] <= avail + 60) { to = y + t[n]; }
-      } else if (y > 0) {
-        let k = -1, c = -1;
-        for (let i = 0; i < t.length; i++) { if (Math.abs(t[i]) <= 2) { k = i; } if (t[i] < -2) { c = i; } }
-        if (k > 0) {
-          // 칸 맨 위에 맞춰져 있으면 이전 칸으로 (긴 칸이면 그 칸의 끝이 보이게)
-          to = ht[k - 1] <= avail + 60 ? y + t[k - 1] : y + t[k] - avail;
-        } else if (k < 0 && c >= 0 && (ht[c] <= avail + 60 ? t[c] + ht[c] > 0 : t[c] > -160)) {
-          // 지금 칸 안이면 그 칸 맨 위로
-          to = y + t[c];
-        }
-      }
-      if (to < 0) { return; }
-      e.preventDefault();
-      lock = Date.now() + (reducedMotion() ? 200 : 900); // 트랙패드 관성으로 두 번 넘어가지 않게
-      const opt: ScrollToOptions = { top: Math.round(to), behavior: reducedMotion() ? 'auto' : 'smooth' };
-      if (host === window) { window.scrollTo(opt); } else { (host as HTMLElement).scrollTo(opt); }
-    };
-    document.addEventListener('wheel', onWheel, { passive: false } as AddEventListenerOptions);
-    return () => document.removeEventListener('wheel', onWheel, { passive: false } as EventListenerOptions);
-  }, []);
+    }
+    return out;
+  });
 
   /* 지그재그: 가운데 선이 스크롤만큼 차오르고, 지나간 단계 점이 켜짐 */
   const zig = React.useRef<HTMLElement>(null);
