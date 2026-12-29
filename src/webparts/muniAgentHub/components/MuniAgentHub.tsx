@@ -55,7 +55,7 @@ export interface IMuniAgentHubProps {
   logoUrl?: string;
   /** 오류 신고 메일의 참조(Hub 관리자). 여러 명이면 ; 로 구분 */
   adminEmail?: string;
-  /** Teams의 Launch Desk(배포 신청 Agent) 링크 */
+  /** Teams의 MUNI-ON(등록 신청 Agent) 링크. 설정 키 이름 launchDeskUrl 은 이미 저장된 값이 사라지지 않게 그대로 둬요 */
   launchDeskUrl?: string;
   /** Client Solutions 사례 데이터 Excel 주소 */
   caseExcelUrl?: string;
@@ -905,7 +905,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
     copyLink: (v, id) => copy(window.location.href.replace(/#.*$/, '') + hashOf({ view: v, id }), '링크를 복사했어요'),
     launchDesk: () => {
       const u = (props.launchDeskUrl || '').trim();
-      if (isHttpsUrl(u)) { window.open(u, '_blank', 'noopener'); toast('Teams에서 Launch Desk가 열려요'); } else { soon('Launch Desk 연결'); }
+      if (isHttpsUrl(u)) { window.open(u, '_blank', 'noopener'); toast('Teams에서 MUNI-ON이 열려요'); } else { soon('MUNI-ON 연결'); }
     },
     openCaseExcel: () => {
       const u = (props.caseExcelUrl || '').trim() || CASE_EXCEL_URL;

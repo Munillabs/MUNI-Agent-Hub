@@ -110,7 +110,7 @@ export interface IHubApi {
   /* 기타 */
   copy(text: string, done: string): void;
   copyLink(view: HubView, id: number): void;
-  /** Teams의 Launch Desk(배포 신청 Agent)를 엽니다. 주소가 설정되지 않았으면 준비 중 안내 */
+  /** Teams의 MUNI-ON(등록 신청 Agent)을 엽니다. 주소가 설정되지 않았으면 준비 중 안내 */
   launchDesk(builder?: boolean): void;
   /** 사례 데이터를 뽑아 주는 Excel 열기 (주소는 웹 파트 설정, 비어 있으면 준비 중 안내) */
   openCaseExcel(): void;
