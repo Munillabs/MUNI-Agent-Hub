@@ -24,7 +24,7 @@ const TOOL_KEY = 'muni-guide-tool5';
 /** 목차에서 '지금 여기'로 볼 기준선: 스크롤 상자 위쪽에서 이만큼 (머리글 61px + 여유) */
 const SPY_LINE = 190;
 /** 목차 링크로 옮길 때 제목이 머리글 밑에 가려지지 않게 둘 여백 */
-const JUMP_GAP = 84;
+const JUMP_GAP = 116;
 
 /** 진행 단계 그림: 아이콘 · 색 · 이름 · 도구별 설명 [굵은 줄, 작은 줄] */
 const STEPS: { i: string; c: number; n: string; cs: [string, string]; ab?: [string, string] }[] = [
@@ -265,6 +265,6 @@ export function MakerLab(props: { api: IHubApi }): JSX.Element {
     const out: Element[] = top ? [top] : [];
     root.querySelectorAll('section.g5-ch').forEach(s => out.push(s));
     return out;
-  }, 24);
+  }, 56);
   return <div ref={box} className="gd5" data-tool-on="ab" data-acc="blue" data-lay="3" data-review="on" dangerouslySetInnerHTML={html} />;
 }

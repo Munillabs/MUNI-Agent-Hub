@@ -274,3 +274,7 @@
 .gd5 .g5-vs{word-spacing:9px}
 /* (Hub에서 더함) 다크 모드: 캐릭터의 남색 헤드셋과 별(다이아몬드)이 어두운 배경에 묻히지 않게, 헤드셋 뒤에만 둥근 빛을 깔고 가장자리에 아주 옅은 빛 테두리를 둘러요 (사각형으로 번지지 않게 큰 번짐은 쓰지 않아요) */
 :root[data-theme=dark] .gd5[data-lay="3"] .g5-cta .g5-mch{background:radial-gradient(circle at 81% 46%,rgba(150,190,255,.55) 0,rgba(150,190,255,.22) 22px,rgba(150,190,255,0) 36px) no-repeat;filter:drop-shadow(0 0 1px rgba(205,225,255,.6)) brightness(1.05)}
+/* (Hub에서 더함) 화면 보기 창의 이전 · 다음 버튼: 마우스를 올리거나 키보드로 고르면 배경이 한 톤 진해져요 */
+.gd5 .g5-vf button{transition:background-color .15s}
+.gd5 .g5-vf button:not(:disabled):hover,.gd5 .g5-vf button:not(:disabled):focus-visible{background:#e3eaf0}
+:root[data-theme=dark] .gd5 .g5-vf button:not(:disabled):hover,:root[data-theme=dark] .gd5 .g5-vf button:not(:disabled):focus-visible{background:#253a52}
