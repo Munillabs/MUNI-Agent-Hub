@@ -109,7 +109,7 @@ function outGroup(v: string): string {
 /** 검색어·필터로 아무것도 안 나올 때 (시안 .empty) */
 function NoMatch(props: { api: IHubApi; lab: string; ga: string; q: string; filtered: boolean; total: number; onClearQ: () => void; onClearF: () => void; add?: React.ReactNode; cats?: string[] }): JSX.Element {
   if (!props.total) {
-    return <Empty title={`아직 등록된 ${props.lab}${props.ga} 없어요`} actions={props.add}>{props.lab === 'Agent' ? 'Prod에 배포된 Agent가 여기에 모여요. Agent 등록 가이드를 보고 첫 Agent를 만들어 보세요.' : props.lab === 'Skill' ? '자주 쓰는 지침이나 양식이 있다면 처음으로 올려 주세요.' : '브라우저에서 바로 여는 도구를 만들었다면 처음으로 올려 주세요.'}</Empty>;
+    return <Empty title={`아직 등록된 ${props.lab}${props.ga} 없어요`} actions={props.add}>{props.lab === 'Agent' ? 'Prod에 배포된 Agent가 여기에 모여요. 위 ‘제작·등록 가이드 보기’를 눌러 첫 Agent를 만들어 보세요.' : props.lab === 'Skill' ? '자주 쓰는 지침이나 양식이 있다면 처음으로 올려 주세요.' : '브라우저에서 바로 여는 도구를 만들었다면 처음으로 올려 주세요.'}</Empty>;
   }
   const q = props.q.trim();
   // 시안 mki: 검색어 없이 카테고리로 걸렀는데 0개면, 같은 카테고리의 Idea Board 아이디어로 이어 줍니다
@@ -226,8 +226,7 @@ export function AgentStore(props: { api: IHubApi }): JSX.Element {
           <div className="rbar"><span className="rcount" aria-live="polite"><b>{q.trim() ? `'${q.trim()}' ` : ''}Agent {rows.length}개</b></span><Applied groups={AGENT_FILTERS} value={fl} onChange={setFl} />
             <Sort id="hub-ag-sort" value={sort} onChange={setSort} options={[['hot', '인기순'], ['new', '최신순'], ['review', '후기순']]} /></div>
           {rows.length ? <div className="g3">{rows.slice(0, more).map(a => <AgentCard key={a.id} api={api} agent={a} q={q} />)}</div>
-            : <NoMatch api={api} lab="Agent" ga="가" q={q} filtered={filtered(fl)} total={api.data.agents.length} cats={fl.work} onClearQ={() => setQ('')} onClearF={() => setFl({})}
-              add={<Go go={api.go} view="maker" className="btn sm pri">＋ Agent 등록</Go>} />}
+            : <NoMatch api={api} lab="Agent" ga="가" q={q} filtered={filtered(fl)} total={api.data.agents.length} cats={fl.work} onClearQ={() => setQ('')} onClearF={() => setFl({})} />}
           {rows.length > more ? <div style={{ textAlign: 'center', margin: '28px 0 72px' }}><button type="button" className="btn" onClick={() => setMore(more + 6)}>더 보기 ({more} / {rows.length})</button></div> : <div style={{ height: 72 }} />}
         </div>
       </div>}
