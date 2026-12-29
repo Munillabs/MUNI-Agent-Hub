@@ -2881,3 +2881,6 @@ main.page:is(#_a,main):has(.modal.on,.bdg-dlg.on,.izoom,.ci-ov,.viewer){z-index:
 /* Idea Board에 올리기 창: 메모지 글 칸에 포커스가 가도 파란 테두리(다크 모드 공통 :focus-visible 테두리)를 그리지 않아요.
    메모지 안 깜빡이는 커서로 입력 중인 걸 보여 줘요 */
 :root:is(#_d,html):is(#_e,html) .ci-note:is(#_a,div) textarea:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important;border:0!important}
+/* Idea Board 인기 Top 3 메모지: will-change:transform 이 메모지를 그림(비트맵)으로 굳혀서 살짝 기울인 글자가 흐릿해 보였어요.
+   꺼서 글자를 매번 선명하게 다시 그려요 */
+#ideas .wall.ibtop-w>.ib3-sh.ibtop-f:is(#_a,div)>.pn:is(#_a#_b#_c,article){will-change:auto!important}
