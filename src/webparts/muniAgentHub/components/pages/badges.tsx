@@ -1,6 +1,6 @@
 /* 배지 모음 (MUNIVERSE 시안 #badges A안): 모은 수 · 프로필 배지 / 곧 받을 배지 3개 / 묶음 탭 / 칸마다 단계 줄 / 배지 상세 창 */
 import * as React from 'react';
-import { CATS, GRP, ISeriesState, IStepBadge, SERIES_HOW, SERIES_NAME, holders, peopleOf, ratioOf } from '../../models/badges';
+import { CATS, GRP, ISeriesState, IStepBadge, SERIES_HOW, SERIES_NAME, holders, peopleOf, pickedStep, ratioOf } from '../../models/badges';
 import { mmdd } from '../../models/rules';
 import { IHubApi } from '../api';
 import { BadgeArt } from '../badgeArt';
@@ -9,7 +9,7 @@ import { hashName } from '../ui';
 const dateOf = (iso?: string): string => iso ? mmdd(iso) : '';
 
 /** 배지 상세 창 (시안 bdgDlg): 획득 방법 · 진행 · 획득 인원 · 프로필 배지로 쓰기 */
-export function BadgeDialog(props: { api: IHubApi; series: ISeriesState[]; stepId: string; pick: string; onPick: (sid: string) => void; onClose: () => void }): JSX.Element | null {
+export function BadgeDialog(props: { api: IHubApi; series: ISeriesState[]; stepId: string; pick: string; onPick: (stepId: string) => void; onClose: () => void }): JSX.Element | null {
   const { api } = props;
   const sid = props.stepId.split('_')[0];
   const x = props.series.filter(s => s.sid === sid)[0];
@@ -49,9 +49,9 @@ export function BadgeDialog(props: { api: IHubApi; series: ISeriesState[]; stepI
             <p className="b3-cnt">{own ? `${own}명이 획득했어요` : '아직 획득한 사람이 없어요'}</p>
           </div>
           <div className="bdg-dact">
-            {on ? (props.pick === sid
+            {on ? (props.pick === b.id
               ? <button type="button" className="btn sm" disabled>지금 프로필 배지예요</button>
-              : <button type="button" className="btn sm pri" onClick={() => props.onPick(sid)}>프로필 배지로 쓰기</button>)
+              : <button type="button" className="btn sm pri" onClick={() => props.onPick(b.id)}>프로필 배지로 쓰기</button>)
               : G.go && !q ? <a className="btn sm pri" href={'#' + hashName(G.go[0])} onClick={e => { e.preventDefault(); props.onClose(); api.go(G.go![0]); }}>{G.go[1]} →</a> : null}
           </div>
         </div>
@@ -74,13 +74,14 @@ function Cell(props: { b: IStepBadge; next: boolean; onOpen: (id: string) => voi
   );
 }
 
-export function BadgesPage(props: { api: IHubApi; series: ISeriesState[]; pick: string; rawPick?: string; repArt?: string; onPick: (sid: string) => void; onOpenProfile: () => void }): JSX.Element {
+export function BadgesPage(props: { api: IHubApi; series: ISeriesState[]; pick: string; rawPick?: string; repArt?: string; onPick: (stepId: string) => void; onOpenProfile: () => void }): JSX.Element {
   const { api, series } = props;
   const [tab, setTab] = React.useState('all');
   const [open, setOpen] = React.useState('');
   const all = series.reduce((a, s) => a.concat(s.steps), [] as IStepBadge[]);
   const got = all.filter(b => b.have).length;
-  const rep = series.filter(s => s.sid === props.pick && !!s.top)[0] || series.filter(s => !!s.top && s.top.art === props.repArt)[0];
+  // 프로필 배지: 같은 칸이라도 단계마다 따로 고를 수 있어요 (pick = 단계 id)
+  const rep = pickedStep(series, props.pick);
   const next = series.filter(s => !!s.next && !s.hid && ratioOf(s) < 1).sort((a, b) => ratioOf(b) - ratioOf(a)).slice(0, 3);
   const cnt = (f: (s: ISeriesState) => boolean): [number, number] => { const L = series.filter(f).reduce((a, s) => a.concat(s.steps), [] as IStepBadge[]); return [L.filter(b => b.have).length, L.length]; };
   const tabs = ([{ k: 'all', n: '전체', f: (s: ISeriesState) => !!s }] as { k: string; n: string; f: (s: ISeriesState) => boolean }[]).concat(CATS.map(c => ({ k: c.k, n: c.n, f: (s: ISeriesState) => c.has(s.g) })));
@@ -89,8 +90,8 @@ export function BadgesPage(props: { api: IHubApi; series: ISeriesState[]; pick: 
     <div className="wrap">
       <div className="ptop"><div><h1>배지 모음</h1><p>MUNIVERSE에서 한 일이 배지로 남아요. 받은 배지 하나를 골라 프로필 배지로 쓸 수 있어요</p></div>
         <div className="bdg-sum"><div><span className="bdg-big" id="mv-bdgCnt">{got}<span>/ {all.length}</span></span><small>전체의 {all.length ? Math.round(got / all.length * 100) : 0}%를 모았어요</small></div>
-          <div className="bdg-rep"><span className="bdg-em" style={{ width: 52, height: 52 }}>{rep && rep.top ? <BadgeArt art={rep.top.art} on={true} /> : null}</span>
-            <span><small>프로필 배지</small><b>{rep && rep.top ? rep.top.n : '아직 없어요'}</b><button type="button" onClick={props.onOpenProfile}>바꾸기</button></span></div></div>
+          <div className="bdg-rep"><span className="bdg-em" style={{ width: 52, height: 52 }}>{rep ? <BadgeArt art={rep.art} on={true} /> : null}</span>
+            <span><small>프로필 배지</small><b>{rep ? rep.n : '아직 없어요'}</b><button type="button" onClick={props.onOpenProfile}>바꾸기</button></span></div></div>
       </div>
       {/* 프로필을 배지 대신 내 사진으로 / 다시 자동(최근 받은 배지)으로 */}
       {got ? <p className="bpicks" style={{ justifyContent: 'flex-end', margin: '-12px 0 0' }}>
@@ -146,7 +147,7 @@ export function BadgesPage(props: { api: IHubApi; series: ISeriesState[]; pick: 
         </div>
       </section>
       <div className="bdg-end" aria-hidden="true" />
-      {open ? <BadgeDialog api={api} series={series} stepId={open} pick={props.pick} onPick={sid => { props.onPick(sid); }} onClose={() => setOpen('')} /> : null}
+      {open ? <BadgeDialog api={api} series={series} stepId={open} pick={props.pick} onPick={id => { props.onPick(id); }} onClose={() => setOpen('')} /> : null}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 /* Agent 등록 가이드 (Marketplace > Agent > Agent 등록 가이드)
-   화면 · 문구 출처: 아티팩트 'Agent 등록 가이드 · MUNIVERSE 화면 간략안'.
-   본문 HTML은 guideHtml.ts, 모양은 design/agent-guide.css (.gd5 안, 클래스 g5- · id mv-).
+   화면 · 문구 출처: 아티팩트 'Agent 등록 가이드'.
+   본문 HTML은 guideHtml.ts, 예시 화면 그림은 guideShots.ts (assets/guide/shots), 모양은 design/agent-guide.css (.gd5 안, 클래스 g5- · id mv-).
    여기서는 아티팩트의 동작(도구 고르기, 진행 단계 그림, 목차 · 지금 위치, 자주 묻는 질문 탭, 화면 보기 창)을 붙이고
    빵부스러기 · MUNI-ON 버튼을 Hub 동작으로 이어요. 밝은/어두운 화면은 Hub 머리글의 LIGHT/DARK 를 따라가요 */
 import * as React from 'react';
@@ -8,6 +8,7 @@ import { IHubApi } from '../api';
 import { HubView } from '../../models/types';
 import { reducedMotion, scrollHostOf, scrollTopOf, useWheelPages } from '../mv';
 import GUIDE_HTML from './guideHtml';
+import GUIDE_SHOTS from './guideShots';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 declare const require: any;
@@ -209,18 +210,39 @@ function wireGuide(box: HTMLElement, apiRef: React.MutableRefObject<IHubApi>): (
   const show = (i: number): void => {
     vi = i;
     vf.forEach(f => { f.hidden = f !== vg[i]; });
-    const vt = $('#mv-vt'), vn = $('#mv-vn'), fo = $('#mv-vf'), vp = $<HTMLButtonElement>('#mv-vp'), vq = $<HTMLButtonElement>('#mv-vq'), vb = $('#mv-vb');
+    const vt = $('#mv-vt'), vn = $('#mv-vn'), vs = $('#mv-vst'), fo = $('#mv-vf'), vp = $<HTMLButtonElement>('#mv-vp'), vq = $<HTMLButtonElement>('#mv-vq'), vb = $('#mv-vb');
     if (vt) { vt.textContent = vg[i].getAttribute('data-t') || ''; }
-    if (vn) { vn.textContent = vg.length > 1 ? (i + 1) + ' / ' + vg.length : ''; }
+    if (vn) { vn.textContent = ''; }
+    // 그림이 여러 장이면 위쪽에 단계(지난 단계 ✓ · 지금 단계 강조)를 보여 주고, 눌러서 바로 옮길 수 있어요
+    if (vs) {
+      vs.hidden = vg.length < 2;
+      vs.innerHTML = '';
+      vg.forEach((f, n) => {
+        const li = document.createElement('li');
+        li.className = n < i ? 'g5-dn' : n === i ? 'g5-nw' : '';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('data-n', String(n));
+        if (n === i) { b.setAttribute('aria-current', 'step'); }
+        const ic = document.createElement('i');
+        ic.textContent = n < i ? '✓' : String(n + 1);
+        b.appendChild(ic);
+        b.appendChild(document.createTextNode(f.getAttribute('data-s') || ''));
+        li.appendChild(b);
+        vs.appendChild(li);
+      });
+    }
     if (fo) { fo.hidden = vg.length < 2; }
     if (vp) { vp.disabled = i === 0; }
-    if (vq) { vq.disabled = i === vg.length - 1; }
+    // 마지막 장에서는 '다음' 대신 '완료' (누르면 창이 닫혀요)
+    if (vq) { vq.disabled = false; vq.textContent = i === vg.length - 1 ? '완료' : '다음'; vq.classList.add('g5-go'); }
     if (vb) { vb.scrollTop = 0; }
   };
   const step = (d: number): void => { const n = vi + d; if (n >= 0 && n < vg.length) { show(n); } };
   const close = (): void => { if (vd && vd.open) { vd.close(); } };
   on($('#mv-vp'), 'click', () => step(-1));
-  on($('#mv-vq'), 'click', () => step(1));
+  on($('#mv-vq'), 'click', () => { if (vi === vg.length - 1) { close(); } else { step(1); } });
+  on($('#mv-vst'), 'click', (e: Event) => { const b = (e.target as HTMLElement).closest('button'); if (b) { show(+(b.getAttribute('data-n') || 0)); } });
   on($('#mv-vx'), 'click', close);
   on(vd, 'click', (e: Event) => { if (e.target === vd) { close(); } });
   on(vd, 'keydown', (e: Event) => { const k = (e as KeyboardEvent).key; if (k === 'ArrowLeft') { step(-1); } if (k === 'ArrowRight') { step(1); } });
@@ -255,7 +277,7 @@ export function MakerLab(props: { api: IHubApi }): JSX.Element {
   const apiRef = React.useRef(props.api);
   apiRef.current = props.api;
   // 본문은 한 번만 넣어요 (같은 문자열이라 다시 그려도 React가 건드리지 않아요)
-  const html = React.useMemo(() => ({ __html: GUIDE_HTML.replace('__MASCOT__', MASCOT) }), []);
+  const html = React.useMemo(() => ({ __html: GUIDE_HTML.replace('__MASCOT__', MASCOT).replace(/__SHOT:([\w-]+)__/g, (m: string, k: string) => GUIDE_SHOTS[k] || '') }), []);
   React.useEffect(() => box.current ? wireGuide(box.current, apiRef) : undefined, []);
   // 홈처럼 휠 한 번에 한 파트씩: 맨 위 소개 → 각 장(지금 고른 도구에 맞는 장만). 긴 장은 끝까지 보통 스크롤한 뒤 다음 장으로 넘어가요. 그림 창이 열려 있으면 보통 스크롤
   useWheelPages(box, (root: HTMLElement): Element[] => {

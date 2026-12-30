@@ -14,7 +14,7 @@ import { AgentForm, CaseForm, HtmlForm, IdeaEditForm, ReportForm, SkillForm } fr
 import { Go, hashName, IconAgent, IconBell, IconGrid, IconCases, IconHtml, IconIdeas, IconMarket, IconSearch, IconSkill, ConfirmBox, ConfirmLayer, IAsk, Modal, Toast } from './ui';
 import { BadgeMedal } from './badge';
 import { BadgeArt } from './badgeArt';
-import { badgeSeries, profileArt, ratioOf } from '../models/badges';
+import { badgeSeries, pickedStep, profileArt, ratioOf } from '../models/badges';
 import { BadgesPage } from './pages/badges';
 import { HomeView } from './pages/home';
 import { AgentStore, HtmlStore, MarketView, SkillStore } from './pages/market';
@@ -924,15 +924,15 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
   /* 배지 (시안 배지 도감): 칸 14개 × 단계. 내 배지 = 받은 칸(지금 단계), 도전할 배지 = 다음 단계 진행률 높은 순 */
   const mySeries = api ? badgeSeries(data, api.me) : [];
   const myPick = me ? ((data.avatars || {})[me.id] || '') : '';
-  // 지금 프로필 배지 칸: 고른 칸 → 없으면 가장 최근에 받은 칸
+  // 지금 프로필 배지: 고른 배지(단계마다 따로) → 없으면 가장 최근에 받은 칸의 지금 단계
   const latestGot = mySeries.filter(x => !!x.top).sort((a, b) => (b.top!.date || '').localeCompare(a.top!.date || ''))[0];
-  const repSid = myPick === 'photo' ? '' : (mySeries.some(x => x.sid === myPick && !!x.top) ? myPick : (latestGot ? latestGot.sid : ''));
+  const repStep = myPick === 'photo' ? undefined : (pickedStep(mySeries, myPick) || (latestGot ? latestGot.top : undefined));
+  const repSid = repStep ? repStep.sid : '';
   const gotSeries = mySeries.filter(x => !!x.top).sort((a, b) => (a.sid === repSid ? -1 : b.sid === repSid ? 1 : (b.top!.date || '').localeCompare(a.top!.date || '')));
   const todoSeries = mySeries.filter(x => !!x.next && !x.hid).sort((a, b) => ratioOf(b) - ratioOf(a));
   // 프로필 동그라미: 고른 배지 → 없으면 최근 배지. 사진을 골랐거나 배지가 없으면 Microsoft 365 프로필 사진
   const myAvatarKey = me ? avatarOf(me) : undefined;
-  const repSeries = first(mySeries, x => x.sid === repSid);
-  const avBadge = myAvatarKey ? { k: myAvatarKey, title: repSeries && repSeries.top ? repSeries.top.n : '' } : undefined;
+  const avBadge = myAvatarKey ? { k: myAvatarKey, title: repStep ? repStep.n : '' } : undefined;
   const photoUrl = me && me.email && !photoFailed
     ? `${props.siteUrl.replace(/\/+$/, '')}/_layouts/15/userphoto.aspx?size=M&accountname=${encodeURIComponent(me.email)}` : '';
   // 배지가 있으면 동그라미 전체를 배지로, 없으면 프로필 사진(없으면 이름 첫 글자)
@@ -985,7 +985,7 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
       case 'maker': body = <MakerLab api={api} />; break;
       case 'search': body = null; break;
       case 'me': body = <MyWorkspace api={api} />; break;
-      case 'badges': body = <BadgesPage api={api} series={mySeries} pick={repSid} rawPick={myPick} repArt={myAvatarKey} onPick={pickAvatar} onOpenProfile={() => setMenu('account')} />; break;
+      case 'badges': body = <BadgesPage api={api} series={mySeries} pick={repStep ? repStep.id : ''} rawPick={myPick} repArt={myAvatarKey} onPick={pickAvatar} onOpenProfile={() => setMenu('account')} />; break;
       default: body = <HomeView key={homeTick} api={api} dark={theme === 'dark'} rootRef={rootRef} />;
     }
   }
@@ -1215,9 +1215,10 @@ export default function MuniAgentHub(props: IMuniAgentHubProps): JSX.Element {
                   <p className="b7p-tip">누르면 프로필 배지가 바뀌어요</p>
                   <ul className="b7p-list" role="list">{gotSeries.slice(0, 3).map(x => {
                     const on = x.sid === repSid;
-                    const b = x.top!;
+                    // 프로필로 쓰는 칸은 고른 단계 배지를, 나머지 칸은 지금 단계 배지를 보여요
+                    const b = on && repStep ? repStep : x.top!;
                     return (
-                      <li key={x.sid}><button type="button" className={'b7p-card b7p-sel' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { if (!on) { pickAvatar(x.sid); } }}>
+                      <li key={x.sid}><button type="button" className={'b7p-card b7p-sel' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { if (!on) { pickAvatar(b.id); } }}>
                         <span className="b7p-em"><BadgeArt art={b.art} on={true} /></span>
                         <span className="b7p-tx"><b>{b.n}</b>{b.date ? <small>{mmdd(b.date)} 획득</small> : null}</span>
                         {on ? <span className="b7p-use"><span aria-hidden="true">✓</span> 프로필로 사용 중</span> : null}</button></li>

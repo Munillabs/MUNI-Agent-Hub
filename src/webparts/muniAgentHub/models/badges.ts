@@ -303,10 +303,21 @@ export function peopleOf(d: IHubData): IPerson[] {
   return Object.keys(m).map(k => m[Number(k)]);
 }
 
-/** 프로필 배지 그림: 고른 칸(sid)의 지금 단계 그림. 안 골랐거나 그 칸을 아직 못 받았으면 가장 최근에 받은 배지 */
+/** 프로필로 고른 배지 하나. pick 은 단계 id('s3_1': 그 단계 배지) 또는 예전에 저장된 칸 id('s3': 그 칸의 지금 단계).
+    고르지 않았거나 그 배지를 아직 못 받았으면 undefined */
+export function pickedStep(series: ISeriesState[], pick: string): IStepBadge | undefined {
+  if (!pick || pick === 'photo') { return undefined; }
+  const x = series.filter(s => s.sid === pick.split('_')[0])[0];
+  if (!x || !x.top) { return undefined; }
+  if (pick.indexOf('_') < 0) { return x.top; }
+  const b = x.steps.filter(s => s.id === pick)[0];
+  return b && b.have ? b : undefined;
+}
+
+/** 프로필 배지 그림: 고른 배지(단계)의 그림. 안 골랐거나 아직 못 받은 배지면 가장 최근에 받은 배지 */
 export function profileArt(series: ISeriesState[], pick: string): string | undefined {
-  const chosen = series.filter(x => x.sid === pick && !!x.top)[0];
-  if (chosen && chosen.top) { return chosen.top.art; }
+  const chosen = pickedStep(series, pick);
+  if (chosen) { return chosen.art; }
   const got = series.filter(x => !!x.top).sort((a, b) => (b.top!.date || '').localeCompare(a.top!.date || ''));
   return got.length ? got[0].top!.art : undefined;
 }
