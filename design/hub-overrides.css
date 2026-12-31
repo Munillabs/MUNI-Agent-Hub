@@ -2555,3 +2555,6 @@ main.page:is(#_a,main):has(.modal.on,.bdg-dlg.on,.izoom,.ci-ov,.viewer){z-index:
 @keyframes mwTw{0%,100%{transform:scale(1)}50%{transform:scale(.6)}}
 @media(prefers-reduced-motion:reduce){.mw-mu *{animation:none!important}}
 @media(max-width:640px){.ptop a.mw-cta{top:0;margin:8px 0 0;gap:14px;width:100%}.ptop .mw-cta .mw-bb{flex:1;padding:14px 16px}.ptop .mw-cta .mw-bb b{font-size:16px}.ptop .mw-cta .mw-bb small{font-size:14px}.ptop .mw-mu{width:92px;margin:-10px 0}}
+
+/* 안내 메시지(토스트)는 항상 맨 앞: 배지 상세 창 · 모달이 열리면 본문(main)이 z-index 60, 사진 크게 보기가 200 까지 올라가서 그 뒤에 가려졌어요 */
+.toast{z-index:210}

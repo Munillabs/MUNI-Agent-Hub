@@ -319,3 +319,9 @@
 .gd5 .g5-rsh .g5-nb{margin:-15.5px 0 0 -11.5px}
 @media(max-width:760px){.gd5 .g5-hl{border-width:2.5px;border-radius:7px}
 .gd5 .g5-rsh .g5-nb{width:23px;height:23px;margin:-15.5px 0 0 -11.5px;font-size:13px}}
+
+/* (Hub에서 더함) 확인 사항 표(.g5-kv): 표 맨 위 · 맨 아래 선은 빼고 행 사이 선만 둬요 (아래 파트 구분선과 두 줄로 겹치지 않게).
+   도구에 따라 숨는 행이 있어서 '앞에 보이는 행이 있는 행'에만 위쪽 선을 그어요 */
+.gd5 .g5-kv,.gd5 .g5-br .g5-sub~.g5-sub>.g5-kv{border-top:0}
+.gd5 .g5-kv>li:not(.g5-hide){border-bottom:0}
+.gd5 .g5-kv>li:not(.g5-hide)~li:not(.g5-hide){border-top:1px solid var(--line)}
